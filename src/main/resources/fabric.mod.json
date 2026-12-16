@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": [
+    "${mod_authors}"
+  ],
+  "license": "${mod_license}",
+  "icon": "assets/voodoocraft/textures/item/straw_voodoo_doll.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.voodoocraft.fabric.VoodooCraftFabric"
+    ],
+    "client": [
+      "com.voodoocraft.fabric.VoodooCraftFabricClient"
+    ]
+  },
+  "mixins": [
+    "voodoocraft.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version_range}",
+    "java": ">=${java_version}"
+  }
+}
