@@ -12,14 +12,14 @@ Craft and consecrate three tiers of hand-pixelled `32x32` voodoo dolls upon an i
 
 Every release builds and verifies **12 dedicated JARs** from a single Stonecutter codebase (with **72 JUnit tests** executed across all targets):
 
-| Minecraft Version | Fabric (`fabricloader >=0.20.1`) | NeoForge | Java | Artifact Filenames (`v1.0.0`) |
+| Minecraft Version | Fabric (`fabricloader >=0.20.1`) | NeoForge | Java | Artifact Filenames (`v1.1.0`) |
 | --- | --- | --- | --- | --- |
-| **1.21.1** | Supported (`1.21.1`) | Supported (`NeoForge 21.1+`) | Java 21 | `voodoocraft-1.0.0+1.21.1-fabric.jar` / `-neoforge.jar` |
-| **1.21.11** | Supported (`1.21.11`) | Supported (`NeoForge 21.11+`) | Java 21 | `voodoocraft-1.0.0+1.21.11-fabric.jar` / `-neoforge.jar` |
-| **26.1.2** | Supported (`>=26.1 <26.2`) | Supported (`NeoForge 26.1+`) | Java 25 | `voodoocraft-1.0.0+26.1.2-fabric.jar` / `-neoforge.jar` |
-| **26.2** | Supported (`>=26.2 <26.3`) | Supported (`NeoForge 26.2+`) | Java 25 | `voodoocraft-1.0.0+26.2-fabric.jar` / `-neoforge.jar` |
-| **26.3** | Supported (`>=26.3 <26.4`) | Supported (`NeoForge 26.3+`) | Java 25 | `voodoocraft-1.0.0+26.3-fabric.jar` / `-neoforge.jar` |
-| **26.4** | Supported (`>=26.4 <26.5`) | Supported (`NeoForge 26.4+`) | Java 25 | `voodoocraft-1.0.0+26.4-fabric.jar` / `-neoforge.jar` |
+| **1.21.1** | Supported (`1.21.1`) | Supported (`NeoForge 21.1+`) | Java 21 | `voodoocraft-1.1.0+1.21.1-fabric.jar` / `-neoforge.jar` |
+| **1.21.11** | Supported (`1.21.11`) | Supported (`NeoForge 21.11+`) | Java 21 | `voodoocraft-1.1.0+1.21.11-fabric.jar` / `-neoforge.jar` |
+| **26.1.2** | Supported (`>=26.1 <26.2`) | Supported (`NeoForge 26.1+`) | Java 25 | `voodoocraft-1.1.0+26.1.2-fabric.jar` / `-neoforge.jar` |
+| **26.2** | Supported (`>=26.2 <26.3`) | Supported (`NeoForge 26.2+`) | Java 25 | `voodoocraft-1.1.0+26.2-fabric.jar` / `-neoforge.jar` |
+| **26.3** | Supported (`>=26.3 <26.4`) | Supported (`NeoForge 26.3+`) | Java 25 | `voodoocraft-1.1.0+26.3-fabric.jar` / `-neoforge.jar` |
+| **26.4** | Supported (`>=26.4 <26.5`) | Supported (`NeoForge 26.4+`) | Java 25 | `voodoocraft-1.1.0+26.4-fabric.jar` / `-neoforge.jar` |
 
 - **Fabric requirements**: Fabric Loader `>=0.20.1` and **Fabric API** matching your Minecraft version.
 - **NeoForge requirements**: NeoForge matching your Minecraft version.
@@ -35,8 +35,12 @@ Every release builds and verifies **12 dedicated JARs** from a single Stonecutte
   - **Tier III - Abyssal Voodoo Doll**: `500` durability, **cross-dimensional** reach, `2.0x` damage, `1.85x` launch, `0.6 s` cooldown, **Boss binding** (Ender Dragon, Wither, Warden, Elder Guardian), fire-resistance-piercing lava curses, **automatic Lava & Void Return** to the owner, and **automatic unbinding on any target death**.
 - **Pure In-World Voodoo Altar (Zero GUIs)**:
   - Place Raw Effigies and Voodoo Dolls directly on the 3D obsidian-and-bone pedestal where they levitate, spin, and channel particle rituals.
-  - Surround the altar with up to **5 lit Candles** within a 3-block radius to double Imbuement speed (from `3.0 s` down to `1.5 s`).
-  - Perform **Imbuement** (XP + blood sacrifice), **Binding** (Taglock Needle or Player Head), and **Cleansing** (Milk Bucket or Water Bottle) right in the world.
+  - Surround the altar with up to **5 lit Candles** within a 3-block radius to double Imbuement and Eternal Infusion speed (from `3.0 s` down to `1.5 s`).
+  - Perform **Imbuement** (XP + blood sacrifice), **Binding** (Taglock Needle or Player Head), **Cleansing** (Milk Bucket or Water Bottle), and **Eternal Infusion** (Nether Star) right in the world.
+- **Eternal Nether Star Infusion (All 3 Tiers)**:
+  - Fuse any awakened Voodoo Doll (Straw, Soul, or Abyssal -- bound or unbound) with a **Nether Star** on the Voodoo Altar for permanent **infinite durability**.
+  - Irreversible: the Nether Star cannot be recovered, and Eternal status survives Cleansing and Unbinding rituals.
+  - **Void safety remains Tier III exclusive**: Eternal Tier I and Tier II dolls are still permanently lost if thrown into the Void; only Tier III (Abyssal) returns to its owner from lava and the Void.
 - **Taglock Needle & Persistent Bed DNA**:
   - Prick any living mob or player directly, sneak within a **120-degree rear cone** for silent zero-damage stealth extraction, or right-click either half of a bed to extract lingering essence from the last player who slept in it (stored persistently via `BedOwnerSavedData`).
 - **In-Hand Combos & Full World-Entity Sympathy**:
@@ -46,7 +50,7 @@ Every release builds and verifies **12 dedicated JARs** from a single Stonecutte
   - Carry a **Voodoo Ward** (`12` charges by default) anywhere in your inventory or offhand to passively intercept incoming curses (`1` to `4` charges per curse based on severity).
   - Atmospheric particle, sound, and actionbar alerts let victims sense active curses.
 - **Zero-Boilerplate Server Configuration**:
-  - Clean auto-generated `config/voodoocraft.json` controlling every per-tier stat (including `unbindOnTargetDeath`), PvP toggles, boss scaling, ward charges, and hazard tick intervals.
+  - Clean auto-generated `config/voodoocraft.json` controlling every per-tier stat (including `unbindOnTargetDeath`), Eternal Infusion (`enableNetherStarInfusion`), PvP toggles, boss scaling, ward charges, and hazard tick intervals.
 - **9 Progression Advancements**:
   - Full English advancement tree from crafting the Voodoo Altar (`VoodooCraft`) to triggering an Abyssal Void Return (`Back from the Brink`).
 

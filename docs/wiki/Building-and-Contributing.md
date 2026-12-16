@@ -73,11 +73,11 @@ On Windows PowerShell:
 This compiles all 12 Fabric and NeoForge subprojects, runs all **72 JUnit tests**, and collects every output JAR into `build/libs/all/`:
 
 ```text
-build/libs/all/voodoocraft-1.0.0+1.21.1-fabric.jar
-build/libs/all/voodoocraft-1.0.0+1.21.1-neoforge.jar
+build/libs/all/voodoocraft-1.1.0+1.21.1-fabric.jar
+build/libs/all/voodoocraft-1.1.0+1.21.1-neoforge.jar
 ...
-build/libs/all/voodoocraft-1.0.0+26.4-fabric.jar
-build/libs/all/voodoocraft-1.0.0+26.4-neoforge.jar
+build/libs/all/voodoocraft-1.1.0+26.4-fabric.jar
+build/libs/all/voodoocraft-1.1.0+26.4-neoforge.jar
 ```
 
 ### Verify All 12 JARs Locally

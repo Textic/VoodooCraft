@@ -75,6 +75,7 @@ There are **two ways** to sever a doll's sympathetic link and reuse it (preservi
    - **Water Bottle** (`minecraft:potion` containing `minecraft:water`) -- returns an empty **Glass Bottle** (in Survival).
 3. Wait `40` ticks (`2.0 seconds`) as End Rod and Splash particles purify the effigy.
 4. Retrieve your freshly unbound doll. Unlocks **Severed Thread** (`voodoocraft:cleanse_doll`).
+   - *(Note: Cleansing **only** clears the target binding. If the doll has been infused with a Nether Star for **Eternal** infinite durability, Cleansing never removes Eternal status or refunds the Nether Star.)*
 
 ### 2. Automatic Unbinding on Target Death (`unbindOnTargetDeath`)
 
