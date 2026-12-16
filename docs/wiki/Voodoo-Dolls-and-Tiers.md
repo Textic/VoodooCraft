@@ -29,7 +29,7 @@ All numbers below are the default values in `config/voodoocraft.json` and can be
 | **Lava Pierces Fire Resistance** | No | No | **Yes (`true`)** |
 | **Auto-Unbind on Void Return Kill** | No (`false`) | No (`false`) | **Yes (`true`)** |
 | **Auto-Unbind on Void Timeout** | No (`false`) | No (`false`) | No (`false`) |
-| **Auto-Unbind on Any Target Death** | No (`false`) | No (`false`) | **Yes (`true`)** |
+| **Auto-Unbind on Any Target Death** | **Yes (`true`)** | **Yes (`true`)** | **Yes (`true`)** |
 
 ---
 
@@ -46,6 +46,7 @@ An early-to-midgame sympathetic doll ideal for local area control, mob traps, an
 | Bone | Soul Sand | Bone |
 
 - **Altar Imbuement Cost**: `2` XP levels and `2.0` HP (`1` heart) magic damage.
+- **Target Death Behavior**: Automatically unbinds (`unbindOnTargetDeath = true`) whenever its bound mob or player dies anywhere on the server (whether held in inventory or dropped in the world).
 - **Limits**: Same dimension only, max `128`-block radius from the caster (in-hand) or dropped doll (in-world). Cannot bind bosses. Shatters after `60` ticks (`3.0 s`) in the void or when durability hits `0`.
 
 ---
@@ -63,6 +64,7 @@ A Nether-infused upgrade with unlimited range across the entire current dimensio
 | Blaze Powder | Ghast Tear | Blaze Powder |
 
 - **Altar Imbuement Cost**: `5` XP levels and `4.0` HP (`2` hearts) magic damage.
+- **Target Death Behavior**: Automatically unbinds (`unbindOnTargetDeath = true`) whenever its bound mob or player dies anywhere on the server (whether held in inventory or dropped in the world).
 - **Limits**: Unlimited distance within the **same dimension**. Cannot reach targets in another dimension and cannot bind bosses. Shatters after `60` ticks (`3.0 s`) in the void or when durability hits `0`.
 
 ---
@@ -100,14 +102,15 @@ Attempting to bind a boss taglock to a Straw or Soul doll on the Voodoo Altar is
    - When dropped in Lava or a Lava Cauldron, it gently bobs upward (`vy = 0.06`) with extended item lifetime so it never sinks or despawns mid-curse.
    - If the target has **Fire Resistance**, is naturally **fire-immune** (such as Nether mobs or the Wither), or resists lava damage, Tier III deals an additional `3.5 * damageMultiplier` (`7.0` HP, or `3.5` HP vs bosses) **indirect magic damage** accompanied by Soul Fire Flame particles (controlled by `tier3LavaPiercesFireResistance`).
 2. **Automatic Lava & Void Return (`returnsFromLavaAndVoid = true`)**:
-   - **In Lava / Lava Cauldron**: The moment the bound target dies, the dropped Abyssal Doll teleports straight back into the owner's inventory (or drops at their feet with zero pickup delay if the inventory is full) with Trident Return + Enderman Teleport cues, automatically unbinds, and awards the **Back from the Brink** (`voodoocraft:void_return`) challenge advancement!
+   - **In Lava / Lava Cauldron**: The moment the bound target dies, the dropped Abyssal Doll teleports straight back into the owner's inventory (or drops at their feet with zero pickup delay if the inventory is full) with Trident Return + Enderman Teleport cues, **auto-unbinds** (`unbindOnVoidReturnKill = true`, `unbindOnTargetDeath = true`), and awards the **Back from the Brink** (`voodoocraft:void_return`) challenge advancement! If a victim's Voodoo Ward shatters and unbinds the doll while in lava, Tier III also immediately returns to the owner's hand unbound.
    - **In the Void**: When dropped below `minY - 2` (for example in the End), the doll suspends itself at `minY - 58` (above Minecraft's `minY - 64` automatic void deletion) and channels void pull + void damage every `worldHazardTickInterval` (`10` ticks).
      - If the target **dies**, the doll immediately returns to the owner, **auto-unbinds** (`unbindOnVoidReturnKill = true`), and awards **Back from the Brink**.
-     - If the target **survives** for `voidCurseMaxTicks` (`100` ticks / `5.0 seconds`), the doll safely returns to the owner and **keeps its binding** (`unbindOnVoidTimeout = false`) so you never lose your endgame doll to the void.
-3. **Automatic Unbinding on Any Target Death (`unbindOnTargetDeath = true`)**:
-   - Whenever the bound entity or player dies **anywhere on the server** -- whether from a voodoo curse, another player, a mob, or fall damage -- the Abyssal Doll automatically severs the dead link so it is immediately ready to be re-bound at an altar without needing a Cleansing Ritual.
-   - This applies to dolls in **online players' inventories, offhand, or cursor slots** as well as **tracked dropped dolls** in the world (and dropped Abyssal dolls also teleport back to their owner!).
-   - If you try to activate a held Abyssal Doll bound to a non-player mob that has already died or despawned, it cleanly auto-unbinds on use instead of staying permanently stuck.
+     - If a **Voodoo Ward** deflects the Void curse, it shatters **at most 1 Voodoo Ward** (never draining multiple Wards in a row), triggers the full-screen Totem-style Voodoo Ward pop-up animation, severs the bond (`unbindOnWardShatter = true`), and **immediately returns Tier III to the owner's hand unbound** (while Tier I & II dolls are immediately lost in the Void).
+     - If the target **survives** for `voidCurseMaxTicks` (`100` ticks / `5.0 seconds`) without shattering a Ward, the doll safely returns to the owner and **keeps its binding** (`unbindOnVoidTimeout = false`) so you never lose your endgame doll to the void.
+3. **Universal Auto-Unbind on Target Death & Ward Shatter**:
+   - **All 3 tiers** (`Straw`, `Soul`, and `Abyssal`) automatically unbind whenever their bound entity or player dies anywhere on the server (`unbindOnTargetDeath = true`) **or** whenever a **bound Voodoo Ward** protecting that player or mob shatters deflecting a curse (`unbindOnWardShatter = true`).
+   - This applies to dolls in **online players' inventories, offhand, or cursor slots** as well as **tracked dropped dolls** in the world -- and dropped Tier III dolls also teleport straight back to their owner's hands!
+   - If you try to activate a held doll bound to a non-player mob that has already died or despawned, it cleanly auto-unbinds on use instead of staying stuck.
 
 ---
 
@@ -123,4 +126,4 @@ Any awakened Voodoo Doll across **all three tiers** (**Straw**, **Soul**, or **A
 - **Void Rule (Tier III Exclusivity)**:
   - **Only Tier III (Abyssal)** returns to the owner's hands from Lava and the Void (`returnsFromLavaAndVoid = true`).
   - **Eternal Tier I (Straw)** and **Eternal Tier II (Soul)** dolls are **still permanently lost** (`discard()`) if thrown into the Void once their `60`-tick void curse finishes!
-  - When an Eternal **Tier III (Abyssal)** doll returns to its owner from Lava or the Void, its **Eternal** status is fully preserved while its target binding is cleared on kill (`unbindOnVoidReturnKill` / `unbindOnTargetDeath`).
+  - When an Eternal **Tier III (Abyssal)** doll returns to its owner from Lava or the Void (on target death or Ward shatter), its **Eternal** status is fully preserved while its target binding is cleared!
