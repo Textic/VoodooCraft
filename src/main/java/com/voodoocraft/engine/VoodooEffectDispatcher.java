@@ -11,6 +11,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -100,9 +101,13 @@ public final class VoodooEffectDispatcher {
     public static void syncVelocity(Entity entity) {
         //? if >=26.3 {
         entity.needsSync = true;
+        entity.syncVelocity = true;
         //?} else {
         /*entity.hurtMarked = true;
         *///?}
+        if (entity instanceof ServerPlayer serverPlayer && serverPlayer.connection != null) {
+            serverPlayer.connection.send(new ClientboundSetEntityMotionPacket(serverPlayer));
+        }
     }
 
     private static Holder<MobEffect> slownessEffect() {
