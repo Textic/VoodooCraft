@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SHS",
+    "PWP",
+    "BUB"
+  ],
+  "key": {
+    "S": "minecraft:string",
+    "H": "minecraft:hay_block",
+    "P": "minecraft:phantom_membrane",
+    "W": "minecraft:nether_wart",
+    "B": "minecraft:bone",
+    "U": "minecraft:soul_sand"
+  },
+  "result": {
+    "id": "voodoocraft:raw_straw_effigy",
+    "count": 1
+  }
+}

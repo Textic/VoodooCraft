@@ -1,0 +1,23 @@
+{
+  "parent": "voodoocraft:abyssal_doll",
+  "display": {
+    "icon": {
+      "id": "minecraft:echo_shard"
+    },
+    "title": {
+      "translate": "advancement.voodoocraft.void_return.title"
+    },
+    "description": {
+      "translate": "advancement.voodoocraft.void_return.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

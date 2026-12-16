@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "voodoocraft:item/abyssal_voodoo_doll"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "voodoocraft:bound": 1
+      },
+      "model": "voodoocraft:item/abyssal_voodoo_doll_bound"
+    }
+  ]
+}

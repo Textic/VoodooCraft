@@ -1,0 +1,23 @@
+{
+  "parent": "voodoocraft:bind_doll",
+  "display": {
+    "icon": {
+      "id": "minecraft:water_bucket"
+    },
+    "title": {
+      "translate": "advancement.voodoocraft.cleanse_doll.title"
+    },
+    "description": {
+      "translate": "advancement.voodoocraft.cleanse_doll.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

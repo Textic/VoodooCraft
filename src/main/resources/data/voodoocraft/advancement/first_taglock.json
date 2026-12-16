@@ -1,0 +1,23 @@
+{
+  "parent": "voodoocraft:root",
+  "display": {
+    "icon": {
+      "id": "voodoocraft:taglock_needle"
+    },
+    "title": {
+      "translate": "advancement.voodoocraft.first_taglock.title"
+    },
+    "description": {
+      "translate": "advancement.voodoocraft.first_taglock.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "voodoocraft:item/taglock_needle"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "voodoocraft:bound": 1
+      },
+      "model": "voodoocraft:item/taglock_needle_filled"
+    }
+  ]
+}

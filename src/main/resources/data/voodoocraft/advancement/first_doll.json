@@ -1,0 +1,23 @@
+{
+  "parent": "voodoocraft:root",
+  "display": {
+    "icon": {
+      "id": "voodoocraft:straw_voodoo_doll"
+    },
+    "title": {
+      "translate": "advancement.voodoocraft.first_doll.title"
+    },
+    "description": {
+      "translate": "advancement.voodoocraft.first_doll.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " BA",
+    " IW",
+    "I  "
+  ],
+  "key": {
+    "B": "minecraft:bone",
+    "A": "minecraft:amethyst_shard",
+    "I": "minecraft:iron_ingot",
+    "W": "minecraft:nether_wart"
+  },
+  "result": {
+    "id": "voodoocraft:voodoo_pin",
+    "count": 1
+  }
+}

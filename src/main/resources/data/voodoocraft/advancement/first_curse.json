@@ -1,0 +1,23 @@
+{
+  "parent": "voodoocraft:bind_doll",
+  "display": {
+    "icon": {
+      "id": "voodoocraft:voodoo_pin"
+    },
+    "title": {
+      "translate": "advancement.voodoocraft.first_curse.title"
+    },
+    "description": {
+      "translate": "advancement.voodoocraft.first_curse.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

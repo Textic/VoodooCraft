@@ -1,0 +1,15 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "minecraft:has_component",
+    "component": "voodoocraft:bound_target",
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "voodoocraft:item/abyssal_voodoo_doll_bound"
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "voodoocraft:item/abyssal_voodoo_doll"
+    }
+  }
+}
