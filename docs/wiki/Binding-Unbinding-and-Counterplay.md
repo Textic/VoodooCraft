@@ -47,13 +47,13 @@ When `enableBedTaglocks = true` (default), `BedSleepMixin` records every success
 
 ---
 
-## Binding a Doll on the Voodoo Altar
+## Binding a Doll or Ward on the Voodoo Altar
 
-Place an **unbound awakened Voodoo Doll** onto a Voodoo Altar, then right-click it with either:
+Place an **unbound awakened Voodoo Doll** or an **unbound Voodoo Ward** onto a Voodoo Altar, then right-click it with either:
 
 | Binding Catalyst | Behavior | Consumed? |
 | --- | --- | --- |
-| **Filled Taglock Needle** | Works for mobs, players, and bosses (Tier III only for bosses). | **No** -- emptied and returned to your inventory (skipped in Creative). |
+| **Filled Taglock Needle** | Works for mobs, players, and bosses (dolls require Tier III for bosses; **defensive Voodoo Wards** can bind **any Player or Mob** with no boss restriction!). | **No** -- emptied and returned to your inventory (skipped in Creative). |
 | **Player Head** (`minecraft:player_head`) | Binds directly to the player stored in the head's `PROFILE` data component (resolves online player UUID by name if only a username is present). Requires `allowPvpPlayers = true`. | **Yes** (`1` Player Head consumed, skipped in Creative). |
 
 - **Ritual Duration**: `40` ticks (`2.0 seconds`).
@@ -67,21 +67,20 @@ Place an **unbound awakened Voodoo Doll** onto a Voodoo Altar, then right-click 
 
 There are **two ways** to sever a doll's sympathetic link and reuse it (preserving its remaining durability):
 
-### 1. Altar Cleansing Ritual (All Tiers)
+### 1. Altar Cleansing Ritual (All Doll Tiers & Voodoo Wards)
 
-1. Place a **bound** Voodoo Doll onto a Voodoo Altar.
+1. Place a **bound** Voodoo Doll **or bound Voodoo Ward** onto a Voodoo Altar.
 2. Right-click the altar with either:
    - **Milk Bucket** -- returns an empty **Bucket** (in Survival).
    - **Water Bottle** (`minecraft:potion` containing `minecraft:water`) -- returns an empty **Glass Bottle** (in Survival).
-3. Wait `40` ticks (`2.0 seconds`) as End Rod and Splash particles purify the effigy.
-4. Retrieve your freshly unbound doll. Unlocks **Severed Thread** (`voodoocraft:cleanse_doll`).
-   - *(Note: Cleansing **only** clears the target binding. If the doll has been infused with a Nether Star for **Eternal** infinite durability, Cleansing never removes Eternal status or refunds the Nether Star.)*
+3. Wait `40` ticks (`2.0 seconds`) as End Rod and Splash particles purify the offering.
+4. Retrieve your freshly unbound doll or Ward (preserving remaining durability/charges). Cleansing a bound doll unlocks **Severed Thread** (`voodoocraft:cleanse_doll`).
+   - *(Note: Cleansing **only** clears the target binding. If a doll has been infused with a Nether Star for **Eternal** infinite durability, Cleansing never removes Eternal status or refunds the Nether Star.)*
 
-### 2. Automatic Unbinding on Target Death (`unbindOnTargetDeath`)
+### 2. Automatic Unbinding on Target Death & Ward Shatter
 
-- Enabled by default on **Tier III Abyssal Voodoo Dolls** (`false` on Straw and Soul, configurable per tier in `config/voodoocraft.json`).
-- Whenever a bound mob or player dies **from any cause anywhere on the server** (`LivingEntityDeathMixin` + `PlayerDropMixin`), every matching doll in online players' inventories, offhands, cursor slots, or dropped in the world automatically clears its binding and notifies the owner (*"The soul bond snapped - <Doll> is now unbound."*).
-- Dropped Tier III dolls also immediately teleport back to their owner!
+- **Target Death (`unbindOnTargetDeath = true` on all 3 tiers)**: Enabled by default across **Straw (Tier I)**, **Soul (Tier II)**, and **Abyssal (Tier III)** dolls (along with `abyssal.unbindOnVoidReturnKill = true`). Whenever a bound mob or player dies **from any cause anywhere on the server** (`LivingEntityDeathMixin` + `PlayerDropMixin`), every matching doll in online players' inventories, offhands, cursor slots, or dropped in the world automatically clears its binding and notifies the owner (*"The soul bond snapped - <Doll> is now unbound."*). Dropped Tier III dolls also immediately teleport back to their owner's hands!
+- **Voodoo Ward Shatter (`unbindOnWardShatter = true`)**: Whenever a victim's **Voodoo Ward shatters** while deflecting a curse (whether carried in inventory or stored on a **Voodoo Ward Table**), the attacker's Voodoo Doll (**all 3 tiers!**) is **immediately unbound** (*"A Voodoo Ward shattered protecting <Target> - <Doll> is now unbound!"*), forcing the caster to acquire a new taglock. If a dropped Tier III doll's bond shatters in lava or the Void, it returns immediately to the owner's hand unbound.
 
 ---
 
@@ -112,9 +111,9 @@ Rules:
 
 ---
 
-## Counterplay: The Voodoo Ward
+## Counterplay: Bound Voodoo Wards (Players & Mobs)
 
-The **Voodoo Ward** (`voodoocraft:voodoo_ward`) is a passive defensive poppet that shields players from incoming voodoo curses automatically.
+The **Voodoo Ward** (`voodoocraft:voodoo_ward`) is a passive protective poppet that shields its **bound Player or Mob** from incoming voodoo curses automatically.
 
 ### Voodoo Ward Crafting Recipe
 
@@ -126,16 +125,27 @@ The **Voodoo Ward** (`voodoocraft:voodoo_ward`) is a passive defensive poppet th
 
 **Ingredients**: `4x` Gold Ingot, `1x` Soul Lantern, `2x` Phantom Membrane, `1x` Emerald, `1x` Amethyst Shard.
 
-### How the Voodoo Ward Works
+### Binding a Voodoo Ward (Required to Activate!)
 
-- **Passive Inventory Protection**: Simply carry a Voodoo Ward anywhere in your **offhand or main inventory** -- no need to hold or activate it!
-- **Slot Priority**: The **offhand** is checked first, then main inventory slots in order.
+An unbound Voodoo Ward displays **`Unbound (Inactive)`** in its tooltip, **never intercepts curses**, and **cannot be placed on a Voodoo Ward Table**. Once bound, it gains an enchantment glint and shows **`Protects: <Target>`**:
+
+1. **Self-Bind Shortcut (Instant)**: Hold an unbound Voodoo Ward in your hand and **Sneak + Right-Click** to immediately bind it to yourself (*"Voodoo Ward bound to protect you!"*, with chime + emerald/End Rod particles).
+2. **Altar Binding (Any Player or Mob)**: Place an unbound Voodoo Ward onto a **Voodoo Altar** and right-click with a **filled Taglock Needle** (emptied and returned!) or a **Player Head** (`40`-tick ritual). This lets you bind Wards to **friends, pets, villagers, horses, or any living mob**!
+3. **Cleansing / Reassigning**: Place a bound Voodoo Ward onto a **Voodoo Altar** and right-click with a **Milk Bucket** or **Water Bottle** (`40` ticks) to unbind it while keeping its remaining charges.
+
+### How a Bound Voodoo Ward Works
+
+- **Target-Specific Protection (Players & Mobs)**: A bound Voodoo Ward protects **only the specific Player or Mob** it is bound to.
+- **Deflection Priority**: Whenever any Player or Mob is targeted by a curse, VoodooCraft checks in order:
+  1. The victim player's own **offhand**, then **main inventory** (for a Ward bound to them).
+  2. Any online player's **offhand / main inventory** carrying a Ward bound to that victim (so you can carry a Ward bound to your pet wolf or teammate!).
+  3. Any **Voodoo Ward Table** holding a Ward bound to that victim!
 - **Total Charges**: `12` charges by default (configured via `voodooWardCharges`; globally toggled via `enableVoodooWard`).
-- **Complete Negation**: When a curse attempts to strike a warded player, the ward intercepts it **before** any damage, ignition, air drain, velocity push, or potion effect is applied.
-- **Feedback & Advancement**:
-  - Plays `BELL_RESONATE` (or `TOTEM_USE` if the final charge shatters the ward) and erupts with Totem of Undying & Enchant particles.
-  - Notifies the **victim** (*"Your Voodoo Ward flared and deflected an incoming curse!"* or *"Your Voodoo Ward crumbled after absorbing the curse."*) and the **attacker** (*"A Voodoo Ward shattered your curse against <Target>!"*).
-  - Awards the **Warded Soul** (`voodoocraft:ward_protection`) goal advancement to the protected player.
+- **Complete Negation**: When a curse attempts to strike a protected Player or Mob, the bound Ward intercepts it **before** any damage, ignition, air drain, velocity push, or potion effect is applied.
+- **Feedback, Totem Pop-Up Animation & Bond Shatter**:
+  - Plays `BELL_RESONATE` / `AMETHYST_BLOCK_CHIME` on normal absorption, or `TOTEM_USE` with a **full-screen Totem-of-Undying style Voodoo Ward pop-up animation** (`WardActivationPayload`) for protected players and Totem of Undying + Enchant particle bursts whenever a Ward **shatters**!
+  - Shattering a Ward immediately **unbinds the attacker's doll across all 3 tiers** (`unbindOnWardShatter = true`) and alerts both the victim player and attacker on the actionbar.
+  - Awards the **Warded Soul** (`voodoocraft:ward_protection`) goal advancement to a protected player.
 
 ### Voodoo Ward Charge Costs by Curse Severity
 
@@ -145,6 +155,51 @@ Not all curses drain the ward equally (`VoodooCurseType`):
 | --- | --- |
 | **`1` charge** | Voodoo Pin Stab (`STAB`), Telekinetic Launch & Velocity Push (`LAUNCH`), Fire/Burn (`BURN`), Water/Drown (`DROWN`), Cactus/Berry/Dripstone (`PRICK`), Freeze (`FREEZE`), Splash & Lingering Potions (`POTION`) |
 | **`2` charges** | Falling Anvil (`ANVIL`), Explosions (`EXPLOSION`), Lightning Bolt (`LIGHTNING`) |
-| **`4` charges** | Lava / Lava Cauldron (`LAVA`), Void Curse (`VOID`) |
+| **`4` charges** | Lava / Lava Cauldron (`LAVA`) |
+| **`1` whole Ward (max `1` Ward!)** | **Void Curse (`VOID`)** -- shatters that single Ward (never draining a 2nd Ward!), triggers the full-screen Totem-style pop-up animation, unbinds the attacker's doll (`unbindOnWardShatter = true`), and immediately ends the Void curse (returning Tier III unbound, discarding Tier I & II). |
 
-> **Defense Tip**: A fresh `12`-charge Voodoo Ward blocks up to **12** standard curses, **6** heavy world curses (Anvil/Explosion/Lightning), or **3** ticks of Lava/Void -- giving you precious seconds to drink Fire Resistance, escape, or carry a backup ward!
+> **Defense Tip**: A fresh `12`-charge Voodoo Ward blocks up to **12** standard curses, **6** heavy world curses (Anvil/Explosion/Lightning), **3** ticks of Lava, or **1 full Void drop** (capped at 1 Ward!) -- and shattering it severs the caster's bond immediately!
+
+---
+
+## Remote Protection: The Voodoo Ward Table
+
+Instead of filling your inventory with backup wards, you can craft one or more **Voodoo Ward Tables** (`voodoocraft:ward_table`) to store Wards at your base and protect you automatically from anywhere in the world.
+
+### Voodoo Ward Table Crafting Recipe (`voodoocraft:ward_table`)
+
+| Col 1 | Col 2 | Col 3 |
+| --- | --- | --- |
+| Gold Ingot | Emerald | Gold Ingot |
+| Amethyst Shard | Soul Lantern | Amethyst Shard |
+| Polished Blackstone | *(empty)* | Polished Blackstone |
+
+**Ingredients**: `2x` Gold Ingot (`minecraft:gold_ingot`), `1x` Emerald (`minecraft:emerald`), `2x` Amethyst Shard (`minecraft:amethyst_shard`), `1x` Soul Lantern (`minecraft:soul_lantern`), `2x` Polished Blackstone (`minecraft:polished_blackstone`).
+
+**Block Properties**:
+- Hardness `3.0`, Blast Resistance `600.0`, mineable with a **Pickaxe** (`requiresCorrectToolForDrops`).
+- Breaking a Ward Table safely drops both the table and all stored Voodoo Wards, and unregisters the table from `WardTableSavedData`.
+
+### How the Voodoo Ward Table Works
+
+- **6 Bound Wards & 3D Display**: Each Ward Table holds up to **6 bound Voodoo Wards** (`72` total charges per table at the default `12` charges per Ward), rendered hovering and gently spinning in a **3x2 protective grid** above the tabletop with emerald and End Rod sparkles. Attempting to place an **unbound** Ward is rejected (*"Bind this Voodoo Ward to a player or mob before placing it on the table."*).
+- **Protect Players, Friends & Mobs Simultaneously**: Each slot tracks its own bound target (`WardTableSavedData`), so a **single Voodoo Ward Table** can hold mixed Wards protecting **you, your teammates, and your favorite pets/villagers/mobs at the same time**!
+- **Stack Multiple Tables**: Place **multiple Ward Tables** to stack as much backup protection as you want.
+- **Deflection Priority**: Incoming curses always check inventory/offhand Wards bound to the target **first**, and then draw from any **Voodoo Ward Table** holding a Ward bound to that target.
+- **Cross-Dimensional & Unloaded Chunk Protection**:
+  - Enabled globally via `enableWardTable = true`.
+  - Works across dimensions by default (`wardTableCrossDimensional = true`).
+  - Works even while your base chunks are **unloaded** (`wardTableWorksUnloaded = true`)! Persistent overworld storage (`WardTableSavedData`) tracks per-target bound Ward charges and exact offline drains, automatically applying the wear (and shattering depleted Wards) to the real item stacks the moment the chunk loads again.
+- **Feedback, Totem Animation & 1-Ward Void Safety**:
+  - Plays `AMETHYST_BLOCK_CHIME` on normal absorption, or `TOTEM_USE` + the **full-screen Totem-of-Undying style Voodoo Ward pop-up animation** (for protected players) whenever a stored Ward on the table shatters (bursting `HAPPY_VILLAGER`, `END_ROD`, and `TOTEM_OF_UNDYING` particles around the victim and on the loaded table).
+  - Shattering a table Ward immediately **unbinds the attacker's doll** (`unbindOnWardShatter = true`), and a **Void throw shatters at most 1 stored Ward** bound to that target without ever spilling over into other Wards on the table!
+  - Displays an actionbar alert to a protected player (*"A Ward on your Voodoo Ward Table absorbed a dark curse! (X charges left)"* or *"A Ward on your Voodoo Ward Table shattered deflecting a curse! (X Wards left)"*), alerts the attacker, and awards **Warded Soul** (`voodoocraft:ward_protection`).
+
+### Voodoo Ward Table Controls (Pure In-World, No GUI)
+
+| Action | Result |
+| --- | --- |
+| **Place the Block** | Automatically binds ownership of the Ward Table to the player who placed it and registers it in `WardTableSavedData`. |
+| **Right-Click with a Bound Voodoo Ward** | Places `1` bound Voodoo Ward into the next open slot (up to `6/6`). Rejects unbound Wards and players who do not own the table; claims an unowned table. |
+| **Sneak + Right-Click (Empty Hand)** | Retrieves the last stored Voodoo Ward back into the owner's inventory (owner only). |
+| **Right-Click (Empty Hand)** | Displays table status on the actionbar: owner name, stored Wards (`X/6`), and total remaining charges. |

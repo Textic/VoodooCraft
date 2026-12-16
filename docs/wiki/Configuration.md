@@ -9,7 +9,7 @@ config/voodoocraft.json
 ### Config Behavior & Safety
 
 - **Auto-Creation**: If `config/voodoocraft.json` does not exist, it is created automatically with default values.
-- **Upgrade-Safe Merging**: If a newer mod version adds new keys (such as `unbindOnTargetDeath` or `enableNetherStarInfusion`), missing keys are automatically backfilled into your existing JSON without overwriting your custom settings.
+- **Upgrade-Safe Merging**: If a newer mod version adds new keys (such as `enableNetherStarInfusion` or `enableWardTable`), missing keys are automatically backfilled into your existing JSON without overwriting your custom settings.
 - **Input Sanitization**: Invalid values (`NaN`, `Infinity`, `durability < 1`, `voodooWardCharges < 1`, `worldHazardTickInterval < 1`, `voidCurseMaxTicks < 1`, or negative multipliers/costs/cooldowns) automatically revert to their safe defaults. Malformed JSON falls back to defaults without crashing the server.
 - **Applying Changes**: Restart Minecraft / the dedicated server after editing `config/voodoocraft.json`. Existing doll and ward items automatically sync their `MAX_DAMAGE` component when used.
 
@@ -30,8 +30,8 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
 | `canBindBosses` | `boolean` | `false` | `false` | `true` | Allows binding and cursing recognized bosses (Ender Dragon, Wither, Warden, Elder Guardian). |
 | `returnsFromLavaAndVoid` | `boolean` | `false` | `false` | `true` | Prevents fire/lava durability wear, keeps the doll bobbing in lava, and teleports the dropped doll back to its owner from lava/void (or on target death). |
 | `unbindOnVoidReturnKill` | `boolean` | `false` | `false` | `true` | Automatically clears the doll's binding when it returns to its owner after killing the target in lava or the void. |
-| `unbindOnVoidTimeout` | `boolean` | `false` | `false` | `false` | Automatically clears the doll's binding if the target survives until `voidCurseMaxTicks` and the doll returns. |
-| `unbindOnTargetDeath` | `boolean` | `false` | `false` | `true` | Automatically unbinds any held or dropped doll of this tier whenever its bound target dies anywhere on the server (or is already gone when used on a non-player target). |
+| `unbindOnVoidTimeout` | `boolean` | `false` | `false` | `false` | Automatically clears the doll's binding if the target survives until `voidCurseMaxTicks` (without shattering a Ward) and the doll returns. |
+| `unbindOnTargetDeath` | `boolean` | `true` | `true` | `true` | Automatically unbinds any held or dropped doll of this tier whenever its bound target dies anywhere on the server (or is already gone when used on a non-player target). Enabled on all 3 tiers by default. |
 | `ritualXpLevels` | `int` (`>= 0`) | `2` | `5` | `15` | Player XP levels required and consumed to awaken a Raw Effigy of this tier on a Voodoo Altar. |
 | `ritualHealthCost` | `float` (`>= 0.0`) | `2.0` | `4.0` | `6.0` | Blood sacrifice magic damage (`2.0` HP = `1` heart) required to awaken a Raw Effigy. Player must have strictly more health than this value. |
 
@@ -46,9 +46,13 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
 | `enableBedTaglocks` | `boolean` | `true` | Enables recording bed sleepers in `BedOwnerSavedData` and extracting lingering player essence from beds with a Taglock Needle. |
 | `enableStealthBackTaglock` | `boolean` | `true` | Enables silent, zero-damage taglock extraction when sneaking inside a target's 120-degree rear cone. |
 | `enableVictimFeedback` | `boolean` | `true` | Enables portal/soul particles, ambient `SOUL_ESCAPE` sound, and the *"A sudden, unnatural chill runs down your spine..."* actionbar alert on cursed victims. |
-| `enableVoodooWard` | `boolean` | `true` | Enables passive curse deflection via carried Voodoo Wards. |
+| `enableVoodooWard` | `boolean` | `true` | Enables passive curse deflection via **bound** Voodoo Wards (for both Players and Mobs). |
+| `unbindOnWardShatter` | `boolean` | `true` | Immediately unbinds the attacker's Voodoo Doll (all 3 tiers) whenever a bound Voodoo Ward shatters deflecting a curse (from inventory or a Voodoo Ward Table), including every Void Ward save. |
 | `enableNetherStarInfusion` | `boolean` | `true` | Enables the Altar **Eternal Infusion** ritual (fusing any tier Voodoo Doll with a Nether Star for permanent infinite durability). |
-| `voodooWardCharges` | `int` (`>= 1`) | `12` | Maximum charge capacity of each Voodoo Ward (`1` charge for light curses, `2` for Anvil/Explosion/Lightning, `4` for Lava/Void). |
+| `enableWardTable` | `boolean` | `true` | Enables remote curse deflection from **Voodoo Ward Tables** (`voodoocraft:ward_table`) holding bound Wards for a targeted Player or Mob once inventory Wards are depleted. |
+| `wardTableCrossDimensional` | `boolean` | `true` | Allows bound Wards stored on **Voodoo Ward Tables** (and in other players' inventories) to protect a bound Player or Mob across different dimensions. |
+| `wardTableWorksUnloaded` | `boolean` | `true` | Allows **Voodoo Ward Tables** to absorb curses for bound Players and Mobs even while the table's chunk is unloaded (tracked per-target in `WardTableSavedData` and applied to the real stored Ward items on chunk load). |
+| `voodooWardCharges` | `int` (`>= 1`) | `12` | Maximum charge capacity of each Voodoo Ward (`1` charge for light curses, `2` for Anvil/Explosion/Lightning, `4` for Lava, or `1` whole Ward max for Void). |
 | `tier3LavaPiercesFireResistance` | `boolean` | `true` | Allows Tier III Abyssal dolls in Lava/Lava Cauldrons to deal `3.5 * damageMultiplier` indirect magic damage against targets that are fire-immune or have Fire Resistance. |
 | `worldHazardTickInterval` | `int` (`>= 1`) | `10` | Tick interval between periodic world-hazard applications (fire, lava, water, void, cactus, powder snow). Lingering clouds tick every `max(20, worldHazardTickInterval * 2)`. |
 | `voidCurseMaxTicks` | `int` (`>= 1`) | `100` | Maximum ticks (`5.0 s` default; clamped internally to at least `20`) a `returnsFromLavaAndVoid` doll stays suspended in the void before returning to its owner. |
@@ -70,7 +74,7 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
     "returnsFromLavaAndVoid": false,
     "unbindOnVoidReturnKill": false,
     "unbindOnVoidTimeout": false,
-    "unbindOnTargetDeath": false,
+    "unbindOnTargetDeath": true,
     "ritualXpLevels": 2,
     "ritualHealthCost": 2.0
   },
@@ -85,7 +89,7 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
     "returnsFromLavaAndVoid": false,
     "unbindOnVoidReturnKill": false,
     "unbindOnVoidTimeout": false,
-    "unbindOnTargetDeath": false,
+    "unbindOnTargetDeath": true,
     "ritualXpLevels": 5,
     "ritualHealthCost": 4.0
   },
@@ -110,7 +114,11 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
   "enableStealthBackTaglock": true,
   "enableVictimFeedback": true,
   "enableVoodooWard": true,
+  "unbindOnWardShatter": true,
   "enableNetherStarInfusion": true,
+  "enableWardTable": true,
+  "wardTableCrossDimensional": true,
+  "wardTableWorksUnloaded": true,
   "voodooWardCharges": 12,
   "tier3LavaPiercesFireResistance": true,
   "worldHazardTickInterval": 10,
@@ -179,7 +187,11 @@ Best for long-running multiplayer servers where PvP voodoo is exciting but fair:
   "enableStealthBackTaglock": true,
   "enableVictimFeedback": true,
   "enableVoodooWard": true,
+  "unbindOnWardShatter": true,
   "enableNetherStarInfusion": true,
+  "enableWardTable": true,
+  "wardTableCrossDimensional": true,
+  "wardTableWorksUnloaded": true,
   "voodooWardCharges": 18,
   "tier3LavaPiercesFireResistance": false,
   "worldHazardTickInterval": 15,
@@ -244,7 +256,11 @@ Best for cooperative survival worlds or modded PvE packs: disables player-vs-pla
   "enableStealthBackTaglock": false,
   "enableVictimFeedback": true,
   "enableVoodooWard": true,
+  "unbindOnWardShatter": true,
   "enableNetherStarInfusion": true,
+  "enableWardTable": true,
+  "wardTableCrossDimensional": true,
+  "wardTableWorksUnloaded": true,
   "voodooWardCharges": 12,
   "tier3LavaPiercesFireResistance": true,
   "worldHazardTickInterval": 8,

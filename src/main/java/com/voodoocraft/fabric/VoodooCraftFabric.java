@@ -2,6 +2,7 @@
 package com.voodoocraft.fabric;
 
 import com.voodoocraft.VoodooCraft;
+import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.registry.ModBlockEntities;
 import com.voodoocraft.registry.ModBlocks;
 import com.voodoocraft.registry.ModCreativeTab;
@@ -19,6 +20,7 @@ public final class VoodooCraftFabric implements ModInitializer {
         ModBlockEntities.register();
         ModItems.register();
         ModCreativeTab.register();
+        ModNetworking.registerPayloads();
         VoodooCraft.initCommon();
     }
 }

@@ -1,6 +1,7 @@
 package com.voodoocraft.registry;
 
 import com.voodoocraft.block.VoodooAltarBlock;
+import com.voodoocraft.block.WardTableBlock;
 import com.voodoocraft.util.IdUtil;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -35,8 +36,21 @@ public final class ModBlocks {
         return props;
     }
 
+    private static BlockBehaviour.Properties createWardTableProperties() {
+        BlockBehaviour.Properties props = BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .strength(3.0f, 600.0f)
+                .requiresCorrectToolForDrops()
+                .noOcclusion();
+        //? if >=1.21.2 {
+        props = props.setId(ResourceKey.create(Registries.BLOCK, IdUtil.of("ward_table")));
+        //?}
+        return props;
+    }
+
     //? if fabric {
     private static VoodooAltarBlock voodooAltar;
+    private static WardTableBlock wardTable;
 
     public static void register() {
         voodooAltar = Registry.register(
@@ -44,10 +58,19 @@ public final class ModBlocks {
                 IdUtil.of("voodoo_altar"),
                 new VoodooAltarBlock(createAltarProperties())
         );
+        wardTable = Registry.register(
+                BuiltInRegistries.BLOCK,
+                IdUtil.of("ward_table"),
+                new WardTableBlock(createWardTableProperties())
+        );
     }
 
     public static VoodooAltarBlock voodooAltar() {
         return voodooAltar;
+    }
+
+    public static WardTableBlock wardTable() {
+        return wardTable;
     }
     //?} else {
     /*public static final DeferredRegister<Block> BLOCKS =
@@ -56,12 +79,19 @@ public final class ModBlocks {
     public static final DeferredHolder<Block, VoodooAltarBlock> VOODOO_ALTAR =
             BLOCKS.register("voodoo_altar", () -> new VoodooAltarBlock(createAltarProperties()));
 
+    public static final DeferredHolder<Block, WardTableBlock> WARD_TABLE =
+            BLOCKS.register("ward_table", () -> new WardTableBlock(createWardTableProperties()));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }
 
     public static VoodooAltarBlock voodooAltar() {
         return VOODOO_ALTAR.get();
+    }
+
+    public static WardTableBlock wardTable() {
+        return WARD_TABLE.get();
     }
     *///?}
 }

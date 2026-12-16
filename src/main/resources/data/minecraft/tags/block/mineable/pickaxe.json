@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "voodoocraft:voodoo_altar"
+    "voodoocraft:voodoo_altar",
+    "voodoocraft:ward_table"
   ]
 }

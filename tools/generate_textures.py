@@ -1640,6 +1640,108 @@ def make_voodoo_altar_cloth() -> Image.Image:
     return render_grid_16(grid, pal, "voodoo_altar_cloth")
 
 
+def make_ward_table_top() -> Image.Image:
+    """Carved dark blackstone frame w/ gilded border & emerald-teal cloth inlaid w/ 6 golden ward pedestals."""
+    pal = {
+        "O": hx("#100F17"),  # deep blackstone rim
+        "d": hx("#1C1A26"),  # dark blackstone
+        "l": hx("#3A364B"),  # bevel light blackstone
+        "g": hx("#96681B"),  # antique gold shadow
+        "G": hx("#DBA939"),  # antique gold mid
+        "y": hx("#FCE27C"),  # bright gold highlight
+        "e": hx("#0E3B33"),  # deep emerald-teal velvet shadow
+        "E": hx("#16594C"),  # emerald-teal velvet mid
+        "t": hx("#1F7A66"),  # emerald-teal velvet highlight
+        "q": hx("#26C9BD"),  # glowing ward-circle aqua mid
+        "Q": hx("#8CFFF5"),  # glowing ward-circle aqua core
+    }
+    grid = [
+        "OllllllllllllllO",
+        "lyGGGGGGGGGGGGyl",
+        "lGeEEEEEEEEEEeGl",
+        "lGeGgeeGgeegGeGl",
+        "lGEqQeEqQeEQqeGl",
+        "lGegGeeGgeeGGeGl",
+        "lGeEEEtEEtEEEeGl",
+        "lGeEEtGqqGtEEeGl",
+        "lGeEEtGqqGtEEeGl",
+        "lGeEEEtEEtEEEeGl",
+        "lGeGgeeGgeegGeGl",
+        "lGEqQeEqQeEQqeGl",
+        "lGegGeeGgeeGGeGl",
+        "lGeEEEEEEEEEEeGl",
+        "lgGGGGGGGGGGGGgl",
+        "OddddddddddddddO",
+    ]
+    return render_grid_16(grid, pal, "ward_table_top")
+
+
+def make_ward_table_side() -> Image.Image:
+    """Carved dark stone & gold-trimmed protective apron with central glowing emerald ward sigil."""
+    pal = {
+        "O": hx("#100F17"),  # carved dark seam
+        "d": hx("#1C1A26"),  # dark blackstone
+        "m": hx("#2B2838"),  # mid blackstone
+        "l": hx("#3D394F"),  # bevel light stone
+        "g": hx("#96681B"),  # gold trim shadow
+        "G": hx("#DBA939"),  # gold trim mid
+        "y": hx("#FCE27C"),  # bright gold shine
+        "e": hx("#124A3E"),  # deep emerald inlay
+        "E": hx("#22A86E"),  # glowing emerald sigil
+        "q": hx("#52F5E8"),  # bright aqua-emerald core
+    }
+    grid = [
+        "OyGGGGGGGGGGGGyO",
+        "lmGddmdGGdmddGml",
+        "lmgddmEqqEmddgml",
+        "OgGGGGGGGGGGGGgO",
+        "dmmOllllllllOmmd",
+        "dGmOlmddddmlOmGd",
+        "dGmOddeEEeddOmGd",
+        "dmmOdmEqqEmdOmmd",
+        "dmmOddmEEmdOdmmd",
+        "dGmOdmddddmdOmGd",
+        "dGmOllllllllOmGd",
+        "dmmOOOOOOOOOOmmd",
+        "OggGmmddddmmGggO",
+        "dmmGmdmGGmdmGmmd",
+        "dmmmdmddddmdmmmd",
+        "OddddddddddddddO",
+    ]
+    return render_grid_16(grid, pal, "ward_table_side")
+
+
+def make_ward_table_bottom() -> Image.Image:
+    """Polished dark blackstone underside with antique gold corner rivets."""
+    pal = {
+        "O": hx("#100F17"),  # deep stone seam
+        "d": hx("#1C1A26"),  # dark polished blackstone
+        "m": hx("#282536"),  # mid blackstone
+        "l": hx("#38344A"),  # bevel highlight
+        "g": hx("#9E6E1E"),  # gold corner rivet shade
+        "G": hx("#E3B442"),  # gold corner rivet bright
+    }
+    grid = [
+        "OllllllllllllllO",
+        "lGmdmmmmmmmmmdGl",
+        "lmOddddddddddOml",
+        "lmOmdmmmmmmmdOml",
+        "lmOmmmmmmmdmmOml",
+        "lmOmmOmmmmmmmOml",
+        "lmOmmOmmmdmmmOml",
+        "lmOmmOOOOOOOOOml",
+        "lmOmmmmmmOmmmOml",
+        "lmOmdmmmmOmmmOml",
+        "lmOmmmmmmOmdmOml",
+        "lmOmmmdmmmmmmOml",
+        "lmOmdmmmmmmmdOml",
+        "lmOddddddddddOml",
+        "lgmdmmmmmmmmmdgl",
+        "OddddddddddddddO",
+    ]
+    return render_grid_16(grid, pal, "ward_table_bottom")
+
+
 # ---------------------------------------------------------------------------
 # FINAL 32x32 PRODUCTION SHOWCASE SHEET RENDERER
 # ---------------------------------------------------------------------------
@@ -1859,6 +1961,9 @@ def main() -> None:
         "voodoo_altar_side": make_voodoo_altar_side(),
         "voodoo_altar_bottom": make_voodoo_altar_bottom(),
         "voodoo_altar_cloth": make_voodoo_altar_cloth(),
+        "ward_table_top": make_ward_table_top(),
+        "ward_table_side": make_ward_table_side(),
+        "ward_table_bottom": make_ward_table_bottom(),
     }
 
     for name, img in items.items():
@@ -1868,6 +1973,22 @@ def main() -> None:
     for name, img in blocks.items():
         assert img.size == (16, 16) and img.mode == "RGBA", f"Invalid block sprite {name}"
         img.save(BLOCK_DIR / f"{name}.png", "PNG")
+
+    # Render zoomed QA preview of the 3 Ward Table block textures
+    ward_qa = Image.new("RGBA", (660, 250), hx("#141722"))
+    wdraw = ImageDraw.Draw(ward_qa)
+    wdraw.rectangle([0, 0, 660, 4], fill=hx("#22A86E"))
+    wdraw.text((24, 14), "Voodoo Ward Table - 16x16 Block Textures (10x Nearest-Neighbor QA)",
+               fill=hx("#F2EFFA"), font=load_font(16, bold=True))
+    fcap = load_font(12, bold=True)
+    for idx, bname in enumerate(["ward_table_top", "ward_table_side", "ward_table_bottom"]):
+        bx = 36 + idx * 204
+        by = 50
+        wdraw.rectangle([bx - 2, by - 2, bx + 161, by + 161], outline=hx("#4A5270"), width=2)
+        up = blocks[bname].resize((160, 160), resample=Image.Resampling.NEAREST)
+        ward_qa.paste(up, (bx, by), up)
+        wdraw.text((bx, by + 170), f"block/{bname}.png", fill=hx("#D4DCF2"), font=fcap)
+    ward_qa.save(ARTIFACT_DIR / "ward_table_textures_qa.png", "PNG")
 
     build_final_showcase_sheet(items, FINAL_SHEET_PATH)
     shutil.copy2(FINAL_SHEET_PATH, ARTIFACT_DIR / "voodoocraft_final_32x32_sheet.png")

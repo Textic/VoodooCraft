@@ -48,6 +48,10 @@ public final class ModItems {
         return new BlockItem(ModBlocks.voodooAltar(), blockItemProperties("voodoo_altar"));
     }
 
+    private static BlockItem createWardTableItem() {
+        return new BlockItem(ModBlocks.wardTable(), blockItemProperties("ward_table"));
+    }
+
     private static RawEffigyItem createRawEffigyItem(String id, VoodooTier tier) {
         return new RawEffigyItem(tier, itemProperties(id));
     }
@@ -77,6 +81,7 @@ public final class ModItems {
 
     //? if fabric {
     private static BlockItem voodooAltar;
+    private static BlockItem wardTable;
     private static RawEffigyItem rawStrawEffigy;
     private static RawEffigyItem rawSoulEffigy;
     private static RawEffigyItem rawAbyssalEffigy;
@@ -93,6 +98,7 @@ public final class ModItems {
 
     public static void register() {
         voodooAltar = registerItem("voodoo_altar", createVoodooAltarItem());
+        wardTable = registerItem("ward_table", createWardTableItem());
         rawStrawEffigy = registerItem("raw_straw_effigy", createRawEffigyItem("raw_straw_effigy", VoodooTier.STRAW));
         rawSoulEffigy = registerItem("raw_soul_effigy", createRawEffigyItem("raw_soul_effigy", VoodooTier.SOUL));
         rawAbyssalEffigy = registerItem("raw_abyssal_effigy", createRawEffigyItem("raw_abyssal_effigy", VoodooTier.ABYSSAL));
@@ -106,6 +112,10 @@ public final class ModItems {
 
     public static BlockItem voodooAltar() {
         return voodooAltar;
+    }
+
+    public static BlockItem wardTable() {
+        return wardTable;
     }
 
     public static RawEffigyItem rawStrawEffigy() {
@@ -149,6 +159,8 @@ public final class ModItems {
 
     public static final DeferredHolder<Item, BlockItem> VOODOO_ALTAR =
             ITEMS.register("voodoo_altar", ModItems::createVoodooAltarItem);
+    public static final DeferredHolder<Item, BlockItem> WARD_TABLE =
+            ITEMS.register("ward_table", ModItems::createWardTableItem);
     public static final DeferredHolder<Item, RawEffigyItem> RAW_STRAW_EFFIGY =
             ITEMS.register("raw_straw_effigy", () -> createRawEffigyItem("raw_straw_effigy", VoodooTier.STRAW));
     public static final DeferredHolder<Item, RawEffigyItem> RAW_SOUL_EFFIGY =
@@ -174,6 +186,10 @@ public final class ModItems {
 
     public static BlockItem voodooAltar() {
         return VOODOO_ALTAR.get();
+    }
+
+    public static BlockItem wardTable() {
+        return WARD_TABLE.get();
     }
 
     public static RawEffigyItem rawStrawEffigy() {

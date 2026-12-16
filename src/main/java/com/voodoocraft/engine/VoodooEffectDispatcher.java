@@ -4,8 +4,10 @@ import com.voodoocraft.VoodooCraft;
 import com.voodoocraft.config.VoodooConfig;
 import com.voodoocraft.core.BoundTarget;
 import com.voodoocraft.core.VoodooTier;
+import com.voodoocraft.data.WardTableSavedData;
 import com.voodoocraft.item.VoodooDollItem;
 import com.voodoocraft.item.VoodooWardItem;
+import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.util.VoodooDamageHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
@@ -53,13 +55,14 @@ public final class VoodooEffectDispatcher {
     }
 
     public record CurseResult(boolean triggered, boolean blockedByWard, boolean targetDied,
-                              @Nullable LivingEntity target) {
-        public static final CurseResult FAILED = new CurseResult(false, false, false, null);
-        public static final CurseResult BLOCKED = new CurseResult(true, true, false, null);
+                              @Nullable LivingEntity target, boolean wardShattered) {
+        public static final CurseResult FAILED = new CurseResult(false, false, false, null, false);
+        public static final CurseResult BLOCKED = new CurseResult(true, true, false, null, false);
+        public static final CurseResult BLOCKED_SHATTERED = new CurseResult(true, true, false, null, true);
 
         public static CurseResult success(LivingEntity target) {
             boolean died = !target.isAlive() || target.isDeadOrDying();
-            return new CurseResult(true, false, died, target);
+            return new CurseResult(true, false, died, target, false);
         }
     }
 
@@ -137,8 +140,9 @@ public final class VoodooEffectDispatcher {
         if (ctx == null) {
             return CurseResult.FAILED;
         }
-        if (checkAndConsumeWard(ctx, VoodooCurseType.STAB)) {
-            return CurseResult.BLOCKED;
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.STAB, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
         }
 
         LivingEntity target = ctx.target();
@@ -170,8 +174,9 @@ public final class VoodooEffectDispatcher {
         if (ctx == null) {
             return CurseResult.FAILED;
         }
-        if (checkAndConsumeWard(ctx, VoodooCurseType.LAUNCH)) {
-            return CurseResult.BLOCKED;
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.LAUNCH, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
         }
 
         LivingEntity target = ctx.target();
@@ -204,8 +209,9 @@ public final class VoodooEffectDispatcher {
         if (ctx == null) {
             return CurseResult.FAILED;
         }
-        if (checkAndConsumeWard(ctx, VoodooCurseType.LAUNCH)) {
-            return CurseResult.BLOCKED;
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.LAUNCH, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
         }
 
         LivingEntity target = ctx.target();
@@ -243,8 +249,9 @@ public final class VoodooEffectDispatcher {
         if (ctx == null) {
             return CurseResult.FAILED;
         }
-        if (checkAndConsumeWard(ctx, VoodooCurseType.BURN)) {
-            return CurseResult.BLOCKED;
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.BURN, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
         }
 
         LivingEntity target = ctx.target();
@@ -273,8 +280,9 @@ public final class VoodooEffectDispatcher {
         if (ctx == null) {
             return CurseResult.FAILED;
         }
-        if (checkAndConsumeWard(ctx, VoodooCurseType.LAVA)) {
-            return CurseResult.BLOCKED;
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.LAVA, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
         }
 
         LivingEntity target = ctx.target();
@@ -308,8 +316,9 @@ public final class VoodooEffectDispatcher {
         if (ctx == null) {
             return CurseResult.FAILED;
         }
-        if (checkAndConsumeWard(ctx, VoodooCurseType.DROWN)) {
-            return CurseResult.BLOCKED;
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.DROWN, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
         }
 
         LivingEntity target = ctx.target();
@@ -318,12 +327,15 @@ public final class VoodooEffectDispatcher {
         int nextAir = Math.max(-20, target.getAirSupply() - airDrain);
         target.setAirSupply(nextAir);
 
-        targetLevel.sendParticles(ParticleTypes.BUBBLE,
+        targetLevel.sendParticles(ParticleTypes.BUBBLE_POP,
                 target.getX(), target.getEyeY(), target.getZ(),
-                10, 0.3, 0.2, 0.3, 0.03);
+                8, 0.3, 0.2, 0.3, 0.03);
         targetLevel.sendParticles(ParticleTypes.SPLASH,
                 target.getX(), target.getEyeY(), target.getZ(),
                 8, 0.25, 0.2, 0.25, 0.05);
+        targetLevel.sendParticles(ParticleTypes.FALLING_WATER,
+                target.getX(), target.getEyeY(), target.getZ(),
+                5, 0.25, 0.2, 0.25, 0.02);
 
         if (nextAir <= 0) {
             float drownDamage = scaleDamage(fromHandCombo ? 3.0f : 2.0f, tier, target);
@@ -340,14 +352,66 @@ public final class VoodooEffectDispatcher {
         return CurseResult.success(target);
     }
 
+    /**
+     * Smooth per-tick oxygen drain while a bound Voodoo Doll sits submerged in water or a water cauldron.
+     * Drains 6 air/tick to overcome vanilla's +4/tick dry-land air recovery (net -2 air/tick), preventing
+     * HUD bubble flickering, and only triggers Ward deflection or drowning damage when oxygen hits -20.
+     *
+     * @return {@link CurseResult#FAILED} while smoothly draining air, or a triggered result when a
+     *         drowning hurt or Ward deflection occurs.
+     */
+    public static CurseResult tickSubmergedDrown(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
+                                                 ItemStack dollStack, VoodooTier tier) {
+        ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, false);
+        if (ctx == null) {
+            return CurseResult.FAILED;
+        }
+
+        LivingEntity target = ctx.target();
+        ServerLevel targetLevel = ctx.targetLevel();
+
+        int nextAir = Math.max(-20, target.getAirSupply() - 6);
+        target.setAirSupply(nextAir);
+
+        if (targetLevel.getGameTime() % 5 == 0) {
+            targetLevel.sendParticles(ParticleTypes.BUBBLE_POP,
+                    target.getX(), target.getEyeY(), target.getZ(),
+                    6, 0.3, 0.2, 0.3, 0.03);
+            targetLevel.sendParticles(ParticleTypes.SPLASH,
+                    target.getX(), target.getEyeY(), target.getZ(),
+                    5, 0.25, 0.2, 0.25, 0.05);
+            targetLevel.sendParticles(ParticleTypes.FALLING_WATER,
+                    target.getX(), target.getEyeY(), target.getZ(),
+                    4, 0.25, 0.2, 0.25, 0.02);
+        }
+
+        if (nextAir > -20) {
+            return CurseResult.FAILED;
+        }
+
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.DROWN, dollStack, tier);
+        if (wardBlock != null) {
+            target.setAirSupply(150);
+            return wardBlock;
+        }
+
+        target.setAirSupply(0);
+        float drownDamage = scaleDamage(2.0f, tier, target);
+        VoodooDamageHelper.hurt(targetLevel, target, targetLevel.damageSources().drown(), drownDamage);
+
+        finalizeCurse(ctx, dollStack, tier, false);
+        return CurseResult.success(target);
+    }
+
     public static CurseResult applyVoid(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
                                         ItemStack dollStack, VoodooTier tier) {
         ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, false);
         if (ctx == null) {
             return CurseResult.FAILED;
         }
-        if (checkAndConsumeWard(ctx, VoodooCurseType.VOID)) {
-            return CurseResult.BLOCKED;
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.VOID, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
         }
 
         LivingEntity target = ctx.target();
@@ -377,8 +441,9 @@ public final class VoodooEffectDispatcher {
         if (ctx == null) {
             return CurseResult.FAILED;
         }
-        if (checkAndConsumeWard(ctx, VoodooCurseType.PRICK)) {
-            return CurseResult.BLOCKED;
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.PRICK, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
         }
 
         LivingEntity target = ctx.target();
@@ -400,8 +465,9 @@ public final class VoodooEffectDispatcher {
         if (ctx == null) {
             return CurseResult.FAILED;
         }
-        if (checkAndConsumeWard(ctx, VoodooCurseType.FREEZE)) {
-            return CurseResult.BLOCKED;
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.FREEZE, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
         }
 
         LivingEntity target = ctx.target();
@@ -439,8 +505,9 @@ public final class VoodooEffectDispatcher {
         if (ctx == null) {
             return CurseResult.FAILED;
         }
-        if (checkAndConsumeWard(ctx, VoodooCurseType.ANVIL)) {
-            return CurseResult.BLOCKED;
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.ANVIL, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
         }
 
         LivingEntity target = ctx.target();
@@ -468,8 +535,9 @@ public final class VoodooEffectDispatcher {
         if (ctx == null) {
             return CurseResult.FAILED;
         }
-        if (checkAndConsumeWard(ctx, VoodooCurseType.EXPLOSION)) {
-            return CurseResult.BLOCKED;
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.EXPLOSION, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
         }
 
         LivingEntity target = ctx.target();
@@ -503,8 +571,9 @@ public final class VoodooEffectDispatcher {
         if (ctx == null) {
             return CurseResult.FAILED;
         }
-        if (checkAndConsumeWard(ctx, VoodooCurseType.LIGHTNING)) {
-            return CurseResult.BLOCKED;
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.LIGHTNING, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
         }
 
         LivingEntity target = ctx.target();
@@ -551,8 +620,9 @@ public final class VoodooEffectDispatcher {
         if (ctx == null) {
             return CurseResult.FAILED;
         }
-        if (checkAndConsumeWard(ctx, VoodooCurseType.POTION)) {
-            return CurseResult.BLOCKED;
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.POTION, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
         }
 
         LivingEntity target = ctx.target();
@@ -763,61 +833,190 @@ public final class VoodooEffectDispatcher {
         return new ResolvedContext(targetLevel, target, owner, bound);
     }
 
-    private static boolean checkAndConsumeWard(ResolvedContext ctx, VoodooCurseType curseType) {
-        if (!VoodooCraft.getConfig().enableVoodooWard) {
-            return false;
-        }
-        if (!(ctx.target() instanceof Player victimPlayer)) {
-            return false;
-        }
-
-        ItemStack wardStack = findWardInInventory(victimPlayer);
-        if (wardStack.isEmpty()) {
-            return false;
+    @Nullable
+    private static CurseResult checkAndConsumeWard(ResolvedContext ctx, VoodooCurseType curseType,
+                                                   ItemStack dollStack, VoodooTier tier) {
+        VoodooConfig config = VoodooCraft.getConfig();
+        if (!config.enableVoodooWard) {
+            return null;
         }
 
-        boolean shattered = VoodooWardItem.consumeCharges(wardStack, curseType.wardChargeCost());
+        LivingEntity target = ctx.target();
+        UUID targetUuid = target.getUUID();
         ServerLevel targetLevel = ctx.targetLevel();
+        MinecraftServer server = targetLevel.getServer();
 
-        targetLevel.playSound(null, victimPlayer.getX(), victimPlayer.getY(), victimPlayer.getZ(),
-                shattered ? SoundEvents.TOTEM_USE : SoundEvents.BELL_RESONATE,
-                SoundSource.PLAYERS, 0.85f, shattered ? 0.9f : 1.4f);
-        targetLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
-                victimPlayer.getX(), victimPlayer.getY() + victimPlayer.getBbHeight() * 0.6, victimPlayer.getZ(),
-                18, 0.4, 0.5, 0.4, 0.15);
-        targetLevel.sendParticles(ParticleTypes.ENCHANT,
-                victimPlayer.getX(), victimPlayer.getY() + 1.0, victimPlayer.getZ(),
-                12, 0.35, 0.4, 0.35, 0.2);
+        // Void curses shatter at most 1 whole Ward (never spilling into a second Ward).
+        int cost = curseType == VoodooCurseType.VOID ? Integer.MAX_VALUE : curseType.wardChargeCost();
 
-        sendOverlay(victimPlayer,
-                Component.translatable(shattered
-                                ? "message.voodoocraft.ward.broken"
-                                : "message.voodoocraft.ward.blocked_victim")
-                        .withStyle(shattered ? ChatFormatting.GOLD : ChatFormatting.AQUA));
-
-        if (victimPlayer instanceof ServerPlayer victimSp) {
-            VoodooDamageHelper.awardAdvancement(victimSp, "ward_protection");
+        // Priority 1A: target player's own offhand & inventory (must be bound to targetUuid).
+        ItemStack wardStack = ItemStack.EMPTY;
+        ServerPlayer wardCarrier = null;
+        if (target instanceof ServerPlayer victimSp) {
+            wardStack = findBoundWardInInventory(victimSp, targetUuid);
+            if (!wardStack.isEmpty()) {
+                wardCarrier = victimSp;
+            }
         }
 
-        if (ctx.owner() != null && ctx.owner() != victimPlayer) {
-            sendOverlay(ctx.owner(),
-                    Component.translatable("message.voodoocraft.ward.blocked_attacker", ctx.bound().targetName())
-                            .withStyle(ChatFormatting.RED));
+        // Priority 1B: any online player carrying a Ward bound to target (e.g. protecting a pet mob or friend).
+        if (wardStack.isEmpty()) {
+            for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+                if (online == target) {
+                    continue;
+                }
+                if (!config.wardTableCrossDimensional && online.level() != targetLevel) {
+                    continue;
+                }
+                ItemStack candidate = findBoundWardInInventory(online, targetUuid);
+                if (!candidate.isEmpty()) {
+                    wardStack = candidate;
+                    wardCarrier = online;
+                    break;
+                }
+            }
         }
 
-        return true;
+        if (!wardStack.isEmpty()) {
+            boolean shattered = VoodooWardItem.consumeCharges(wardStack, cost);
+
+            targetLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
+                    shattered ? SoundEvents.TOTEM_USE : SoundEvents.BELL_RESONATE,
+                    SoundSource.PLAYERS, 0.85f, shattered ? 0.9f : 1.4f);
+            targetLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
+                    target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(),
+                    shattered ? 28 : 14, 0.4, 0.5, 0.4, 0.16);
+            targetLevel.sendParticles(ParticleTypes.ENCHANT,
+                    target.getX(), target.getY() + 1.0, target.getZ(),
+                    12, 0.35, 0.4, 0.35, 0.2);
+
+            if (target instanceof ServerPlayer victimSp) {
+                sendOverlay(victimSp,
+                        Component.translatable(shattered
+                                        ? "message.voodoocraft.ward.broken"
+                                        : "message.voodoocraft.ward.blocked_victim")
+                                .withStyle(shattered ? ChatFormatting.GOLD : ChatFormatting.AQUA));
+                VoodooDamageHelper.awardAdvancement(victimSp, "ward_protection");
+                if (shattered) {
+                    ModNetworking.sendWardActivation(victimSp);
+                }
+            } else if (wardCarrier != null) {
+                sendOverlay(wardCarrier,
+                        Component.translatable(shattered
+                                        ? "message.voodoocraft.ward.broken"
+                                        : "message.voodoocraft.ward.blocked_victim")
+                                .withStyle(shattered ? ChatFormatting.GOLD : ChatFormatting.AQUA));
+                VoodooDamageHelper.awardAdvancement(wardCarrier, "ward_protection");
+                if (shattered) {
+                    ModNetworking.sendWardActivation(wardCarrier);
+                }
+            }
+
+            if (shattered) {
+                handleWardShatterUnbind(ctx, dollStack, target);
+                return CurseResult.BLOCKED_SHATTERED;
+            }
+
+            if (ctx.owner() != null && ctx.owner() != target) {
+                sendOverlay(ctx.owner(),
+                        Component.translatable("message.voodoocraft.ward.blocked_attacker", target.getDisplayName())
+                                .withStyle(ChatFormatting.RED));
+            }
+
+            return CurseResult.BLOCKED;
+        }
+
+        // Priority 2: any Voodoo Ward Table holding a Ward bound to targetUuid (players AND mobs).
+        if (config.enableWardTable) {
+            WardTableSavedData.RemoteWardConsumeResult tableResult = WardTableSavedData.get(server)
+                    .tryConsumeWardForTarget(
+                            server,
+                            target,
+                            cost,
+                            config.wardTableCrossDimensional,
+                            config.wardTableWorksUnloaded
+                    );
+            if (tableResult.absorbed()) {
+                boolean shattered = tableResult.wardShattered();
+                targetLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
+                        shattered ? SoundEvents.TOTEM_USE : SoundEvents.AMETHYST_BLOCK_CHIME,
+                        SoundSource.PLAYERS, 0.9f, shattered ? 0.95f : 1.35f);
+                targetLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                        target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(),
+                        14, 0.45, 0.5, 0.45, 0.05);
+                targetLevel.sendParticles(ParticleTypes.END_ROD,
+                        target.getX(), target.getY() + 1.0, target.getZ(),
+                        10, 0.35, 0.45, 0.35, 0.04);
+                targetLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
+                        target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(),
+                        shattered ? 28 : 8, 0.4, 0.5, 0.4, 0.16);
+
+                if (target instanceof ServerPlayer victimSp) {
+                    VoodooDamageHelper.awardAdvancement(victimSp, "ward_protection");
+                    if (shattered) {
+                        ModNetworking.sendWardActivation(victimSp);
+                        sendOverlay(victimSp,
+                                Component.translatable("message.voodoocraft.ward.table_shattered",
+                                                tableResult.remainingTableWards())
+                                        .withStyle(ChatFormatting.GOLD));
+                    } else {
+                        sendOverlay(victimSp,
+                                Component.translatable("message.voodoocraft.ward.table_absorbed",
+                                                tableResult.remainingTableCharges())
+                                        .withStyle(ChatFormatting.AQUA));
+                    }
+                }
+
+                if (shattered) {
+                    handleWardShatterUnbind(ctx, dollStack, target);
+                    return CurseResult.BLOCKED_SHATTERED;
+                }
+
+                if (ctx.owner() != null && ctx.owner() != target) {
+                    sendOverlay(ctx.owner(),
+                            Component.translatable("message.voodoocraft.ward.blocked_attacker",
+                                            target.getDisplayName())
+                                    .withStyle(ChatFormatting.RED));
+                }
+
+                return CurseResult.BLOCKED;
+            }
+        }
+
+        return null;
     }
 
-    private static ItemStack findWardInInventory(Player player) {
+    private static void handleWardShatterUnbind(ResolvedContext ctx, ItemStack dollStack, LivingEntity victim) {
+        if (VoodooCraft.getConfig().unbindOnWardShatter) {
+            Component dollName = dollStack.getHoverName().copy();
+            VoodooDollItem.clearBoundTarget(dollStack);
+            if (ctx.owner() != null) {
+                if (ctx.owner().level() instanceof ServerLevel ownerLevel) {
+                    ownerLevel.playSound(null, ctx.owner().getX(), ctx.owner().getY(), ctx.owner().getZ(),
+                            SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 0.9f, 0.85f);
+                }
+                sendOverlay(ctx.owner(),
+                        Component.translatable("message.voodoocraft.ward.bond_shattered",
+                                        victim.getDisplayName(), dollName)
+                                .withStyle(ChatFormatting.RED));
+            }
+        } else if (ctx.owner() != null && ctx.owner() != victim) {
+            sendOverlay(ctx.owner(),
+                    Component.translatable("message.voodoocraft.ward.blocked_attacker", victim.getDisplayName())
+                            .withStyle(ChatFormatting.RED));
+        }
+    }
+
+    private static ItemStack findBoundWardInInventory(Player player, UUID targetUuid) {
         ItemStack offhand = player.getOffhandItem();
-        if (offhand.getItem() instanceof VoodooWardItem) {
+        if (offhand.getItem() instanceof VoodooWardItem && VoodooWardItem.isBoundTo(offhand, targetUuid)) {
             return offhand;
         }
         Inventory inventory = player.getInventory();
         int size = inventory.getContainerSize();
         for (int i = 0; i < size; i++) {
             ItemStack candidate = inventory.getItem(i);
-            if (candidate.getItem() instanceof VoodooWardItem) {
+            if (candidate.getItem() instanceof VoodooWardItem && VoodooWardItem.isBoundTo(candidate, targetUuid)) {
                 return candidate;
             }
         }

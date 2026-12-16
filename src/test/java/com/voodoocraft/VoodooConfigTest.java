@@ -37,7 +37,7 @@ class VoodooConfigTest {
         assertFalse(cfg.straw.returnsFromLavaAndVoid);
         assertFalse(cfg.straw.unbindOnVoidReturnKill);
         assertFalse(cfg.straw.unbindOnVoidTimeout);
-        assertFalse(cfg.straw.unbindOnTargetDeath);
+        assertTrue(cfg.straw.unbindOnTargetDeath);
         assertEquals(2, cfg.straw.ritualXpLevels);
         assertEquals(2.0f, cfg.straw.ritualHealthCost);
 
@@ -52,7 +52,7 @@ class VoodooConfigTest {
         assertFalse(cfg.soul.returnsFromLavaAndVoid);
         assertFalse(cfg.soul.unbindOnVoidReturnKill);
         assertFalse(cfg.soul.unbindOnVoidTimeout);
-        assertFalse(cfg.soul.unbindOnTargetDeath);
+        assertTrue(cfg.soul.unbindOnTargetDeath);
         assertEquals(5, cfg.soul.ritualXpLevels);
         assertEquals(4.0f, cfg.soul.ritualHealthCost);
 
@@ -81,6 +81,10 @@ class VoodooConfigTest {
         assertEquals(12, cfg.voodooWardCharges);
         assertTrue(cfg.tier3LavaPiercesFireResistance);
         assertTrue(cfg.enableNetherStarInfusion);
+        assertTrue(cfg.enableWardTable);
+        assertTrue(cfg.wardTableCrossDimensional);
+        assertTrue(cfg.wardTableWorksUnloaded);
+        assertTrue(cfg.unbindOnWardShatter);
         assertEquals(10, cfg.worldHazardTickInterval);
         assertEquals(100, cfg.voidCurseMaxTicks);
     }
@@ -91,20 +95,37 @@ class VoodooConfigTest {
         VoodooConfig original = VoodooConfig.defaults();
         original.straw.durability = 80;
         original.straw.maxRange = 256.0;
-        original.straw.unbindOnTargetDeath = true;
+        original.straw.unbindOnTargetDeath = false;
         original.soul.cooldownTicks = 18;
         original.abyssal.unbindOnVoidTimeout = true;
+        original.abyssal.unbindOnVoidReturnKill = false;
         original.abyssal.unbindOnTargetDeath = false;
         original.allowPvpPlayers = false;
         original.enableNetherStarInfusion = false;
+        original.enableWardTable = false;
+        original.wardTableCrossDimensional = false;
+        original.wardTableWorksUnloaded = false;
+        original.unbindOnWardShatter = false;
         original.voodooWardCharges = 20;
         original.bossDamageMultiplier = 0.75f;
         original.voidCurseMaxTicks = 140;
 
         VoodooConfig copied = original.copy();
         assertFalse(copied.enableNetherStarInfusion);
+        assertFalse(copied.enableWardTable);
+        assertFalse(copied.wardTableCrossDimensional);
+        assertFalse(copied.wardTableWorksUnloaded);
+        assertFalse(copied.unbindOnWardShatter);
         copied.enableNetherStarInfusion = true;
+        copied.enableWardTable = true;
+        copied.wardTableCrossDimensional = true;
+        copied.wardTableWorksUnloaded = true;
+        copied.unbindOnWardShatter = true;
         assertFalse(original.enableNetherStarInfusion);
+        assertFalse(original.enableWardTable);
+        assertFalse(original.wardTableCrossDimensional);
+        assertFalse(original.wardTableWorksUnloaded);
+        assertFalse(original.unbindOnWardShatter);
 
         original.save(nestedDir);
 
@@ -114,13 +135,18 @@ class VoodooConfigTest {
         VoodooConfig reloaded = VoodooConfig.loadOrCreate(nestedDir);
         assertEquals(80, reloaded.straw.durability);
         assertEquals(256.0, reloaded.straw.maxRange);
-        assertTrue(reloaded.straw.unbindOnTargetDeath);
+        assertFalse(reloaded.straw.unbindOnTargetDeath);
         assertEquals(18, reloaded.soul.cooldownTicks);
-        assertFalse(reloaded.soul.unbindOnTargetDeath);
+        assertTrue(reloaded.soul.unbindOnTargetDeath);
         assertTrue(reloaded.abyssal.unbindOnVoidTimeout);
+        assertFalse(reloaded.abyssal.unbindOnVoidReturnKill);
         assertFalse(reloaded.abyssal.unbindOnTargetDeath);
         assertFalse(reloaded.allowPvpPlayers);
         assertFalse(reloaded.enableNetherStarInfusion);
+        assertFalse(reloaded.enableWardTable);
+        assertFalse(reloaded.wardTableCrossDimensional);
+        assertFalse(reloaded.wardTableWorksUnloaded);
+        assertFalse(reloaded.unbindOnWardShatter);
         assertEquals(20, reloaded.voodooWardCharges);
         assertEquals(0.75f, reloaded.bossDamageMultiplier);
         assertEquals(140, reloaded.voidCurseMaxTicks);
@@ -147,21 +173,30 @@ class VoodooConfigTest {
         VoodooConfig merged = VoodooConfig.loadOrCreate(partialDir);
         assertFalse(merged.allowPvpPlayers);
         assertEquals(99, merged.straw.durability);
-        // Missing nested and sibling defaults safely populated (including per-tier unbindOnTargetDeath)
+        // Missing nested and sibling defaults safely populated (including per-tier unbindOnTargetDeath and Ward Table flags)
         assertEquals(128.0, merged.straw.maxRange);
         assertEquals(40, merged.straw.cooldownTicks);
-        assertFalse(merged.straw.unbindOnTargetDeath);
+        assertTrue(merged.straw.unbindOnTargetDeath);
         assertEquals(180, merged.soul.durability);
-        assertFalse(merged.soul.unbindOnTargetDeath);
+        assertTrue(merged.soul.unbindOnTargetDeath);
         assertEquals(500, merged.abyssal.durability);
         assertTrue(merged.abyssal.canBindBosses);
+        assertTrue(merged.abyssal.unbindOnVoidReturnKill);
         assertTrue(merged.abyssal.unbindOnTargetDeath);
         assertEquals(12, merged.voodooWardCharges);
         assertTrue(merged.enableNetherStarInfusion);
-        // Verify merged file on disk was backfilled with unbindOnTargetDeath and enableNetherStarInfusion
+        assertTrue(merged.enableWardTable);
+        assertTrue(merged.wardTableCrossDimensional);
+        assertTrue(merged.wardTableWorksUnloaded);
+        assertTrue(merged.unbindOnWardShatter);
+        // Verify merged file on disk was backfilled with new keys
         String rewritten = Files.readString(partialDir.resolve(VoodooConfig.FILE_NAME), StandardCharsets.UTF_8);
         assertTrue(rewritten.contains("\"unbindOnTargetDeath\""));
         assertTrue(rewritten.contains("\"enableNetherStarInfusion\""));
+        assertTrue(rewritten.contains("\"enableWardTable\""));
+        assertTrue(rewritten.contains("\"wardTableCrossDimensional\""));
+        assertTrue(rewritten.contains("\"wardTableWorksUnloaded\""));
+        assertTrue(rewritten.contains("\"unbindOnWardShatter\""));
 
         // Malformed JSON safely falls back to defaults
         Path corruptDir = tempDir.resolve("corrupt");

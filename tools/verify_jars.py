@@ -57,6 +57,9 @@ EXPECTED_BLOCK_PNGS = {
     "assets/voodoocraft/textures/block/voodoo_altar_cloth.png",
     "assets/voodoocraft/textures/block/voodoo_altar_side.png",
     "assets/voodoocraft/textures/block/voodoo_altar_top.png",
+    "assets/voodoocraft/textures/block/ward_table_bottom.png",
+    "assets/voodoocraft/textures/block/ward_table_side.png",
+    "assets/voodoocraft/textures/block/ward_table_top.png",
 }
 
 EXPECTED_RECIPES = {
@@ -67,6 +70,14 @@ EXPECTED_RECIPES = {
     "data/voodoocraft/recipe/voodoo_altar.json",
     "data/voodoocraft/recipe/voodoo_pin.json",
     "data/voodoocraft/recipe/voodoo_ward.json",
+    "data/voodoocraft/recipe/ward_table.json",
+}
+
+EXPECTED_WARD_TABLE_JSONS = {
+    "data/voodoocraft/loot_table/blocks/ward_table.json",
+    "assets/voodoocraft/blockstates/ward_table.json",
+    "assets/voodoocraft/models/block/ward_table.json",
+    "assets/voodoocraft/models/item/ward_table.json",
 }
 
 EXPECTED_ADVANCEMENTS = {
@@ -200,7 +211,7 @@ def verify_jar(jar_path: Path, mc_version: str, loader: str, expected_major: int
             if cls_path not in name_set:
                 errors.append(f"missing compiled mixin class: {cls_path}")
 
-        # 5. Textures: 13x 32x32 RGBA item PNGs and 4x 16x16 RGBA block PNGs
+        # 5. Textures: 13x 32x32 RGBA item PNGs and 7x 16x16 RGBA block PNGs
         for png in sorted(EXPECTED_ITEM_PNGS):
             if png not in name_set:
                 errors.append(f"missing item texture: {png}")
@@ -217,7 +228,20 @@ def verify_jar(jar_path: Path, mc_version: str, loader: str, expected_major: int
                 if issue:
                     errors.append(f"{png}: {issue}")
 
-        # 6. Recipes (7 shaped; legacy object keys on 1.21.1, modern string keys on >=1.21.11)
+        # 5b. Ward Table loot table, blockstate, and block/item models
+        ward_jsons = set(EXPECTED_WARD_TABLE_JSONS)
+        if mc_version != "1.21.1":
+            ward_jsons.add("assets/voodoocraft/items/ward_table.json")
+        for json_path in sorted(ward_jsons):
+            if json_path not in name_set:
+                errors.append(f"missing ward_table resource: {json_path}")
+                continue
+            try:
+                json.loads(zf.read(json_path).decode("utf-8"))
+            except json.JSONDecodeError as exc:
+                errors.append(f"{json_path}: invalid JSON: {exc}")
+
+        # 6. Recipes (8 shaped; legacy object keys on 1.21.1, modern string keys on >=1.21.11)
         for recipe_path in sorted(EXPECTED_RECIPES):
             if recipe_path not in name_set:
                 errors.append(f"missing recipe: {recipe_path}")

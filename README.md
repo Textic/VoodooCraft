@@ -12,14 +12,14 @@ Craft and consecrate three tiers of hand-pixelled `32x32` voodoo dolls upon an i
 
 Every release builds and verifies **12 dedicated JARs** from a single Stonecutter codebase (with **72 JUnit tests** executed across all targets):
 
-| Minecraft Version | Fabric (`fabricloader >=0.20.1`) | NeoForge | Java | Artifact Filenames (`v1.1.0`) |
+| Minecraft Version | Fabric (`fabricloader >=0.20.1`) | NeoForge | Java | Artifact Filenames (`v1.2.0`) |
 | --- | --- | --- | --- | --- |
-| **1.21.1** | Supported (`1.21.1`) | Supported (`NeoForge 21.1+`) | Java 21 | `voodoocraft-1.1.0+1.21.1-fabric.jar` / `-neoforge.jar` |
-| **1.21.11** | Supported (`1.21.11`) | Supported (`NeoForge 21.11+`) | Java 21 | `voodoocraft-1.1.0+1.21.11-fabric.jar` / `-neoforge.jar` |
-| **26.1.2** | Supported (`>=26.1 <26.2`) | Supported (`NeoForge 26.1+`) | Java 25 | `voodoocraft-1.1.0+26.1.2-fabric.jar` / `-neoforge.jar` |
-| **26.2** | Supported (`>=26.2 <26.3`) | Supported (`NeoForge 26.2+`) | Java 25 | `voodoocraft-1.1.0+26.2-fabric.jar` / `-neoforge.jar` |
-| **26.3** | Supported (`>=26.3 <26.4`) | Supported (`NeoForge 26.3+`) | Java 25 | `voodoocraft-1.1.0+26.3-fabric.jar` / `-neoforge.jar` |
-| **26.4** | Supported (`>=26.4 <26.5`) | Supported (`NeoForge 26.4+`) | Java 25 | `voodoocraft-1.1.0+26.4-fabric.jar` / `-neoforge.jar` |
+| **1.21.1** | Supported (`1.21.1`) | Supported (`NeoForge 21.1+`) | Java 21 | `voodoocraft-1.2.0+1.21.1-fabric.jar` / `-neoforge.jar` |
+| **1.21.11** | Supported (`1.21.11`) | Supported (`NeoForge 21.11+`) | Java 21 | `voodoocraft-1.2.0+1.21.11-fabric.jar` / `-neoforge.jar` |
+| **26.1.2** | Supported (`>=26.1 <26.2`) | Supported (`NeoForge 26.1+`) | Java 25 | `voodoocraft-1.2.0+26.1.2-fabric.jar` / `-neoforge.jar` |
+| **26.2** | Supported (`>=26.2 <26.3`) | Supported (`NeoForge 26.2+`) | Java 25 | `voodoocraft-1.2.0+26.2-fabric.jar` / `-neoforge.jar` |
+| **26.3** | Supported (`>=26.3 <26.4`) | Supported (`NeoForge 26.3+`) | Java 25 | `voodoocraft-1.2.0+26.3-fabric.jar` / `-neoforge.jar` |
+| **26.4** | Supported (`>=26.4 <26.5`) | Supported (`NeoForge 26.4+`) | Java 25 | `voodoocraft-1.2.0+26.4-fabric.jar` / `-neoforge.jar` |
 
 - **Fabric requirements**: Fabric Loader `>=0.20.1` and **Fabric API** matching your Minecraft version.
 - **NeoForge requirements**: NeoForge matching your Minecraft version.
@@ -32,11 +32,12 @@ Every release builds and verifies **12 dedicated JARs** from a single Stonecutte
 - **3-Tier Classic `#S1` `32x32` Voodoo Dolls**:
   - **Tier I - Straw Voodoo Doll**: `64` durability, `128`-block same-dimension range, `1.0x` damage/launch, `2.0 s` cooldown.
   - **Tier II - Soul Voodoo Doll**: `160` durability, unlimited same-dimension range, `1.35x` damage/launch, `1.25 s` cooldown.
-  - **Tier III - Abyssal Voodoo Doll**: `500` durability, **cross-dimensional** reach, `2.0x` damage, `1.85x` launch, `0.6 s` cooldown, **Boss binding** (Ender Dragon, Wither, Warden, Elder Guardian), fire-resistance-piercing lava curses, **automatic Lava & Void Return** to the owner, and **automatic unbinding on any target death**.
+  - **Tier III - Abyssal Voodoo Doll**: `500` durability, **cross-dimensional** reach, `2.0x` damage, `1.85x` launch, `0.6 s` cooldown, **Boss binding** (Ender Dragon, Wither, Warden, Elder Guardian), fire-resistance-piercing lava curses, and **automatic Lava & Void Return** to the owner.
+  - **Universal Auto-Unbind**: All 3 tiers automatically unbind when their bound target dies (`unbindOnTargetDeath = true`) or when a **Voodoo Ward shatters** deflecting a curse (`unbindOnWardShatter = true`).
 - **Pure In-World Voodoo Altar (Zero GUIs)**:
-  - Place Raw Effigies and Voodoo Dolls directly on the 3D obsidian-and-bone pedestal where they levitate, spin, and channel particle rituals.
+  - Place Raw Effigies, Voodoo Dolls, and **Voodoo Wards** directly on the 3D obsidian-and-bone pedestal where they levitate, spin, and channel particle rituals.
   - Surround the altar with up to **5 lit Candles** within a 3-block radius to double Imbuement and Eternal Infusion speed (from `3.0 s` down to `1.5 s`).
-  - Perform **Imbuement** (XP + blood sacrifice), **Binding** (Taglock Needle or Player Head), **Cleansing** (Milk Bucket or Water Bottle), and **Eternal Infusion** (Nether Star) right in the world.
+  - Perform **Imbuement** (XP + blood sacrifice), **Binding** (Taglock Needle or Player Head for dolls and Wards), **Cleansing** (Milk Bucket or Water Bottle for dolls and Wards), and **Eternal Infusion** (Nether Star) right in the world.
 - **Eternal Nether Star Infusion (All 3 Tiers)**:
   - Fuse any awakened Voodoo Doll (Straw, Soul, or Abyssal -- bound or unbound) with a **Nether Star** on the Voodoo Altar for permanent **infinite durability**.
   - Irreversible: the Nether Star cannot be recovered, and Eternal status survives Cleansing and Unbinding rituals.
@@ -46,11 +47,13 @@ Every release builds and verifies **12 dedicated JARs** from a single Stonecutte
 - **In-Hand Combos & Full World-Entity Sympathy**:
   - **In-Hand**: Hold-and-release Telekinetic Launch, plus dual-hand combos with **Voodoo Pin**, **Flint & Steel**, **Fire Charge**, **Water Bucket**, **Snowball**, and **Powder Snow Bucket**.
   - **In-World**: Throw (`Q`) vs gentle drop (`Sneak + Q`), pistons, fast water, wind charges, explosions, water/cauldron drowning, fire/campfires/magma, lava & lava cauldrons, void suspension, cactus/sweet berry bushes/pointed dripstone, powder snow freezing, falling anvils, lightning bolts, and splash & lingering potions.
-- **Counterplay & Victim Feedback**:
-  - Carry a **Voodoo Ward** (`12` charges by default) anywhere in your inventory or offhand to passively intercept incoming curses (`1` to `4` charges per curse based on severity).
+- **Counterplay, Bound Voodoo Wards & Ward Table**:
+  - **Bound Voodoo Wards (Players & Mobs)**: A **Voodoo Ward** (`12` charges by default) must be **bound to a specific Player or Mob** to activate (unbound Wards are inactive). **Sneak + Right-Click** in hand to self-bind instantly, or bind on a **Voodoo Altar** with a **filled Taglock Needle / Player Head** to protect friends, pets, villagers, or any mob (cleanse with Milk/Water on the Altar to reassign).
+  - Build one or more **Voodoo Ward Tables** (`voodoocraft:ward_table`) at your base: each table holds and displays up to **6 bound Voodoo Wards in 3D**, protecting **every bound Player or Mob** (you, teammates, and favorite mobs simultaneously!) once inventory Wards run out -- **remotely across dimensions and even while base chunks are unloaded**!
+  - Whenever a bound Voodoo Ward **shatters** (from inventory or a Ward Table), a protected player sees a full-screen **Totem-of-Undying style Voodoo Ward pop-up animation** with Totem sound & particles, and the attacker's doll immediately unbinds (**Void throws shatter at most 1 Ward**, returning Tier III unbound while Tier I & II are lost in the Void).
   - Atmospheric particle, sound, and actionbar alerts let victims sense active curses.
 - **Zero-Boilerplate Server Configuration**:
-  - Clean auto-generated `config/voodoocraft.json` controlling every per-tier stat (including `unbindOnTargetDeath`), Eternal Infusion (`enableNetherStarInfusion`), PvP toggles, boss scaling, ward charges, and hazard tick intervals.
+  - Clean auto-generated `config/voodoocraft.json` controlling every per-tier stat (`unbindOnTargetDeath`, `unbindOnVoidReturnKill`), Ward shatter unbinding (`unbindOnWardShatter`), Eternal Infusion (`enableNetherStarInfusion`), Voodoo Ward Table settings (`enableWardTable`, `wardTableCrossDimensional`, `wardTableWorksUnloaded`), PvP toggles, boss scaling, ward charges, and hazard tick intervals.
 - **9 Progression Advancements**:
   - Full English advancement tree from crafting the Voodoo Altar (`VoodooCraft`) to triggering an Abyssal Void Return (`Back from the Brink`).
 
@@ -87,7 +90,7 @@ Full documentation is maintained both in the repository under [`docs/wiki/`](doc
 - [Getting Started](docs/wiki/Getting-Started.md) -- Altar crafting, candle speedup, first ritual, and all 9 advancements
 - [Voodoo Dolls & Tiers](docs/wiki/Voodoo-Dolls-and-Tiers.md) -- Complete Straw, Soul, and Abyssal recipes, stats, and Tier III perks
 - [Curses & Mechanics](docs/wiki/Curses-and-Mechanics.md) -- Every in-hand combo and dropped world-entity sympathy hazard
-- [Binding, Unbinding & Counterplay](docs/wiki/Binding-Unbinding-and-Counterplay.md) -- Taglock Needle, stealth cone, bed DNA, cleansing, bosses, and Voodoo Ward
+- [Binding, Unbinding & Counterplay](docs/wiki/Binding-Unbinding-and-Counterplay.md) -- Taglock Needle, stealth cone, bed DNA, cleansing, bosses, Voodoo Ward, and Voodoo Ward Table
 - [Configuration](docs/wiki/Configuration.md) -- Every `config/voodoocraft.json` key, defaults, and SMP/PvE presets
 - [Building & Contributing](docs/wiki/Building-and-Contributing.md) -- Stonecutter build setup, Gradle commands, and Git workflow
 

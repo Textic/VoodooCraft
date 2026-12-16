@@ -42,6 +42,7 @@ public final class ModCreativeTab {
                 .icon(() -> new ItemStack(ModItems.abyssalVoodooDoll()))
                 .displayItems((parameters, output) -> {
                     output.accept(ModItems.voodooAltar());
+                    output.accept(ModItems.wardTable());
                     output.accept(ModItems.taglockNeedle());
                     output.accept(ModItems.rawStrawEffigy());
                     output.accept(ModItems.strawVoodooDoll());

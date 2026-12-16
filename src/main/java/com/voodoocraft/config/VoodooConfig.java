@@ -157,6 +157,10 @@ public class VoodooConfig {
     public int voodooWardCharges = 12;
     public boolean tier3LavaPiercesFireResistance = true;
     public boolean enableNetherStarInfusion = true;
+    public boolean enableWardTable = true;
+    public boolean wardTableCrossDimensional = true;
+    public boolean wardTableWorksUnloaded = true;
+    public boolean unbindOnWardShatter = true;
     public int worldHazardTickInterval = 10;
     public int voidCurseMaxTicks = 100;
 
@@ -177,17 +181,21 @@ public class VoodooConfig {
         copy.voodooWardCharges = this.voodooWardCharges;
         copy.tier3LavaPiercesFireResistance = this.tier3LavaPiercesFireResistance;
         copy.enableNetherStarInfusion = this.enableNetherStarInfusion;
+        copy.enableWardTable = this.enableWardTable;
+        copy.wardTableCrossDimensional = this.wardTableCrossDimensional;
+        copy.wardTableWorksUnloaded = this.wardTableWorksUnloaded;
+        copy.unbindOnWardShatter = this.unbindOnWardShatter;
         copy.worldHazardTickInterval = this.worldHazardTickInterval;
         copy.voidCurseMaxTicks = this.voidCurseMaxTicks;
         return copy;
     }
 
     private static TierSettings defaultStraw() {
-        return new TierSettings(64, 128.0, false, 1.0f, 1.0f, 40, false, false, false, false, false, 2, 2.0f);
+        return new TierSettings(64, 128.0, false, 1.0f, 1.0f, 40, false, false, false, false, true, 2, 2.0f);
     }
 
     private static TierSettings defaultSoul() {
-        return new TierSettings(160, -1.0, false, 1.35f, 1.35f, 25, false, false, false, false, false, 5, 4.0f);
+        return new TierSettings(160, -1.0, false, 1.35f, 1.35f, 25, false, false, false, false, true, 5, 4.0f);
     }
 
     private static TierSettings defaultAbyssal() {

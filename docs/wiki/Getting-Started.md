@@ -109,8 +109,8 @@ Collecting your first taglock unlocks **A Drop of Essence** (`voodoocraft:first_
 The Voodoo Altar supports **four in-world rituals**:
 
 1. **Ritual 1: Imbuement** -- Place a Raw Effigy and right-click with an empty hand (costs XP + blood sacrifice; `60` ticks, sped up by lit Candles to `30` ticks).
-2. **Ritual 2: Binding** -- Place an unbound Voodoo Doll and right-click with a filled Taglock Needle or Player Head (`40` ticks).
-3. **Ritual 3: Cleansing** -- Place a bound Voodoo Doll and right-click with a Milk Bucket or Water Bottle (`40` ticks; returns empty Bucket / Glass Bottle).
+2. **Ritual 2: Binding** -- Place an unbound Voodoo Doll **or Voodoo Ward** and right-click with a filled Taglock Needle or Player Head (`40` ticks).
+3. **Ritual 3: Cleansing** -- Place a bound Voodoo Doll **or Voodoo Ward** and right-click with a Milk Bucket or Water Bottle (`40` ticks; returns empty Bucket / Glass Bottle).
 4. **Ritual 4: Eternal Infusion** -- Permanently infuse any Voodoo Doll with a **Nether Star** for infinite durability.
 
 ### Ritual 4: Eternal Infusion (Nether Star)
@@ -121,8 +121,8 @@ The Voodoo Altar supports **four in-world rituals**:
 4. On completion, a cosmetic lightning bolt strikes the altar and your doll permanently gains **Eternal (Infinite Durability)** -- taking zero durability wear forever!
 5. **Permanent & Binding-Safe**:
    - The Nether Star **cannot be recovered**, and Eternal status is **irreversible**.
-   - Preserves any active binding during infusion and **survives Cleansing / Unbinding rituals** (and Tier III auto-unbinding on target death).
-   - **Void Warning**: Only **Tier III (Abyssal)** dolls return from Lava and the Void. Eternal Tier I and Tier II dolls are still permanently lost if dropped into the Void!
+   - Preserves any active binding during infusion and **survives Cleansing / Unbinding rituals** (as well as automatic unbinding on target death or Voodoo Ward shatter).
+   - **Void Warning**: Only **Tier III (Abyssal)** dolls return from Lava and the Void (auto-unbinding on kill or Ward shatter while preserving Eternal status). Eternal Tier I and Tier II dolls are still permanently lost if dropped into the Void!
 
 ---
 
@@ -135,6 +135,34 @@ With a bound Voodoo Doll in hand, try any of these right away:
 - **Environmental Curses**: Press `Q` to throw the bound doll (shoving the target!) or `Sneak + Q` to gently place it into fire, water, cactus, powder snow, or under a falling anvil.
 
 See [[Curses & Mechanics|Curses-and-Mechanics]] for every single in-hand and world-entity curse!
+
+---
+
+## Step 8: Bind Voodoo Wards & Build a Voodoo Ward Table
+
+A **Voodoo Ward** must be **bound to a specific Player or Mob** before it can deflect curses (unbound Wards are inactive and cannot be placed on a Ward Table):
+
+- **Self-Bind Shortcut**: Hold an unbound Voodoo Ward and **Sneak + Right-Click** to instantly bind it to yourself (`Protects: <You>`).
+- **Bind to Any Player or Mob**: Place an unbound Voodoo Ward onto a **Voodoo Altar** and right-click with a **filled Taglock Needle** (needle is returned empty!) or a **Player Head** to protect friends, pets, villagers, horses, or any mob.
+- **Reassigning**: Place a bound Voodoo Ward on a **Voodoo Altar** and right-click with a **Milk Bucket** or **Water Bottle** to cleanse and unbind it.
+
+To automate remote base defense, craft one or more **Voodoo Ward Tables** (`voodoocraft:ward_table`):
+
+### Voodoo Ward Table Crafting Recipe
+
+| Col 1 | Col 2 | Col 3 |
+| --- | --- | --- |
+| Gold Ingot | Emerald | Gold Ingot |
+| Amethyst Shard | Soul Lantern | Amethyst Shard |
+| Polished Blackstone | *(empty)* | Polished Blackstone |
+
+**Ingredients**: `2x` Gold Ingot, `1x` Emerald, `2x` Amethyst Shard, `1x` Soul Lantern, `2x` Polished Blackstone.
+
+- **Place Bound Wards**: Right-click your placed Ward Table with up to **6 bound Voodoo Wards** (displayed hovering in a 3x2 grid above the table). A single table can hold Wards bound to you, your friends, and your favorite mobs simultaneously!
+- **Retrieve / Inspect**: **Sneak + Right-click** with an empty hand to retrieve the last stored Ward; **Right-click** with an empty hand to check owner, Ward count, and total charges.
+- **Automatic Remote Defense**: Whenever inventory Wards bound to a target run out, incoming curses automatically draw from any Ward Table holding a Ward bound to that target -- even across dimensions or while base chunks are unloaded! Place multiple tables to stack protection.
+
+See [[Binding, Unbinding & Counterplay|Binding-Unbinding-and-Counterplay]] for full Voodoo Ward and Ward Table details.
 
 ---
 
