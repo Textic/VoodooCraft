@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "COC",
+    "BSB",
+    "PPP"
+  ],
+  "key": {
+    "C": "minecraft:candle",
+    "O": "minecraft:crying_obsidian",
+    "B": "minecraft:bone_block",
+    "S": "minecraft:soul_sand",
+    "P": "minecraft:polished_blackstone"
+  },
+  "result": {
+    "id": "voodoocraft:voodoo_altar",
+    "count": 1
+  }
+}

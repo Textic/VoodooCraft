@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "voodoocraft:item/straw_voodoo_doll"
+  }
+}

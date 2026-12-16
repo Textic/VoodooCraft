@@ -1,0 +1,23 @@
+{
+  "parent": "voodoocraft:first_doll",
+  "display": {
+    "icon": {
+      "id": "voodoocraft:soul_voodoo_doll"
+    },
+    "title": {
+      "translate": "advancement.voodoocraft.bind_doll.title"
+    },
+    "description": {
+      "translate": "advancement.voodoocraft.bind_doll.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

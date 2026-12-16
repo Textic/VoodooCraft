@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CWC",
+    "DED",
+    "NSN"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:echo_shard"
+    },
+    "W": {
+      "item": "minecraft:wither_skeleton_skull"
+    },
+    "D": {
+      "item": "minecraft:dragon_breath"
+    },
+    "E": {
+      "item": "voodoocraft:raw_soul_effigy"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "S": {
+      "item": "minecraft:nether_star"
+    }
+  },
+  "result": {
+    "id": "voodoocraft:raw_abyssal_effigy",
+    "count": 1
+  }
+}

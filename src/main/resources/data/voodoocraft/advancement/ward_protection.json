@@ -1,0 +1,23 @@
+{
+  "parent": "voodoocraft:root",
+  "display": {
+    "icon": {
+      "id": "voodoocraft:voodoo_ward"
+    },
+    "title": {
+      "translate": "advancement.voodoocraft.ward_protection.title"
+    },
+    "description": {
+      "translate": "advancement.voodoocraft.ward_protection.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

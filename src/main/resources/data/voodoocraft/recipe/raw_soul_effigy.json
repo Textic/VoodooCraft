@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OLO",
+    "AEA",
+    "BGB"
+  ],
+  "key": {
+    "O": "minecraft:crying_obsidian",
+    "L": "minecraft:soul_lantern",
+    "A": "minecraft:amethyst_shard",
+    "E": "voodoocraft:raw_straw_effigy",
+    "B": "minecraft:blaze_powder",
+    "G": "minecraft:ghast_tear"
+  },
+  "result": {
+    "id": "voodoocraft:raw_soul_effigy",
+    "count": 1
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "voodoocraft:voodoo_altar"
+    },
+    "title": {
+      "translate": "advancement.voodoocraft.root.title"
+    },
+    "description": {
+      "translate": "advancement.voodoocraft.root.description"
+    },
+    "background": "voodoocraft:block/voodoo_altar_side",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "has_altar": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "voodoocraft:voodoo_altar"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

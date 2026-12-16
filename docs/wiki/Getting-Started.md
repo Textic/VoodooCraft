@@ -1,0 +1,131 @@
+# Getting Started
+
+This guide walks you through crafting your first **Voodoo Altar**, awakening a **Straw Voodoo Doll**, extracting a **Taglock**, binding your first target, and unlocking all **9 VoodooCraft Advancements**.
+
+---
+
+## Step 1: Craft the Voodoo Altar
+
+The **Voodoo Altar** (`voodoocraft:voodoo_altar`) is the centerpiece of all VoodooCraft progression. It operates **100% in-world with no GUI** -- offerings levitate, bob, and spin directly above the pedestal.
+
+### Voodoo Altar Crafting Recipe
+
+| Col 1 | Col 2 | Col 3 |
+| --- | --- | --- |
+| Candle | Crying Obsidian | Candle |
+| Bone Block | Soul Sand | Bone Block |
+| Polished Blackstone | Polished Blackstone | Polished Blackstone |
+
+**Ingredients**:
+- `2x` Candle (`minecraft:candle`)
+- `1x` Crying Obsidian (`minecraft:crying_obsidian`)
+- `2x` Bone Block (`minecraft:bone_block`)
+- `1x` Soul Sand (`minecraft:soul_sand`)
+- `3x` Polished Blackstone (`minecraft:polished_blackstone`)
+
+**Block Properties**:
+- Hardness `4.0`, Blast Resistance `1200.0` (explosion-proof like Obsidian).
+- Mineable with a **Pickaxe** (`requiresCorrectToolForDrops`).
+- Breaking an altar safely drops both the altar and any effigy or doll resting on it.
+- Obtaining your first Voodoo Altar unlocks the root advancement **VoodooCraft** (`voodoocraft:root`).
+
+---
+
+## Step 2: Optional -- Speed Up Rituals with Lit Candles
+
+You do **not** need candles to begin an Imbuement Ritual, but placing **lit Candles** (any dye color) around the Voodoo Altar speeds up awakening rituals:
+
+- **Scan Volume**: `7 x 4 x 7` blocks around the altar (`-3` to `+3` in X and Z, `-1` to `+2` in Y).
+- **Base Imbuement Time**: `60` ticks (`3.0 seconds`).
+- **Speedup**: `-6` ticks (`-0.3 seconds`) per **lit Candle block** (counted per lit candle block position).
+- **Minimum Imbuement Time**: `30` ticks (`1.5 seconds`), reached with **5 lit Candle blocks**.
+
+---
+
+## Step 3: Craft a Raw Effigy
+
+Awakened Voodoo Dolls cannot be crafted directly in a Crafting Table. First craft a **Raw Effigy** (starting with Tier I, **Raw Straw Effigy**):
+
+### Raw Straw Effigy Crafting Recipe
+
+| Col 1 | Col 2 | Col 3 |
+| --- | --- | --- |
+| String | Hay Bale | String |
+| Phantom Membrane | Nether Wart | Phantom Membrane |
+| Bone | Soul Sand | Bone |
+
+**Ingredients**: `2x` String, `1x` Hay Bale, `2x` Phantom Membrane, `1x` Nether Wart, `2x` Bone, `1x` Soul Sand.
+
+*(To upgrade later to Tier II Soul or Tier III Abyssal, see [[Voodoo Dolls & Tiers|Voodoo-Dolls-and-Tiers]].)*
+
+---
+
+## Step 4: Perform the Imbuement Ritual
+
+1. **Place the Raw Effigy**: Right-click the empty Voodoo Altar while holding your **Raw Straw Effigy**. It will float above the pedestal.
+   - *(Tip: To take a Raw Effigy back off the altar without starting the ritual, **Sneak + Right-click** with an empty hand.)*
+2. **Check Ritual Requirements**: Awakening an effigy consumes **XP levels** and performs a **blood sacrifice** (magic damage). You must have strictly **more health** than the sacrifice cost so the ritual cannot kill you (Creative mode bypasses both costs):
+   - **Tier I (Straw)**: `2` XP levels + `2.0` HP (`1` heart)
+   - **Tier II (Soul)**: `5` XP levels + `4.0` HP (`2` hearts)
+   - **Tier III (Abyssal)**: `15` XP levels + `6.0` HP (`3` hearts) -- also calls down a cosmetic lightning bolt on completion!
+3. **Begin Imbuement**: **Right-click** the altar with an **empty hand** (while not sneaking). Soul-fire and enchant particle spirals converge on the effigy.
+4. **Retrieve Your Awakened Doll**: Once complete, the Raw Effigy transforms into an awakened **Voodoo Doll** and grants the **Stitched and Woven** advancement. Right-click with an empty hand to pick it up (or leave it on the pedestal for Step 6).
+
+---
+
+## Step 5: Collect Your First Taglock
+
+Craft a **Taglock Needle** (`voodoocraft:taglock_needle`) to collect a target's essence:
+
+### Taglock Needle Crafting Recipe
+
+| Col 1 | Col 2 | Col 3 |
+| --- | --- | --- |
+| *(empty)* | String | Bone |
+| *(empty)* | Glass Bottle | String |
+| Iron Nugget | *(empty)* | *(empty)* |
+
+**Ways to fill a Taglock Needle**:
+- **Any Mob or Player**: Right-click the living target directly (inflicts a tiny `0.5` HP prick + sting sound).
+- **Stealth Behind a Player**: Hold **Sneak** behind a player's back (within a 120-degree rear cone) and right-click for **silent, zero-damage** extraction.
+- **From a Bed**: Right-click (or **Sneak + Right-click** so you do not sleep) either half of a bed that a player has slept in to collect their lingering essence.
+
+Collecting your first taglock unlocks **A Drop of Essence** (`voodoocraft:first_taglock`).
+
+---
+
+## Step 6: Bind the Doll on the Voodoo Altar
+
+1. Place your unbound awakened **Voodoo Doll** on the Voodoo Altar.
+2. Right-click the altar while holding your **filled Taglock Needle** (or a **Player Head**).
+3. Wait `40` ticks (`2.0 seconds`) as witch and portal particles weave the sympathetic link.
+4. Your **Taglock Needle is emptied and returned** to your inventory so you can reuse it indefinitely (Player Heads are consumed).
+5. Right-click the altar with an empty hand to retrieve your **Bound Voodoo Doll** (now glowing with an enchantment glint and showing `Bound to: <Target>` in its tooltip). This unlocks **Sympathetic Link** (`voodoocraft:bind_doll`).
+
+---
+
+## Step 7: Cast Your First Curse
+
+With a bound Voodoo Doll in hand, try any of these right away:
+
+- **Telekinetic Launch**: Hold Right-click for up to `1.0` second and release to hurl your bound target in the direction you are looking.
+- **Voodoo Pin Stab**: Craft a **Voodoo Pin**, hold it in one hand and the bound doll in the other, and Right-click to pierce your target from afar.
+- **Environmental Curses**: Press `Q` to throw the bound doll (shoving the target!) or `Sneak + Q` to gently place it into fire, water, cactus, powder snow, or under a falling anvil.
+
+See [[Curses & Mechanics|Curses-and-Mechanics]] for every single in-hand and world-entity curse!
+
+---
+
+## All 9 Advancements
+
+| Advancement ID | Title | Frame | Parent | How to Unlock |
+| --- | --- | --- | --- | --- |
+| `voodoocraft:root` | **VoodooCraft** | Task | *(Root)* | Craft or obtain a **Voodoo Altar**. |
+| `voodoocraft:first_taglock` | **A Drop of Essence** | Task | `root` | Extract a creature's or player's taglock using a **Taglock Needle** (direct or bed). |
+| `voodoocraft:first_doll` | **Stitched and Woven** | Task | `root` | Awaken any Raw Effigy into a **Voodoo Doll** on a Voodoo Altar. |
+| `voodoocraft:ward_protection` | **Warded Soul** | Goal | `root` | Deflect an incoming voodoo curse while carrying a **Voodoo Ward**. |
+| `voodoocraft:bind_doll` | **Sympathetic Link** | Task | `first_doll` | Complete a Binding Ritual on a Voodoo Altar using a filled Taglock Needle or Player Head. |
+| `voodoocraft:cleanse_doll` | **Severed Thread** | Goal | `bind_doll` | Cleanse a bound Voodoo Doll on a Voodoo Altar with a **Milk Bucket** or **Water Bottle**. |
+| `voodoocraft:first_curse` | **Pins and Needles** | Task | `bind_doll` | Successfully channel any curse through a bound Voodoo Doll. |
+| `voodoocraft:abyssal_doll` | **Effigy of the Abyss** | Challenge | `first_curse` | Awaken a Tier III **Abyssal Voodoo Doll** upon a Voodoo Altar. |
+| `voodoocraft:void_return` | **Back from the Brink** | Challenge | `abyssal_doll` | Trigger a Tier III **Abyssal Void Return** (or Lava Return) by killing a bound target while your dropped Abyssal Doll is in lava or the void. |

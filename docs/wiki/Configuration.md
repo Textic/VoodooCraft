@@ -1,0 +1,249 @@
+# Configuration
+
+VoodooCraft generates a single JSON configuration file on first startup at:
+
+```text
+config/voodoocraft.json
+```
+
+### Config Behavior & Safety
+
+- **Auto-Creation**: If `config/voodoocraft.json` does not exist, it is created automatically with default values.
+- **Upgrade-Safe Merging**: If a newer mod version adds new keys (such as `unbindOnTargetDeath`), missing keys are automatically backfilled into your existing JSON without overwriting your custom settings.
+- **Input Sanitization**: Invalid values (`NaN`, `Infinity`, `durability < 1`, `voodooWardCharges < 1`, `worldHazardTickInterval < 1`, `voidCurseMaxTicks < 1`, or negative multipliers/costs/cooldowns) automatically revert to their safe defaults. Malformed JSON falls back to defaults without crashing the server.
+- **Applying Changes**: Restart Minecraft / the dedicated server after editing `config/voodoocraft.json`. Existing doll and ward items automatically sync their `MAX_DAMAGE` component when used.
+
+---
+
+## Per-Tier Settings (`straw`, `soul`, `abyssal`)
+
+Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact same **13 fields**:
+
+| Key | Type | Straw Default | Soul Default | Abyssal Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `durability` | `int` (`>= 1`) | `64` | `160` | `500` | Maximum durability (total wear before shattering). |
+| `maxRange` | `double` | `128.0` | `-1.0` | `-1.0` | Maximum same-dimension curse distance in blocks. Any value `< 0` means **unlimited** range. |
+| `crossDimensional` | `boolean` | `false` | `false` | `true` | Allows curses to reach bound targets in other dimensions (Overworld, Nether, End, etc.). |
+| `damageMultiplier` | `float` (`>= 0.0`) | `1.0` | `1.35` | `2.0` | Scales all curse damage (also scales potion durations up to `min(1.5, damageMultiplier)`). |
+| `launchPower` | `float` (`>= 0.0`) | `1.0` | `1.35` | `1.85` | Scales Telekinetic Launch velocity and dropped-doll Velocity Push impulses. |
+| `cooldownTicks` | `int` (`>= 0`) | `40` | `25` | `12` | Base in-hand curse cooldown in ticks (`20` ticks = `1.0 s`). Voodoo Pin uses `max(8, cooldownTicks / 2)`. |
+| `canBindBosses` | `boolean` | `false` | `false` | `true` | Allows binding and cursing recognized bosses (Ender Dragon, Wither, Warden, Elder Guardian). |
+| `returnsFromLavaAndVoid` | `boolean` | `false` | `false` | `true` | Prevents fire/lava durability wear, keeps the doll bobbing in lava, and teleports the dropped doll back to its owner from lava/void (or on target death). |
+| `unbindOnVoidReturnKill` | `boolean` | `false` | `false` | `true` | Automatically clears the doll's binding when it returns to its owner after killing the target in lava or the void. |
+| `unbindOnVoidTimeout` | `boolean` | `false` | `false` | `false` | Automatically clears the doll's binding if the target survives until `voidCurseMaxTicks` and the doll returns. |
+| `unbindOnTargetDeath` | `boolean` | `false` | `false` | `true` | Automatically unbinds any held or dropped doll of this tier whenever its bound target dies anywhere on the server (or is already gone when used on a non-player target). |
+| `ritualXpLevels` | `int` (`>= 0`) | `2` | `5` | `15` | Player XP levels required and consumed to awaken a Raw Effigy of this tier on a Voodoo Altar. |
+| `ritualHealthCost` | `float` (`>= 0.0`) | `2.0` | `4.0` | `6.0` | Blood sacrifice magic damage (`2.0` HP = `1` heart) required to awaken a Raw Effigy. Player must have strictly more health than this value. |
+
+---
+
+## Global Settings
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `bossDamageMultiplier` | `float` (`>= 0.0`) | `0.5` | Additional multiplier applied to curse damage against boss entities (`finalDamage = base * tier.damageMultiplier * bossDamageMultiplier`). |
+| `allowPvpPlayers` | `boolean` | `true` | Enables or disables extracting player taglocks (direct or bed), binding Player Heads, and cursing other players. Set `false` for pure PvE servers. |
+| `enableBedTaglocks` | `boolean` | `true` | Enables recording bed sleepers in `BedOwnerSavedData` and extracting lingering player essence from beds with a Taglock Needle. |
+| `enableStealthBackTaglock` | `boolean` | `true` | Enables silent, zero-damage taglock extraction when sneaking inside a target's 120-degree rear cone. |
+| `enableVictimFeedback` | `boolean` | `true` | Enables portal/soul particles, ambient `SOUL_ESCAPE` sound, and the *"A sudden, unnatural chill runs down your spine..."* actionbar alert on cursed victims. |
+| `enableVoodooWard` | `boolean` | `true` | Enables passive curse deflection via carried Voodoo Wards. |
+| `voodooWardCharges` | `int` (`>= 1`) | `12` | Maximum charge capacity of each Voodoo Ward (`1` charge for light curses, `2` for Anvil/Explosion/Lightning, `4` for Lava/Void). |
+| `tier3LavaPiercesFireResistance` | `boolean` | `true` | Allows Tier III Abyssal dolls in Lava/Lava Cauldrons to deal `3.5 * damageMultiplier` indirect magic damage against targets that are fire-immune or have Fire Resistance. |
+| `worldHazardTickInterval` | `int` (`>= 1`) | `10` | Tick interval between periodic world-hazard applications (fire, lava, water, void, cactus, powder snow). Lingering clouds tick every `max(20, worldHazardTickInterval * 2)`. |
+| `voidCurseMaxTicks` | `int` (`>= 1`) | `100` | Maximum ticks (`5.0 s` default; clamped internally to at least `20`) a `returnsFromLavaAndVoid` doll stays suspended in the void before returning to its owner. |
+
+---
+
+## Full Default `config/voodoocraft.json`
+
+```json
+{
+  "straw": {
+    "durability": 64,
+    "maxRange": 128.0,
+    "crossDimensional": false,
+    "damageMultiplier": 1.0,
+    "launchPower": 1.0,
+    "cooldownTicks": 40,
+    "canBindBosses": false,
+    "returnsFromLavaAndVoid": false,
+    "unbindOnVoidReturnKill": false,
+    "unbindOnVoidTimeout": false,
+    "unbindOnTargetDeath": false,
+    "ritualXpLevels": 2,
+    "ritualHealthCost": 2.0
+  },
+  "soul": {
+    "durability": 160,
+    "maxRange": -1.0,
+    "crossDimensional": false,
+    "damageMultiplier": 1.35,
+    "launchPower": 1.35,
+    "cooldownTicks": 25,
+    "canBindBosses": false,
+    "returnsFromLavaAndVoid": false,
+    "unbindOnVoidReturnKill": false,
+    "unbindOnVoidTimeout": false,
+    "unbindOnTargetDeath": false,
+    "ritualXpLevels": 5,
+    "ritualHealthCost": 4.0
+  },
+  "abyssal": {
+    "durability": 500,
+    "maxRange": -1.0,
+    "crossDimensional": true,
+    "damageMultiplier": 2.0,
+    "launchPower": 1.85,
+    "cooldownTicks": 12,
+    "canBindBosses": true,
+    "returnsFromLavaAndVoid": true,
+    "unbindOnVoidReturnKill": true,
+    "unbindOnVoidTimeout": false,
+    "unbindOnTargetDeath": true,
+    "ritualXpLevels": 15,
+    "ritualHealthCost": 6.0
+  },
+  "bossDamageMultiplier": 0.5,
+  "allowPvpPlayers": true,
+  "enableBedTaglocks": true,
+  "enableStealthBackTaglock": true,
+  "enableVictimFeedback": true,
+  "enableVoodooWard": true,
+  "voodooWardCharges": 12,
+  "tier3LavaPiercesFireResistance": true,
+  "worldHazardTickInterval": 10,
+  "voidCurseMaxTicks": 100
+}
+```
+
+---
+
+## Recommended Server Presets
+
+### Preset 1: Balanced SMP (Fair Survival PvP)
+
+Best for long-running multiplayer servers where PvP voodoo is exciting but fair: disables offline bed sniping, gives victims generous Voodoo Ward capacity (`18` charges), keeps cross-dimensional curses gated behind Tier III, and slightly lengthens cooldowns and hazard intervals so defenders have time to react.
+
+```json
+{
+  "straw": {
+    "durability": 64,
+    "maxRange": 96.0,
+    "crossDimensional": false,
+    "damageMultiplier": 0.9,
+    "launchPower": 0.9,
+    "cooldownTicks": 50,
+    "canBindBosses": false,
+    "returnsFromLavaAndVoid": false,
+    "unbindOnVoidReturnKill": false,
+    "unbindOnVoidTimeout": false,
+    "unbindOnTargetDeath": true,
+    "ritualXpLevels": 3,
+    "ritualHealthCost": 2.0
+  },
+  "soul": {
+    "durability": 140,
+    "maxRange": 512.0,
+    "crossDimensional": false,
+    "damageMultiplier": 1.15,
+    "launchPower": 1.15,
+    "cooldownTicks": 35,
+    "canBindBosses": false,
+    "returnsFromLavaAndVoid": false,
+    "unbindOnVoidReturnKill": false,
+    "unbindOnVoidTimeout": false,
+    "unbindOnTargetDeath": true,
+    "ritualXpLevels": 8,
+    "ritualHealthCost": 4.0
+  },
+  "abyssal": {
+    "durability": 400,
+    "maxRange": -1.0,
+    "crossDimensional": true,
+    "damageMultiplier": 1.5,
+    "launchPower": 1.45,
+    "cooldownTicks": 20,
+    "canBindBosses": true,
+    "returnsFromLavaAndVoid": true,
+    "unbindOnVoidReturnKill": true,
+    "unbindOnVoidTimeout": false,
+    "unbindOnTargetDeath": true,
+    "ritualXpLevels": 20,
+    "ritualHealthCost": 8.0
+  },
+  "bossDamageMultiplier": 0.5,
+  "allowPvpPlayers": true,
+  "enableBedTaglocks": false,
+  "enableStealthBackTaglock": true,
+  "enableVictimFeedback": true,
+  "enableVoodooWard": true,
+  "voodooWardCharges": 18,
+  "tier3LavaPiercesFireResistance": false,
+  "worldHazardTickInterval": 15,
+  "voidCurseMaxTicks": 80
+}
+```
+
+### Preset 2: Chaotic PvE / Co-op Boss-Hunting
+
+Best for cooperative survival worlds or modded PvE packs: disables player-vs-player cursing (`allowPvpPlayers: false`), empowers all dolls with high durability, faster ticks, boss-binding on Tier II & III, and automatic unbinding on mob deaths so you can cycle targets rapidly in mob arenas and boss raids.
+
+```json
+{
+  "straw": {
+    "durability": 128,
+    "maxRange": 256.0,
+    "crossDimensional": false,
+    "damageMultiplier": 1.25,
+    "launchPower": 1.25,
+    "cooldownTicks": 25,
+    "canBindBosses": false,
+    "returnsFromLavaAndVoid": false,
+    "unbindOnVoidReturnKill": false,
+    "unbindOnVoidTimeout": false,
+    "unbindOnTargetDeath": true,
+    "ritualXpLevels": 1,
+    "ritualHealthCost": 2.0
+  },
+  "soul": {
+    "durability": 320,
+    "maxRange": -1.0,
+    "crossDimensional": true,
+    "damageMultiplier": 1.75,
+    "launchPower": 1.6,
+    "cooldownTicks": 15,
+    "canBindBosses": true,
+    "returnsFromLavaAndVoid": false,
+    "unbindOnVoidReturnKill": false,
+    "unbindOnVoidTimeout": false,
+    "unbindOnTargetDeath": true,
+    "ritualXpLevels": 4,
+    "ritualHealthCost": 2.0
+  },
+  "abyssal": {
+    "durability": 1000,
+    "maxRange": -1.0,
+    "crossDimensional": true,
+    "damageMultiplier": 2.5,
+    "launchPower": 2.2,
+    "cooldownTicks": 8,
+    "canBindBosses": true,
+    "returnsFromLavaAndVoid": true,
+    "unbindOnVoidReturnKill": true,
+    "unbindOnVoidTimeout": false,
+    "unbindOnTargetDeath": true,
+    "ritualXpLevels": 10,
+    "ritualHealthCost": 4.0
+  },
+  "bossDamageMultiplier": 0.75,
+  "allowPvpPlayers": false,
+  "enableBedTaglocks": false,
+  "enableStealthBackTaglock": false,
+  "enableVictimFeedback": true,
+  "enableVoodooWard": true,
+  "voodooWardCharges": 12,
+  "tier3LavaPiercesFireResistance": true,
+  "worldHazardTickInterval": 8,
+  "voidCurseMaxTicks": 120
+}
+```
