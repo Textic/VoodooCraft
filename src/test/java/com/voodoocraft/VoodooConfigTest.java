@@ -80,6 +80,7 @@ class VoodooConfigTest {
         assertTrue(cfg.enableVoodooWard);
         assertEquals(12, cfg.voodooWardCharges);
         assertTrue(cfg.tier3LavaPiercesFireResistance);
+        assertTrue(cfg.enableNetherStarInfusion);
         assertEquals(10, cfg.worldHazardTickInterval);
         assertEquals(100, cfg.voidCurseMaxTicks);
     }
@@ -95,9 +96,15 @@ class VoodooConfigTest {
         original.abyssal.unbindOnVoidTimeout = true;
         original.abyssal.unbindOnTargetDeath = false;
         original.allowPvpPlayers = false;
+        original.enableNetherStarInfusion = false;
         original.voodooWardCharges = 20;
         original.bossDamageMultiplier = 0.75f;
         original.voidCurseMaxTicks = 140;
+
+        VoodooConfig copied = original.copy();
+        assertFalse(copied.enableNetherStarInfusion);
+        copied.enableNetherStarInfusion = true;
+        assertFalse(original.enableNetherStarInfusion);
 
         original.save(nestedDir);
 
@@ -113,6 +120,7 @@ class VoodooConfigTest {
         assertTrue(reloaded.abyssal.unbindOnVoidTimeout);
         assertFalse(reloaded.abyssal.unbindOnTargetDeath);
         assertFalse(reloaded.allowPvpPlayers);
+        assertFalse(reloaded.enableNetherStarInfusion);
         assertEquals(20, reloaded.voodooWardCharges);
         assertEquals(0.75f, reloaded.bossDamageMultiplier);
         assertEquals(140, reloaded.voidCurseMaxTicks);
@@ -149,9 +157,11 @@ class VoodooConfigTest {
         assertTrue(merged.abyssal.canBindBosses);
         assertTrue(merged.abyssal.unbindOnTargetDeath);
         assertEquals(12, merged.voodooWardCharges);
-        // Verify merged file on disk was backfilled with unbindOnTargetDeath
+        assertTrue(merged.enableNetherStarInfusion);
+        // Verify merged file on disk was backfilled with unbindOnTargetDeath and enableNetherStarInfusion
         String rewritten = Files.readString(partialDir.resolve(VoodooConfig.FILE_NAME), StandardCharsets.UTF_8);
         assertTrue(rewritten.contains("\"unbindOnTargetDeath\""));
+        assertTrue(rewritten.contains("\"enableNetherStarInfusion\""));
 
         // Malformed JSON safely falls back to defaults
         Path corruptDir = tempDir.resolve("corrupt");

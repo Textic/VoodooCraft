@@ -167,6 +167,8 @@ public final class VoodooWorldEngine {
 
             if (tier.settings().returnsFromLavaAndVoid) {
                 returnAbyssalDollToOwner(itemLevel, itemEntity, owner, stack, tier, true, inLavaOrVoid);
+            } else if (access.voodoocraft$isInVoidCurse()) {
+                shatterDroppedDoll(itemLevel, itemEntity, owner, stack);
             } else if (tier.settings().unbindOnTargetDeath) {
                 VoodooDollItem.clearBoundTarget(stack);
                 itemEntity.setItem(stack);
@@ -469,8 +471,13 @@ public final class VoodooWorldEngine {
         // 4d. Powder Snow / Powder Snow Cauldron
         if (entity.isInPowderSnow || atState.is(Blocks.POWDER_SNOW) || atState.is(Blocks.POWDER_SNOW_CAULDRON)) {
             VoodooEffectDispatcher.applyFreeze(level, entity.position(), owner, stack, tier, false);
+            level.sendParticles(ParticleTypes.SNOWFLAKE,
+                    entity.getX(), entity.getY() + 0.25, entity.getZ(),
+                    4, 0.15, 0.1, 0.15, 0.02);
             access.voodoocraft$setHazardTickCooldown(interval);
-            damageDroppedDoll(level, entity, owner, stack, 1);
+            if ((level.getGameTime() / interval) % 2 == 0) {
+                damageDroppedDoll(level, entity, owner, stack, 1);
+            }
             return;
         }
 
@@ -696,20 +703,25 @@ public final class VoodooWorldEngine {
         dollEntity.discard();
     }
 
-    private static void damageDroppedDoll(ServerLevel level, ItemEntity entity, @Nullable ServerPlayer owner,
-                                          ItemStack stack, int amount) {
+    private static boolean damageDroppedDoll(ServerLevel level, ItemEntity entity, @Nullable ServerPlayer owner,
+                                             ItemStack stack, int amount) {
         if (amount <= 0) {
-            return;
+            return false;
+        }
+        if (VoodooDollItem.isEternal(stack)) {
+            VoodooDollItem.syncMaxDurability(stack);
+            return false;
         }
         VoodooDollItem.syncMaxDurability(stack);
         int max = Math.max(1, stack.getMaxDamage());
         int nextDamage = stack.getDamageValue() + amount;
         if (nextDamage >= max) {
             shatterDroppedDoll(level, entity, owner, stack);
-        } else {
-            stack.setDamageValue(nextDamage);
-            entity.setItem(stack);
+            return true;
         }
+        stack.setDamageValue(nextDamage);
+        entity.setItem(stack);
+        return false;
     }
 
     private static void shatterDroppedDoll(ServerLevel level, ItemEntity entity, @Nullable ServerPlayer owner,

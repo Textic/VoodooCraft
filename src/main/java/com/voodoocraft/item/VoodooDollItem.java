@@ -1,5 +1,6 @@
 package com.voodoocraft.item;
 
+import com.voodoocraft.VoodooCraft;
 import com.voodoocraft.config.VoodooConfig;
 import com.voodoocraft.core.BoundTarget;
 import com.voodoocraft.core.VoodooTier;
@@ -77,8 +78,24 @@ public class VoodooDollItem extends Item {
         return stack.has(ModDataComponents.boundTarget());
     }
 
+    public static boolean isEternal(ItemStack stack) {
+        return Boolean.TRUE.equals(stack.get(ModDataComponents.eternal()));
+    }
+
+    public static void setEternal(ItemStack stack) {
+        stack.set(ModDataComponents.eternal(), Boolean.TRUE);
+        stack.setDamageValue(0);
+        stack.remove(DataComponents.DAMAGE);
+        stack.remove(DataComponents.MAX_DAMAGE);
+    }
+
     public static void syncMaxDurability(ItemStack stack) {
         if (!(stack.getItem() instanceof VoodooDollItem doll)) {
+            return;
+        }
+        if (isEternal(stack)) {
+            stack.remove(DataComponents.DAMAGE);
+            stack.remove(DataComponents.MAX_DAMAGE);
             return;
         }
         int configured = Math.max(1, doll.getTier().settings().durability);
@@ -101,6 +118,10 @@ public class VoodooDollItem extends Item {
      */
     public static boolean damageDoll(ItemStack stack, int amount, @Nullable ServerPlayer owner,
                                      @Nullable InteractionHand hand) {
+        if (isEternal(stack)) {
+            syncMaxDurability(stack);
+            return false;
+        }
         syncMaxDurability(stack);
         if (amount <= 0) {
             return false;
@@ -130,8 +151,16 @@ public class VoodooDollItem extends Item {
     }
 
     @Override
+    public boolean isBarVisible(ItemStack stack) {
+        if (isEternal(stack)) {
+            return false;
+        }
+        return super.isBarVisible(stack);
+    }
+
+    @Override
     public boolean isFoil(ItemStack stack) {
-        return isBound(stack) || super.isFoil(stack);
+        return isBound(stack) || isEternal(stack) || super.isFoil(stack);
     }
 
     @Override
@@ -377,10 +406,19 @@ public class VoodooDollItem extends Item {
                     .withStyle(ChatFormatting.AQUA));
         }
 
-        int maxDurability = Math.max(1, settings.durability);
-        int remaining = Math.max(0, maxDurability - stack.getDamageValue());
-        tooltipAdder.accept(Component.translatable("tooltip.voodoocraft.durability", remaining, maxDurability)
-                .withStyle(ChatFormatting.GRAY));
+        if (isEternal(stack)) {
+            tooltipAdder.accept(Component.translatable("tooltip.voodoocraft.eternal")
+                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        } else {
+            int maxDurability = Math.max(1, settings.durability);
+            int remaining = Math.max(0, maxDurability - stack.getDamageValue());
+            tooltipAdder.accept(Component.translatable("tooltip.voodoocraft.durability", remaining, maxDurability)
+                    .withStyle(ChatFormatting.GRAY));
+            if (VoodooCraft.getConfig().enableNetherStarInfusion) {
+                tooltipAdder.accept(Component.translatable("tooltip.voodoocraft.eternal_hint")
+                        .withStyle(ChatFormatting.DARK_GRAY));
+            }
+        }
 
         String cooldownSeconds = String.format(Locale.ROOT, "%.1f", settings.cooldownTicks / 20.0f);
         tooltipAdder.accept(Component.translatable("tooltip.voodoocraft.cooldown", cooldownSeconds)

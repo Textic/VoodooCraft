@@ -9,7 +9,7 @@ config/voodoocraft.json
 ### Config Behavior & Safety
 
 - **Auto-Creation**: If `config/voodoocraft.json` does not exist, it is created automatically with default values.
-- **Upgrade-Safe Merging**: If a newer mod version adds new keys (such as `unbindOnTargetDeath`), missing keys are automatically backfilled into your existing JSON without overwriting your custom settings.
+- **Upgrade-Safe Merging**: If a newer mod version adds new keys (such as `unbindOnTargetDeath` or `enableNetherStarInfusion`), missing keys are automatically backfilled into your existing JSON without overwriting your custom settings.
 - **Input Sanitization**: Invalid values (`NaN`, `Infinity`, `durability < 1`, `voodooWardCharges < 1`, `worldHazardTickInterval < 1`, `voidCurseMaxTicks < 1`, or negative multipliers/costs/cooldowns) automatically revert to their safe defaults. Malformed JSON falls back to defaults without crashing the server.
 - **Applying Changes**: Restart Minecraft / the dedicated server after editing `config/voodoocraft.json`. Existing doll and ward items automatically sync their `MAX_DAMAGE` component when used.
 
@@ -47,6 +47,7 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
 | `enableStealthBackTaglock` | `boolean` | `true` | Enables silent, zero-damage taglock extraction when sneaking inside a target's 120-degree rear cone. |
 | `enableVictimFeedback` | `boolean` | `true` | Enables portal/soul particles, ambient `SOUL_ESCAPE` sound, and the *"A sudden, unnatural chill runs down your spine..."* actionbar alert on cursed victims. |
 | `enableVoodooWard` | `boolean` | `true` | Enables passive curse deflection via carried Voodoo Wards. |
+| `enableNetherStarInfusion` | `boolean` | `true` | Enables the Altar **Eternal Infusion** ritual (fusing any tier Voodoo Doll with a Nether Star for permanent infinite durability). |
 | `voodooWardCharges` | `int` (`>= 1`) | `12` | Maximum charge capacity of each Voodoo Ward (`1` charge for light curses, `2` for Anvil/Explosion/Lightning, `4` for Lava/Void). |
 | `tier3LavaPiercesFireResistance` | `boolean` | `true` | Allows Tier III Abyssal dolls in Lava/Lava Cauldrons to deal `3.5 * damageMultiplier` indirect magic damage against targets that are fire-immune or have Fire Resistance. |
 | `worldHazardTickInterval` | `int` (`>= 1`) | `10` | Tick interval between periodic world-hazard applications (fire, lava, water, void, cactus, powder snow). Lingering clouds tick every `max(20, worldHazardTickInterval * 2)`. |
@@ -109,6 +110,7 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
   "enableStealthBackTaglock": true,
   "enableVictimFeedback": true,
   "enableVoodooWard": true,
+  "enableNetherStarInfusion": true,
   "voodooWardCharges": 12,
   "tier3LavaPiercesFireResistance": true,
   "worldHazardTickInterval": 10,
@@ -177,6 +179,7 @@ Best for long-running multiplayer servers where PvP voodoo is exciting but fair:
   "enableStealthBackTaglock": true,
   "enableVictimFeedback": true,
   "enableVoodooWard": true,
+  "enableNetherStarInfusion": true,
   "voodooWardCharges": 18,
   "tier3LavaPiercesFireResistance": false,
   "worldHazardTickInterval": 15,
@@ -241,6 +244,7 @@ Best for cooperative survival worlds or modded PvE packs: disables player-vs-pla
   "enableStealthBackTaglock": false,
   "enableVictimFeedback": true,
   "enableVoodooWard": true,
+  "enableNetherStarInfusion": true,
   "voodooWardCharges": 12,
   "tier3LavaPiercesFireResistance": true,
   "worldHazardTickInterval": 8,

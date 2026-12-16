@@ -15,6 +15,7 @@ All numbers below are the default values in `config/voodoocraft.json` and can be
 | **Altar Imbuement XP Cost** | `2` XP levels | `5` XP levels | `15` XP levels |
 | **Altar Blood Sacrifice** | `2.0` HP (`1` heart) | `4.0` HP (`2` hearts) | `6.0` HP (`3` hearts) |
 | **Durability** | `64` | `160` | `500` |
+| **Eternal Infusion Eligible** | **Yes** (`Nether Star` on Altar) | **Yes** (`Nether Star` on Altar) | **Yes** (`Nether Star` on Altar) |
 | **Max Range (Same Dimension)** | `128` blocks | Unlimited (`-1.0`) | Unlimited (`-1.0`) |
 | **Cross-Dimensional Reach** | No (`false`) | No (`false`) | **Yes (`true`)** |
 | **Damage Multiplier** | `1.0x` | `1.35x` | `2.0x` |
@@ -107,3 +108,19 @@ Attempting to bind a boss taglock to a Straw or Soul doll on the Voodoo Altar is
    - Whenever the bound entity or player dies **anywhere on the server** -- whether from a voodoo curse, another player, a mob, or fall damage -- the Abyssal Doll automatically severs the dead link so it is immediately ready to be re-bound at an altar without needing a Cleansing Ritual.
    - This applies to dolls in **online players' inventories, offhand, or cursor slots** as well as **tracked dropped dolls** in the world (and dropped Abyssal dolls also teleport back to their owner!).
    - If you try to activate a held Abyssal Doll bound to a non-player mob that has already died or despawned, it cleanly auto-unbinds on use instead of staying permanently stuck.
+
+---
+
+## Eternal Infusion (Nether Star)
+
+Any awakened Voodoo Doll across **all three tiers** (**Straw**, **Soul**, or **Abyssal**) can be permanently upgraded to **infinite durability** on a **Voodoo Altar** (controlled by `enableNetherStarInfusion`, enabled by default):
+
+- **How to Perform**: Place any Straw, Soul, or Abyssal Voodoo Doll (whether **unbound** or **already bound**) onto a Voodoo Altar and right-click it with a **Nether Star** (`minecraft:nether_star`). The ritual takes `60` ticks (`3.0 s`), or as fast as `30` ticks (`1.5 s`) with `5` nearby lit Candles, finishing with a cosmetic lightning strike and Beacon/Totem chime.
+- **Zero Durability Loss Forever**: Applies the `voodoocraft:eternal` data component, strips `DAMAGE` and `MAX_DAMAGE`, hides the durability bar, adds an enchantment glint, and replaces the numeric durability tooltip with **`Eternal (Infinite Durability)`** in bold gold. Neither in-hand curses nor dropped world hazards ever wear down or shatter an Eternal doll.
+- **Irreversible & Survives Cleansing**:
+  - Consumes the Nether Star permanently; there is no way to strip Eternal status or reclaim the Nether Star.
+  - Infusing an already-bound doll keeps its current target intact, and running an Altar **Cleansing Ritual** (Milk Bucket / Water Bottle) or triggering **Auto-Unbind on Target Death** ONLY clears the binding while keeping Eternal status forever.
+- **Void Rule (Tier III Exclusivity)**:
+  - **Only Tier III (Abyssal)** returns to the owner's hands from Lava and the Void (`returnsFromLavaAndVoid = true`).
+  - **Eternal Tier I (Straw)** and **Eternal Tier II (Soul)** dolls are **still permanently lost** (`discard()`) if thrown into the Void once their `60`-tick void curse finishes!
+  - When an Eternal **Tier III (Abyssal)** doll returns to its owner from Lava or the Void, its **Eternal** status is fully preserved while its target binding is cleared on kill (`unbindOnVoidReturnKill` / `unbindOnTargetDeath`).

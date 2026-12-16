@@ -33,12 +33,12 @@ The **Voodoo Altar** (`voodoocraft:voodoo_altar`) is the centerpiece of all Vood
 
 ## Step 2: Optional -- Speed Up Rituals with Lit Candles
 
-You do **not** need candles to begin an Imbuement Ritual, but placing **lit Candles** (any dye color) around the Voodoo Altar speeds up awakening rituals:
+You do **not** need candles to begin an Altar ritual, but placing **lit Candles** (any dye color) around the Voodoo Altar speeds up both **Imbuement** and **Eternal Infusion** rituals:
 
 - **Scan Volume**: `7 x 4 x 7` blocks around the altar (`-3` to `+3` in X and Z, `-1` to `+2` in Y).
-- **Base Imbuement Time**: `60` ticks (`3.0 seconds`).
+- **Base Ritual Time**: `60` ticks (`3.0 seconds`).
 - **Speedup**: `-6` ticks (`-0.3 seconds`) per **lit Candle block** (counted per lit candle block position).
-- **Minimum Imbuement Time**: `30` ticks (`1.5 seconds`), reached with **5 lit Candle blocks**.
+- **Minimum Ritual Time**: `30` ticks (`1.5 seconds`), reached with **5 lit Candle blocks**.
 
 ---
 
@@ -101,6 +101,28 @@ Collecting your first taglock unlocks **A Drop of Essence** (`voodoocraft:first_
 3. Wait `40` ticks (`2.0 seconds`) as witch and portal particles weave the sympathetic link.
 4. Your **Taglock Needle is emptied and returned** to your inventory so you can reuse it indefinitely (Player Heads are consumed).
 5. Right-click the altar with an empty hand to retrieve your **Bound Voodoo Doll** (now glowing with an enchantment glint and showing `Bound to: <Target>` in its tooltip). This unlocks **Sympathetic Link** (`voodoocraft:bind_doll`).
+
+---
+
+## Voodoo Altar Rituals Summary
+
+The Voodoo Altar supports **four in-world rituals**:
+
+1. **Ritual 1: Imbuement** -- Place a Raw Effigy and right-click with an empty hand (costs XP + blood sacrifice; `60` ticks, sped up by lit Candles to `30` ticks).
+2. **Ritual 2: Binding** -- Place an unbound Voodoo Doll and right-click with a filled Taglock Needle or Player Head (`40` ticks).
+3. **Ritual 3: Cleansing** -- Place a bound Voodoo Doll and right-click with a Milk Bucket or Water Bottle (`40` ticks; returns empty Bucket / Glass Bottle).
+4. **Ritual 4: Eternal Infusion** -- Permanently infuse any Voodoo Doll with a **Nether Star** for infinite durability.
+
+### Ritual 4: Eternal Infusion (Nether Star)
+
+1. Place **any** awakened Voodoo Doll (**Straw**, **Soul**, or **Abyssal** -- **unbound or already bound**) onto the Voodoo Altar.
+2. Right-click the altar while holding a **Nether Star** (`minecraft:nether_star`). The Nether Star is permanently consumed (skipped in Creative mode).
+3. Channel the **`60`-tick (`3.0 s`)** ritual (sped up by nearby lit Candles down to **`30` ticks / `1.5 s`**, identical to Imbuement) as End Rod, Enchant, and Totem particles swirl upward.
+4. On completion, a cosmetic lightning bolt strikes the altar and your doll permanently gains **Eternal (Infinite Durability)** -- taking zero durability wear forever!
+5. **Permanent & Binding-Safe**:
+   - The Nether Star **cannot be recovered**, and Eternal status is **irreversible**.
+   - Preserves any active binding during infusion and **survives Cleansing / Unbinding rituals** (and Tier III auto-unbinding on target death).
+   - **Void Warning**: Only **Tier III (Abyssal)** dolls return from Lava and the Void. Eternal Tier I and Tier II dolls are still permanently lost if dropped into the Void!
 
 ---
 
