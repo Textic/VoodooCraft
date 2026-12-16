@@ -1,6 +1,7 @@
 package com.voodoocraft.registry;
 
 import com.voodoocraft.block.VoodooAltarBlockEntity;
+import com.voodoocraft.block.WardTableBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 //? if fabric {
 import com.voodoocraft.util.IdUtil;
@@ -30,8 +31,19 @@ public final class ModBlockEntities {
         *///?}
     }
 
+    private static BlockEntityType<WardTableBlockEntity> createWardTableType() {
+        //? if fabric {
+        return FabricBlockEntityTypeBuilder.create(WardTableBlockEntity::new, ModBlocks.wardTable()).build();
+        //?} else if >=1.21.2 {
+        /*return new BlockEntityType<>(WardTableBlockEntity::new, Set.of(ModBlocks.wardTable()));
+        *///?} else {
+        /*return BlockEntityType.Builder.of(WardTableBlockEntity::new, ModBlocks.wardTable()).build(null);
+        *///?}
+    }
+
     //? if fabric {
     private static BlockEntityType<VoodooAltarBlockEntity> voodooAltar;
+    private static BlockEntityType<WardTableBlockEntity> wardTable;
 
     public static void register() {
         voodooAltar = Registry.register(
@@ -39,10 +51,19 @@ public final class ModBlockEntities {
                 IdUtil.of("voodoo_altar"),
                 createVoodooAltarType()
         );
+        wardTable = Registry.register(
+                BuiltInRegistries.BLOCK_ENTITY_TYPE,
+                IdUtil.of("ward_table"),
+                createWardTableType()
+        );
     }
 
     public static BlockEntityType<VoodooAltarBlockEntity> voodooAltar() {
         return voodooAltar;
+    }
+
+    public static BlockEntityType<WardTableBlockEntity> wardTable() {
+        return wardTable;
     }
     //?} else {
     /*public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
@@ -51,12 +72,19 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VoodooAltarBlockEntity>> VOODOO_ALTAR =
             BLOCK_ENTITIES.register("voodoo_altar", ModBlockEntities::createVoodooAltarType);
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WardTableBlockEntity>> WARD_TABLE =
+            BLOCK_ENTITIES.register("ward_table", ModBlockEntities::createWardTableType);
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }
 
     public static BlockEntityType<VoodooAltarBlockEntity> voodooAltar() {
         return VOODOO_ALTAR.get();
+    }
+
+    public static BlockEntityType<WardTableBlockEntity> wardTable() {
+        return WARD_TABLE.get();
     }
     *///?}
 }

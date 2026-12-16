@@ -11,6 +11,7 @@ import com.voodoocraft.core.VoodooTier;
 import com.voodoocraft.item.RawEffigyItem;
 import com.voodoocraft.item.TaglockNeedleItem;
 import com.voodoocraft.item.VoodooDollItem;
+import com.voodoocraft.item.VoodooWardItem;
 import com.voodoocraft.registry.ModBlockEntities;
 import com.voodoocraft.registry.ModItems;
 import java.util.Optional;
@@ -57,9 +58,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The Voodoo Altar block. Supports pure in-world ritual interactions with no GUI:
- * placing/retrieving effigies and dolls, awakening Raw Effigies via Imbuement,
- * binding dolls with filled Taglock Needles or Player Heads, cleansing bound dolls,
- * and infusing any Voodoo Doll with a Nether Star for permanent infinite durability.
+ * placing/retrieving effigies, dolls, and wards, awakening Raw Effigies via Imbuement,
+ * binding dolls or wards with filled Taglock Needles or Player Heads, cleansing bound dolls
+ * or wards, and infusing any Voodoo Doll with a Nether Star for permanent infinite durability.
  */
 public class VoodooAltarBlock extends BaseEntityBlock {
 
@@ -275,9 +276,11 @@ public class VoodooAltarBlock extends BaseEntityBlock {
             return ItemUseOutcome.HANDLED;
         }
 
-        // Empty pedestal: place a Raw Effigy or Voodoo Doll onto the altar.
+        // Empty pedestal: place a Raw Effigy, Voodoo Doll, or Voodoo Ward onto the altar.
         if (!altar.hasPedestalItem()) {
-            if (stack.getItem() instanceof RawEffigyItem || stack.getItem() instanceof VoodooDollItem) {
+            if (stack.getItem() instanceof RawEffigyItem
+                    || stack.getItem() instanceof VoodooDollItem
+                    || stack.getItem() instanceof VoodooWardItem) {
                 if (!level.isClientSide()) {
                     ItemStack placed = stack.copyWithCount(1);
                     altar.setPedestalItem(placed);
@@ -436,6 +439,107 @@ public class VoodooAltarBlock extends BaseEntityBlock {
             }
         }
 
+        // Pedestal holds a Voodoo Ward: support Binding (Taglock Needle / Player Head, any player or mob)
+        // and Cleansing (Milk Bucket / Water Bottle).
+        if (pedestal.getItem() instanceof VoodooWardItem) {
+            BoundTarget existingTarget = VoodooWardItem.getBoundTarget(pedestal);
+            boolean isBound = existingTarget != null;
+
+            if (stack.getItem() instanceof TaglockNeedleItem) {
+                if (!level.isClientSide()) {
+                    if (isBound) {
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatableWithFallback(
+                                "message.voodoocraft.ward.already_bound",
+                                "This Voodoo Ward is already bound to a target."
+                        ));
+                        return ItemUseOutcome.HANDLED;
+                    }
+                    BoundTarget taglockTarget = TaglockNeedleItem.getBoundTarget(stack);
+                    if (taglockTarget == null) {
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.bind.need_taglock"));
+                        return ItemUseOutcome.HANDLED;
+                    }
+                    if (!player.hasInfiniteMaterials()) {
+                        if (stack.getCount() == 1) {
+                            TaglockNeedleItem.clearBoundTarget(stack);
+                        } else {
+                            stack.shrink(1);
+                            giveOrReturnItem(player, new ItemStack(ModItems.taglockNeedle()));
+                        }
+                    }
+                    altar.startBindRitual(player, taglockTarget);
+                    level.playSound((Player) null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 1.0f, 0.85f);
+                    VoodooAltarBlockEntity.sendActionBar(player, Component.translatableWithFallback(
+                            "message.voodoocraft.altar.ritual_bind_started",
+                            "Channeling sympathetic binding ritual for %s...",
+                            taglockTarget.targetName()
+                    ));
+                }
+                return ItemUseOutcome.HANDLED;
+            }
+
+            if (stack.is(Items.PLAYER_HEAD)) {
+                if (!level.isClientSide()) {
+                    if (isBound) {
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatableWithFallback(
+                                "message.voodoocraft.ward.already_bound",
+                                "This Voodoo Ward is already bound to a target."
+                        ));
+                        return ItemUseOutcome.HANDLED;
+                    }
+                    ResolvableProfile profile = stack.get(DataComponents.PROFILE);
+                    BoundTarget headTarget = extractProfileTarget(profile, level, player);
+                    if (headTarget == null) {
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.taglock.invalid_target"));
+                        return ItemUseOutcome.HANDLED;
+                    }
+                    if (!player.hasInfiniteMaterials()) {
+                        stack.shrink(1);
+                    }
+                    altar.startBindRitual(player, headTarget);
+                    level.playSound((Player) null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 1.0f, 0.85f);
+                    VoodooAltarBlockEntity.sendActionBar(player, Component.translatableWithFallback(
+                            "message.voodoocraft.altar.ritual_bind_started",
+                            "Channeling sympathetic binding ritual for %s...",
+                            headTarget.targetName()
+                    ));
+                }
+                return ItemUseOutcome.HANDLED;
+            }
+
+            if (isBound && stack.is(Items.MILK_BUCKET)) {
+                if (!level.isClientSide()) {
+                    if (!player.hasInfiniteMaterials()) {
+                        player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.BUCKET)));
+                    }
+                    altar.startCleanseRitual(player);
+                    level.playSound((Player) null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.90f, 1.05f);
+                    VoodooAltarBlockEntity.sendActionBar(player, Component.translatableWithFallback(
+                            "message.voodoocraft.altar.ritual_cleanse_started",
+                            "Purifying %s upon the Voodoo Altar...",
+                            pedestal.getHoverName()
+                    ));
+                }
+                return ItemUseOutcome.HANDLED;
+            }
+
+            if (isBound && isWaterBottle(stack)) {
+                if (!level.isClientSide()) {
+                    if (!player.hasInfiniteMaterials()) {
+                        player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
+                    }
+                    altar.startCleanseRitual(player);
+                    level.playSound((Player) null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.90f, 1.15f);
+                    VoodooAltarBlockEntity.sendActionBar(player, Component.translatableWithFallback(
+                            "message.voodoocraft.altar.ritual_cleanse_started",
+                            "Purifying %s upon the Voodoo Altar...",
+                            pedestal.getHoverName()
+                    ));
+                }
+                return ItemUseOutcome.HANDLED;
+            }
+        }
+
         // Trying to bind or infuse a Raw Effigy before awakening it: remind the player to consecrate it first.
         if (pedestal.getItem() instanceof RawEffigyItem
                 && (stack.getItem() instanceof TaglockNeedleItem
@@ -447,8 +551,10 @@ public class VoodooAltarBlock extends BaseEntityBlock {
             return ItemUseOutcome.HANDLED;
         }
 
-        // Trying to place another effigy or doll when the pedestal is already occupied.
-        if (stack.getItem() instanceof RawEffigyItem || stack.getItem() instanceof VoodooDollItem) {
+        // Trying to place another effigy, doll, or ward when the pedestal is already occupied.
+        if (stack.getItem() instanceof RawEffigyItem
+                || stack.getItem() instanceof VoodooDollItem
+                || stack.getItem() instanceof VoodooWardItem) {
             if (!level.isClientSide()) {
                 VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.occupied"));
             }

@@ -5,6 +5,7 @@ import com.voodoocraft.core.BoundTarget;
 import com.voodoocraft.core.VoodooTier;
 import com.voodoocraft.item.RawEffigyItem;
 import com.voodoocraft.item.VoodooDollItem;
+import com.voodoocraft.item.VoodooWardItem;
 import com.voodoocraft.registry.ModBlockEntities;
 import com.voodoocraft.registry.ModItems;
 import com.voodoocraft.util.VoodooDamageHelper;
@@ -470,13 +471,19 @@ public class VoodooAltarBlockEntity extends BlockEntity {
             double cy,
             double cz
     ) {
-        if (!(this.pedestalItem.getItem() instanceof VoodooDollItem) || this.pendingTarget == null) {
+        boolean isDoll = this.pedestalItem.getItem() instanceof VoodooDollItem;
+        boolean isWard = this.pedestalItem.getItem() instanceof VoodooWardItem;
+        if ((!isDoll && !isWard) || this.pendingTarget == null) {
             return;
         }
         BoundTarget stamped = this.initiatorUuid != null
                 ? this.pendingTarget.withOwner(this.initiatorUuid)
                 : this.pendingTarget;
-        VoodooDollItem.setBoundTarget(this.pedestalItem, stamped);
+        if (isDoll) {
+            VoodooDollItem.setBoundTarget(this.pedestalItem, stamped);
+        } else {
+            VoodooWardItem.setBoundTarget(this.pedestalItem, stamped);
+        }
 
         serverLevel.sendParticles(ParticleTypes.SOUL, cx, cy, cz, 20, 0.30, 0.35, 0.30, 0.05);
         serverLevel.sendParticles(ParticleTypes.WITCH, cx, cy, cz, 24, 0.35, 0.35, 0.35, 0.05);
@@ -490,7 +497,9 @@ public class VoodooAltarBlockEntity extends BlockEntity {
                     this.pedestalItem.getHoverName(),
                     stamped.targetName()
             ));
-            VoodooDamageHelper.awardAdvancement(initiator, "bind_doll");
+            if (isDoll) {
+                VoodooDamageHelper.awardAdvancement(initiator, "bind_doll");
+            }
         }
     }
 
@@ -502,10 +511,16 @@ public class VoodooAltarBlockEntity extends BlockEntity {
             double cy,
             double cz
     ) {
-        if (!(this.pedestalItem.getItem() instanceof VoodooDollItem)) {
+        boolean isDoll = this.pedestalItem.getItem() instanceof VoodooDollItem;
+        boolean isWard = this.pedestalItem.getItem() instanceof VoodooWardItem;
+        if (!isDoll && !isWard) {
             return;
         }
-        VoodooDollItem.clearBoundTarget(this.pedestalItem);
+        if (isDoll) {
+            VoodooDollItem.clearBoundTarget(this.pedestalItem);
+        } else {
+            VoodooWardItem.clearBoundTarget(this.pedestalItem);
+        }
 
         serverLevel.sendParticles(ParticleTypes.END_ROD, cx, cy, cz, 24, 0.35, 0.35, 0.35, 0.06);
         serverLevel.sendParticles(ParticleTypes.SPLASH, cx, cy, cz, 30, 0.35, 0.30, 0.35, 0.12);
@@ -518,7 +533,9 @@ public class VoodooAltarBlockEntity extends BlockEntity {
                     "message.voodoocraft.cleanse.success",
                     this.pedestalItem.getHoverName()
             ));
-            VoodooDamageHelper.awardAdvancement(initiator, "cleanse_doll");
+            if (isDoll) {
+                VoodooDamageHelper.awardAdvancement(initiator, "cleanse_doll");
+            }
         }
     }
 
