@@ -407,17 +407,27 @@ public final class VoodooEffectDispatcher {
         LivingEntity target = ctx.target();
         ServerLevel targetLevel = ctx.targetLevel();
 
-        int maxFreeze = target.getTicksRequiredToFreeze() + 140;
-        int addedFreeze = fromHandCombo ? 90 : 50;
-        target.setTicksFrozen(Math.min(maxFreeze, target.getTicksFrozen() + addedFreeze));
-        target.addEffect(new MobEffectInstance(slownessEffect(), fromHandCombo ? 80 : 50, 1));
+        int interval = Math.max(1, VoodooCraft.getConfig().worldHazardTickInterval);
+        int required = Math.max(20, target.getTicksRequiredToFreeze());
+        int maxFreeze = required + 80;
+        int decayCompensation = interval * 2;
+        int addedFreeze = fromHandCombo ? 70 : (decayCompensation + 12);
+        int nextFrozen = Math.min(maxFreeze, target.getTicksFrozen() + addedFreeze);
+        target.setTicksFrozen(nextFrozen);
 
-        float damage = scaleDamage(fromHandCombo ? 2.5f : 1.5f, tier, target);
-        VoodooDamageHelper.hurt(targetLevel, target, targetLevel.damageSources().freeze(), damage);
+        boolean fullyFrozen = nextFrozen >= required;
+        int slownessDuration = fromHandCombo ? 80 : (interval + 25);
+        int slownessAmplifier = fullyFrozen ? 1 : 0;
+        target.addEffect(new MobEffectInstance(slownessEffect(), slownessDuration, slownessAmplifier));
+
+        if (fullyFrozen && (fromHandCombo || (targetLevel.getGameTime() / interval) % 2 == 0)) {
+            float damage = scaleDamage(fromHandCombo ? 2.5f : 1.5f, tier, target);
+            VoodooDamageHelper.hurt(targetLevel, target, targetLevel.damageSources().freeze(), damage);
+        }
 
         targetLevel.sendParticles(ParticleTypes.SNOWFLAKE,
                 target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(),
-                12, 0.35, 0.35, 0.35, 0.04);
+                fullyFrozen ? 14 : 8, 0.35, 0.35, 0.35, 0.04);
 
         finalizeCurse(ctx, dollStack, tier, fromHandCombo);
         return CurseResult.success(target);

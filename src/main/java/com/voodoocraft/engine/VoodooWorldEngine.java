@@ -471,8 +471,13 @@ public final class VoodooWorldEngine {
         // 4d. Powder Snow / Powder Snow Cauldron
         if (entity.isInPowderSnow || atState.is(Blocks.POWDER_SNOW) || atState.is(Blocks.POWDER_SNOW_CAULDRON)) {
             VoodooEffectDispatcher.applyFreeze(level, entity.position(), owner, stack, tier, false);
+            level.sendParticles(ParticleTypes.SNOWFLAKE,
+                    entity.getX(), entity.getY() + 0.25, entity.getZ(),
+                    4, 0.15, 0.1, 0.15, 0.02);
             access.voodoocraft$setHazardTickCooldown(interval);
-            damageDroppedDoll(level, entity, owner, stack, 1);
+            if ((level.getGameTime() / interval) % 2 == 0) {
+                damageDroppedDoll(level, entity, owner, stack, 1);
+            }
             return;
         }
 
