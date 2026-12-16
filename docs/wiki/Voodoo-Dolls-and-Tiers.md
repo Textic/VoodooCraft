@@ -1,0 +1,109 @@
+# Voodoo Dolls & Tiers
+
+VoodooCraft features **three progressive tiers** of voodoo dolls: **Straw (Tier I)**, **Soul (Tier II)**, and **Abyssal (Tier III)**. Each tier upgrades the previous Raw Effigy in a Crafting Table and must be consecrated upon a **Voodoo Altar** before it can be bound to a target.
+
+---
+
+## Tier Comparison Table
+
+All numbers below are the default values in `config/voodoocraft.json` and can be customized per server (see [[Configuration|Configuration]]).
+
+| Stat / Capability | Tier I -- Straw (`straw_voodoo_doll`) | Tier II -- Soul (`soul_voodoo_doll`) | Tier III -- Abyssal (`abyssal_voodoo_doll`) |
+| --- | --- | --- | --- |
+| **Tooltip Color** | Gold | Aqua | Dark Purple |
+| **Raw Effigy Base** | Crafted from scratch | Upgrades `Raw Straw Effigy` | Upgrades `Raw Soul Effigy` |
+| **Altar Imbuement XP Cost** | `2` XP levels | `5` XP levels | `15` XP levels |
+| **Altar Blood Sacrifice** | `2.0` HP (`1` heart) | `4.0` HP (`2` hearts) | `6.0` HP (`3` hearts) |
+| **Durability** | `64` | `160` | `500` |
+| **Max Range (Same Dimension)** | `128` blocks | Unlimited (`-1.0`) | Unlimited (`-1.0`) |
+| **Cross-Dimensional Reach** | No (`false`) | No (`false`) | **Yes (`true`)** |
+| **Damage Multiplier** | `1.0x` | `1.35x` | `2.0x` |
+| **Launch / Push Multiplier** | `1.0x` | `1.35x` | `1.85x` |
+| **Base Curse Cooldown** | `40` ticks (`2.0 s`) | `25` ticks (`1.25 s`) | `12` ticks (`0.6 s`) |
+| **Voodoo Pin Cooldown** (`max(8, cd/2)`) | `20` ticks (`1.0 s`) | `12` ticks (`0.6 s`) | `8` ticks (`0.4 s`) |
+| **Potion Duration Multiplier** (`min(1.5, dmgMult)`) | `1.0x` | `1.35x` | `1.5x` |
+| **Can Bind Bosses** | No (`false`) | No (`false`) | **Yes (`true`)** |
+| **Fire-Resistant Item** | No | No | **Yes** (`0` fire/lava wear) |
+| **Lava & Void Auto-Return** | No | No | **Yes (`true`)** |
+| **Lava Pierces Fire Resistance** | No | No | **Yes (`true`)** |
+| **Auto-Unbind on Void Return Kill** | No (`false`) | No (`false`) | **Yes (`true`)** |
+| **Auto-Unbind on Void Timeout** | No (`false`) | No (`false`) | No (`false`) |
+| **Auto-Unbind on Any Target Death** | No (`false`) | No (`false`) | **Yes (`true`)** |
+
+---
+
+## Tier I: Straw Voodoo Doll
+
+An early-to-midgame sympathetic doll ideal for local area control, mob traps, and skirmishes within `128` blocks.
+
+### Raw Straw Effigy Recipe (`voodoocraft:raw_straw_effigy`)
+
+| Col 1 | Col 2 | Col 3 |
+| --- | --- | --- |
+| String | Hay Bale | String |
+| Phantom Membrane | Nether Wart | Phantom Membrane |
+| Bone | Soul Sand | Bone |
+
+- **Altar Imbuement Cost**: `2` XP levels and `2.0` HP (`1` heart) magic damage.
+- **Limits**: Same dimension only, max `128`-block radius from the caster (in-hand) or dropped doll (in-world). Cannot bind bosses. Shatters after `60` ticks (`3.0 s`) in the void or when durability hits `0`.
+
+---
+
+## Tier II: Soul Voodoo Doll
+
+A Nether-infused upgrade with unlimited range across the entire current dimension, stronger curses, faster cooldowns, and `2.5x` the durability of Straw.
+
+### Raw Soul Effigy Recipe (`voodoocraft:raw_soul_effigy`)
+
+| Col 1 | Col 2 | Col 3 |
+| --- | --- | --- |
+| Crying Obsidian | Soul Lantern | Crying Obsidian |
+| Amethyst Shard | **Raw Straw Effigy** | Amethyst Shard |
+| Blaze Powder | Ghast Tear | Blaze Powder |
+
+- **Altar Imbuement Cost**: `5` XP levels and `4.0` HP (`2` hearts) magic damage.
+- **Limits**: Unlimited distance within the **same dimension**. Cannot reach targets in another dimension and cannot bind bosses. Shatters after `60` ticks (`3.0 s`) in the void or when durability hits `0`.
+
+---
+
+## Tier III: Abyssal Voodoo Doll
+
+The endgame boss-tier effigy forged with Deep Dark, End, Wither, and Netherite materials. Awakening a Raw Abyssal Effigy on the Voodoo Altar calls down a cosmetic lightning bolt and unlocks **Effigy of the Abyss** (`voodoocraft:abyssal_doll`).
+
+### Raw Abyssal Effigy Recipe (`voodoocraft:raw_abyssal_effigy`)
+
+| Col 1 | Col 2 | Col 3 |
+| --- | --- | --- |
+| Echo Shard | Wither Skeleton Skull | Echo Shard |
+| Dragon's Breath | **Raw Soul Effigy** | Dragon's Breath |
+| Netherite Ingot | Nether Star | Netherite Ingot |
+
+- **Altar Imbuement Cost**: `15` XP levels and `6.0` HP (`3` hearts) magic damage.
+- **Cross-Dimensional Link**: Reaches bound targets anywhere across the Overworld, Nether, End, or custom dimensions.
+
+### Boss Binding Rules
+
+Only tiers with `canBindBosses = true` (Tier III Abyssal by default) can bind or curse boss entities:
+
+- **Ender Dragon** (`minecraft:ender_dragon`)
+- **Wither** (`minecraft:wither`)
+- **Warden** (`minecraft:warden`)
+- **Elder Guardian** (`minecraft:elder_guardian`)
+
+Attempting to bind a boss taglock to a Straw or Soul doll on the Voodoo Altar is blocked with an actionbar warning. Against bosses, curse damage is multiplied by `bossDamageMultiplier` (`0.5x` by default), meaning an Abyssal Doll (`2.0x` tier multiplier) deals `2.0 * 0.5 = 1.0x` base curse damage to bosses.
+
+### Tier III Exclusive Perks
+
+1. **Lava & Fire Resilience + Fire Resistance Piercing**:
+   - The Abyssal Voodoo Doll item has Minecraft's native `fireResistant()` property and takes **0 durability wear** from world fire and lava hazard ticks.
+   - When dropped in Lava or a Lava Cauldron, it gently bobs upward (`vy = 0.06`) with extended item lifetime so it never sinks or despawns mid-curse.
+   - If the target has **Fire Resistance**, is naturally **fire-immune** (such as Nether mobs or the Wither), or resists lava damage, Tier III deals an additional `3.5 * damageMultiplier` (`7.0` HP, or `3.5` HP vs bosses) **indirect magic damage** accompanied by Soul Fire Flame particles (controlled by `tier3LavaPiercesFireResistance`).
+2. **Automatic Lava & Void Return (`returnsFromLavaAndVoid = true`)**:
+   - **In Lava / Lava Cauldron**: The moment the bound target dies, the dropped Abyssal Doll teleports straight back into the owner's inventory (or drops at their feet with zero pickup delay if the inventory is full) with Trident Return + Enderman Teleport cues, automatically unbinds, and awards the **Back from the Brink** (`voodoocraft:void_return`) challenge advancement!
+   - **In the Void**: When dropped below `minY - 2` (for example in the End), the doll suspends itself at `minY - 58` (above Minecraft's `minY - 64` automatic void deletion) and channels void pull + void damage every `worldHazardTickInterval` (`10` ticks).
+     - If the target **dies**, the doll immediately returns to the owner, **auto-unbinds** (`unbindOnVoidReturnKill = true`), and awards **Back from the Brink**.
+     - If the target **survives** for `voidCurseMaxTicks` (`100` ticks / `5.0 seconds`), the doll safely returns to the owner and **keeps its binding** (`unbindOnVoidTimeout = false`) so you never lose your endgame doll to the void.
+3. **Automatic Unbinding on Any Target Death (`unbindOnTargetDeath = true`)**:
+   - Whenever the bound entity or player dies **anywhere on the server** -- whether from a voodoo curse, another player, a mob, or fall damage -- the Abyssal Doll automatically severs the dead link so it is immediately ready to be re-bound at an altar without needing a Cleansing Ritual.
+   - This applies to dolls in **online players' inventories, offhand, or cursor slots** as well as **tracked dropped dolls** in the world (and dropped Abyssal dolls also teleport back to their owner!).
+   - If you try to activate a held Abyssal Doll bound to a non-player mob that has already died or despawned, it cleanly auto-unbinds on use instead of staying permanently stuck.

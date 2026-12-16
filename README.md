@@ -1,0 +1,104 @@
+# VoodooCraft
+
+**VoodooCraft** (`modid: voodoocraft`) is a multi-loader, multi-version Minecraft mod of dark ritual sympathetic magic for **Fabric** and **NeoForge** (`1.21.1` through `26.4`) with **zero third-party mod dependencies**.
+
+Craft and consecrate three tiers of hand-pixelled `32x32` voodoo dolls upon an in-world **Voodoo Altar**, extract creature or player essence with a **Taglock Needle**, channel curses both in-hand and through physical world hazards, and defend yourself with passive **Voodoo Wards**.
+
+![VoodooCraft 32x32 Item Suite Showcase](tools/voodoocraft_final_32x32_sheet.png)
+
+---
+
+## Supported Minecraft Versions & Loaders
+
+Every release builds and verifies **12 dedicated JARs** from a single Stonecutter codebase (with **72 JUnit tests** executed across all targets):
+
+| Minecraft Version | Fabric (`fabricloader >=0.20.1`) | NeoForge | Java | Artifact Filenames (`v1.0.0`) |
+| --- | --- | --- | --- | --- |
+| **1.21.1** | Supported (`1.21.1`) | Supported (`NeoForge 21.1+`) | Java 21 | `voodoocraft-1.0.0+1.21.1-fabric.jar` / `-neoforge.jar` |
+| **1.21.11** | Supported (`1.21.11`) | Supported (`NeoForge 21.11+`) | Java 21 | `voodoocraft-1.0.0+1.21.11-fabric.jar` / `-neoforge.jar` |
+| **26.1.2** | Supported (`>=26.1 <26.2`) | Supported (`NeoForge 26.1+`) | Java 25 | `voodoocraft-1.0.0+26.1.2-fabric.jar` / `-neoforge.jar` |
+| **26.2** | Supported (`>=26.2 <26.3`) | Supported (`NeoForge 26.2+`) | Java 25 | `voodoocraft-1.0.0+26.2-fabric.jar` / `-neoforge.jar` |
+| **26.3** | Supported (`>=26.3 <26.4`) | Supported (`NeoForge 26.3+`) | Java 25 | `voodoocraft-1.0.0+26.3-fabric.jar` / `-neoforge.jar` |
+| **26.4** | Supported (`>=26.4 <26.5`) | Supported (`NeoForge 26.4+`) | Java 25 | `voodoocraft-1.0.0+26.4-fabric.jar` / `-neoforge.jar` |
+
+- **Fabric requirements**: Fabric Loader `>=0.20.1` and **Fabric API** matching your Minecraft version.
+- **NeoForge requirements**: NeoForge matching your Minecraft version.
+- **No external library mods required**: Pure vanilla-aligned registries, data components, and 5 targeted mixins.
+
+---
+
+## Feature Highlights
+
+- **3-Tier Classic `#S1` `32x32` Voodoo Dolls**:
+  - **Tier I - Straw Voodoo Doll**: `64` durability, `128`-block same-dimension range, `1.0x` damage/launch, `2.0 s` cooldown.
+  - **Tier II - Soul Voodoo Doll**: `160` durability, unlimited same-dimension range, `1.35x` damage/launch, `1.25 s` cooldown.
+  - **Tier III - Abyssal Voodoo Doll**: `500` durability, **cross-dimensional** reach, `2.0x` damage, `1.85x` launch, `0.6 s` cooldown, **Boss binding** (Ender Dragon, Wither, Warden, Elder Guardian), fire-resistance-piercing lava curses, **automatic Lava & Void Return** to the owner, and **automatic unbinding on any target death**.
+- **Pure In-World Voodoo Altar (Zero GUIs)**:
+  - Place Raw Effigies and Voodoo Dolls directly on the 3D obsidian-and-bone pedestal where they levitate, spin, and channel particle rituals.
+  - Surround the altar with up to **5 lit Candles** within a 3-block radius to double Imbuement speed (from `3.0 s` down to `1.5 s`).
+  - Perform **Imbuement** (XP + blood sacrifice), **Binding** (Taglock Needle or Player Head), and **Cleansing** (Milk Bucket or Water Bottle) right in the world.
+- **Taglock Needle & Persistent Bed DNA**:
+  - Prick any living mob or player directly, sneak within a **120-degree rear cone** for silent zero-damage stealth extraction, or right-click either half of a bed to extract lingering essence from the last player who slept in it (stored persistently via `BedOwnerSavedData`).
+- **In-Hand Combos & Full World-Entity Sympathy**:
+  - **In-Hand**: Hold-and-release Telekinetic Launch, plus dual-hand combos with **Voodoo Pin**, **Flint & Steel**, **Fire Charge**, **Water Bucket**, **Snowball**, and **Powder Snow Bucket**.
+  - **In-World**: Throw (`Q`) vs gentle drop (`Sneak + Q`), pistons, fast water, wind charges, explosions, water/cauldron drowning, fire/campfires/magma, lava & lava cauldrons, void suspension, cactus/sweet berry bushes/pointed dripstone, powder snow freezing, falling anvils, lightning bolts, and splash & lingering potions.
+- **Counterplay & Victim Feedback**:
+  - Carry a **Voodoo Ward** (`12` charges by default) anywhere in your inventory or offhand to passively intercept incoming curses (`1` to `4` charges per curse based on severity).
+  - Atmospheric particle, sound, and actionbar alerts let victims sense active curses.
+- **Zero-Boilerplate Server Configuration**:
+  - Clean auto-generated `config/voodoocraft.json` controlling every per-tier stat (including `unbindOnTargetDeath`), PvP toggles, boss scaling, ward charges, and hazard tick intervals.
+- **9 Progression Advancements**:
+  - Full English advancement tree from crafting the Voodoo Altar (`VoodooCraft`) to triggering an Abyssal Void Return (`Back from the Brink`).
+
+---
+
+## Quick Start
+
+1. **Craft a Voodoo Altar** using Candles, Crying Obsidian, Bone Blocks, Soul Sand, and Polished Blackstone.
+2. **Craft a Raw Straw Effigy** and right-click it onto the Voodoo Altar.
+3. **Awaken the Doll**: Right-click the altar with an empty hand (requires `2` XP levels and more than `1` heart of health for Tier I; lit Candles nearby speed up the ritual).
+4. **Collect a Taglock**: Craft a **Taglock Needle** and right-click a mob, sneak behind a player, or right-click a slept-in bed.
+5. **Bind the Doll**: Right-click the awakened doll on the altar with your filled Taglock Needle (the needle is emptied and returned) or a Player Head.
+6. **Channel Curses**: Retrieve your bound doll! Hold right-click to launch your target, pair it with a **Voodoo Pin** / **Flint & Steel** / **Water Bucket** / **Snowball** in your other hand, or drop it (`Q` to throw, `Sneak + Q` to place gently) into world hazards.
+
+See the [Getting Started Guide](docs/wiki/Getting-Started.md) for all crafting grids and step-by-step instructions.
+
+---
+
+## Installation
+
+1. Download the JAR matching your **Minecraft version** and **mod loader** (Fabric or NeoForge) from the [GitHub Releases](https://github.com/Textic/VoodooCraft/releases) page.
+2. If using **Fabric**, ensure **Fabric Loader `>=0.20.1`** and **Fabric API** are installed.
+3. If using **NeoForge**, ensure the matching **NeoForge** version is installed.
+4. Drop `voodoocraft-<version>+<mc>-<loader>.jar` into your `.minecraft/mods/` (or server `mods/`) folder.
+5. Launch Minecraft. `config/voodoocraft.json` is automatically generated on first startup.
+
+---
+
+## Documentation & Wiki
+
+Full documentation is maintained both in the repository under [`docs/wiki/`](docs/wiki/Home.md) and on the [GitHub Wiki](https://github.com/Textic/VoodooCraft/wiki):
+
+- [Wiki Home](docs/wiki/Home.md) -- Overview, version matrix, and quick links
+- [Getting Started](docs/wiki/Getting-Started.md) -- Altar crafting, candle speedup, first ritual, and all 9 advancements
+- [Voodoo Dolls & Tiers](docs/wiki/Voodoo-Dolls-and-Tiers.md) -- Complete Straw, Soul, and Abyssal recipes, stats, and Tier III perks
+- [Curses & Mechanics](docs/wiki/Curses-and-Mechanics.md) -- Every in-hand combo and dropped world-entity sympathy hazard
+- [Binding, Unbinding & Counterplay](docs/wiki/Binding-Unbinding-and-Counterplay.md) -- Taglock Needle, stealth cone, bed DNA, cleansing, bosses, and Voodoo Ward
+- [Configuration](docs/wiki/Configuration.md) -- Every `config/voodoocraft.json` key, defaults, and SMP/PvE presets
+- [Building & Contributing](docs/wiki/Building-and-Contributing.md) -- Stonecutter build setup, Gradle commands, and Git workflow
+
+---
+
+## Branching & Release Workflow
+
+VoodooCraft uses a strict two-branch delivery pipeline:
+
+1. **Always develop on `dev`** -- never push changes directly to `main`.
+2. **Open a Pull Request (`dev` -> `main`)** -- GitHub Actions (`CI -- Build & Verify All 12 Targets`) automatically compiles all 12 Fabric/NeoForge JARs, runs all **72 JUnit tests**, and validates bytecode versions, exclusive loader metadata, mixins, recipes, advancements, and textures via `tools/verify_jars.py`.
+3. **Merge to `main`** -- merging an approved PR into `main` automatically triggers the Release workflow to build all 12 verified JARs, compute `SHA256SUMS.txt`, and publish a tagged **GitHub Release** (and syncs `docs/wiki/` to the GitHub Wiki).
+
+---
+
+## License
+
+VoodooCraft is released under the **MIT License**.
