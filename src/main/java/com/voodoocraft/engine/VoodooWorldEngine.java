@@ -56,6 +56,13 @@ public final class VoodooWorldEngine {
     private static final int NON_ABYSSAL_VOID_MAX_TICKS = 60;
     private static final double SPLASH_DOLL_RADIUS = 3.0;
 
+    private enum ReturnReason {
+        KILL_FROM_LAVA_OR_VOID,
+        KILL_ON_GROUND,
+        VOID_TIMEOUT,
+        WARD_SHATTERED
+    }
+
     private static final Set<ItemEntity> TRACKED_DROPPED_DOLLS =
             Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -166,7 +173,8 @@ public final class VoodooWorldEngine {
                     || itemLevel.getBlockState(itemEntity.blockPosition()).is(Blocks.LAVA_CAULDRON);
 
             if (tier.settings().returnsFromLavaAndVoid) {
-                returnAbyssalDollToOwner(itemLevel, itemEntity, owner, stack, tier, true, inLavaOrVoid);
+                returnAbyssalDollToOwner(itemLevel, itemEntity, owner, stack, tier,
+                        inLavaOrVoid ? ReturnReason.KILL_FROM_LAVA_OR_VOID : ReturnReason.KILL_ON_GROUND);
             } else if (access.voodoocraft$isInVoidCurse()) {
                 shatterDroppedDoll(itemLevel, itemEntity, owner, stack);
             } else if (tier.settings().unbindOnTargetDeath) {
@@ -233,8 +241,11 @@ public final class VoodooWorldEngine {
                     return true;
                 }
                 access.voodoocraft$setHazardTickCooldown(Math.max(1, VoodooCraft.getConfig().worldHazardTickInterval));
+                if (handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, true)) {
+                    return true;
+                }
                 if (result.targetDied() && tier.settings().returnsFromLavaAndVoid) {
-                    returnAbyssalDollToOwner(level, entity, owner, stack, tier, true, true);
+                    returnAbyssalDollToOwner(level, entity, owner, stack, tier, ReturnReason.KILL_FROM_LAVA_OR_VOID);
                     return true;
                 }
                 if (!tier.settings().returnsFromLavaAndVoid) {
@@ -246,8 +257,12 @@ public final class VoodooWorldEngine {
 
         if (source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.ON_FIRE)) {
             if (access.voodoocraft$getHazardTickCooldown() <= 0) {
-                VoodooEffectDispatcher.applyBurn(level, entity.position(), owner, stack, tier, false);
+                VoodooEffectDispatcher.CurseResult result = VoodooEffectDispatcher.applyBurn(
+                        level, entity.position(), owner, stack, tier, false);
                 access.voodoocraft$setHazardTickCooldown(Math.max(1, VoodooCraft.getConfig().worldHazardTickInterval));
+                if (handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, false)) {
+                    return true;
+                }
                 if (!tier.settings().returnsFromLavaAndVoid) {
                     damageDroppedDoll(level, entity, owner, stack, 1);
                 }
@@ -257,27 +272,35 @@ public final class VoodooWorldEngine {
 
         if (source.is(DamageTypes.CACTUS)) {
             if (access.voodoocraft$getHazardTickCooldown() <= 0) {
-                VoodooEffectDispatcher.applyPrick(level, entity.position(), owner, stack, tier);
+                VoodooEffectDispatcher.CurseResult result = VoodooEffectDispatcher.applyPrick(
+                        level, entity.position(), owner, stack, tier);
                 access.voodoocraft$setHazardTickCooldown(Math.max(1, VoodooCraft.getConfig().worldHazardTickInterval));
+                handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, false);
                 damageDroppedDoll(level, entity, owner, stack, 1);
             }
             return true;
         }
 
         if (source.is(DamageTypeTags.IS_EXPLOSION)) {
-            VoodooEffectDispatcher.applyExplosion(level, entity.position(), owner, stack, tier, amount);
+            VoodooEffectDispatcher.CurseResult result = VoodooEffectDispatcher.applyExplosion(
+                    level, entity.position(), owner, stack, tier, amount);
+            handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, false);
             damageDroppedDoll(level, entity, owner, stack, 4);
             return true;
         }
 
         if (source.is(DamageTypeTags.IS_LIGHTNING) || source.is(DamageTypes.LIGHTNING_BOLT)) {
-            VoodooEffectDispatcher.applyLightning(level, entity.position(), owner, stack, tier);
+            VoodooEffectDispatcher.CurseResult result = VoodooEffectDispatcher.applyLightning(
+                    level, entity.position(), owner, stack, tier);
+            handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, false);
             damageDroppedDoll(level, entity, owner, stack, 4);
             return true;
         }
 
         if (source.is(DamageTypes.FALLING_ANVIL)) {
-            VoodooEffectDispatcher.applyAnvil(level, entity.position(), owner, stack, tier);
+            VoodooEffectDispatcher.CurseResult result = VoodooEffectDispatcher.applyAnvil(
+                    level, entity.position(), owner, stack, tier);
+            handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, false);
             damageDroppedDoll(level, entity, owner, stack, 3);
             return true;
         }
@@ -403,11 +426,34 @@ public final class VoodooWorldEngine {
                     falling -> falling.getBlockState().is(BlockTags.ANVIL)
             );
             if (!anvils.isEmpty()) {
-                VoodooEffectDispatcher.applyAnvil(level, entity.position(), owner, stack, tier);
+                VoodooEffectDispatcher.CurseResult result = VoodooEffectDispatcher.applyAnvil(
+                        level, entity.position(), owner, stack, tier);
                 access.voodoocraft$setHazardTickCooldown(Math.max(10, interval));
+                handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, false);
                 damageDroppedDoll(level, entity, owner, stack, 3);
                 return;
             }
+        }
+
+        // 3b. Smooth per-tick water / water cauldron drowning suppression (runs every tick so HUD oxygen never flickers)
+        BlockPos pos = entity.blockPosition();
+        BlockState atState = level.getBlockState(pos);
+        if (entity.isInWater() || atState.is(Blocks.WATER_CAULDRON)) {
+            VoodooEffectDispatcher.CurseResult drownResult = VoodooEffectDispatcher.tickSubmergedDrown(
+                    level, entity.position(), owner, stack, tier);
+            if (level.getGameTime() % 5 == 0) {
+                level.sendParticles(ParticleTypes.BUBBLE_POP,
+                        entity.getX(), entity.getY() + 0.25, entity.getZ(),
+                        4, 0.15, 0.1, 0.15, 0.02);
+                level.sendParticles(ParticleTypes.SPLASH,
+                        entity.getX(), entity.getY() + 0.25, entity.getZ(),
+                        3, 0.15, 0.1, 0.15, 0.03);
+            }
+            if (drownResult.triggered() && !entity.isRemoved()) {
+                handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, drownResult, false);
+                damageDroppedDoll(level, entity, owner, stack, 1);
+            }
+            return;
         }
 
         // 4. Periodic block & cloud hazards
@@ -415,8 +461,6 @@ public final class VoodooWorldEngine {
             return;
         }
 
-        BlockPos pos = entity.blockPosition();
-        BlockState atState = level.getBlockState(pos);
         BlockState belowState = level.getBlockState(pos.below());
 
         // 4a. Lava / Lava Cauldron
@@ -435,8 +479,11 @@ public final class VoodooWorldEngine {
             }
             access.voodoocraft$setHazardTickCooldown(interval);
 
+            if (handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, true)) {
+                return;
+            }
             if (result.targetDied() && tier.settings().returnsFromLavaAndVoid) {
-                returnAbyssalDollToOwner(level, entity, owner, stack, tier, true, true);
+                returnAbyssalDollToOwner(level, entity, owner, stack, tier, ReturnReason.KILL_FROM_LAVA_OR_VOID);
                 return;
             }
             if (!tier.settings().returnsFromLavaAndVoid) {
@@ -449,32 +496,27 @@ public final class VoodooWorldEngine {
         if (atState.is(BlockTags.FIRE) || atState.is(BlockTags.CAMPFIRES)
                 || atState.is(Blocks.MAGMA_BLOCK) || belowState.is(Blocks.MAGMA_BLOCK)
                 || belowState.is(BlockTags.CAMPFIRES)) {
-            VoodooEffectDispatcher.applyBurn(level, entity.position(), owner, stack, tier, false);
+            VoodooEffectDispatcher.CurseResult result = VoodooEffectDispatcher.applyBurn(
+                    level, entity.position(), owner, stack, tier, false);
             access.voodoocraft$setHazardTickCooldown(interval);
+            if (handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, false)) {
+                return;
+            }
             if (!tier.settings().returnsFromLavaAndVoid) {
                 damageDroppedDoll(level, entity, owner, stack, 2);
             }
             return;
         }
 
-        // 4c. Water / Water Cauldron
-        if (entity.isInWater() || atState.is(Blocks.WATER_CAULDRON)) {
-            VoodooEffectDispatcher.applyDrown(level, entity.position(), owner, stack, tier, false);
-            level.sendParticles(ParticleTypes.BUBBLE,
-                    entity.getX(), entity.getY() + 0.25, entity.getZ(),
-                    5, 0.15, 0.1, 0.15, 0.02);
-            access.voodoocraft$setHazardTickCooldown(interval);
-            damageDroppedDoll(level, entity, owner, stack, 1);
-            return;
-        }
-
-        // 4d. Powder Snow / Powder Snow Cauldron
+        // 4c. Powder Snow / Powder Snow Cauldron
         if (entity.isInPowderSnow || atState.is(Blocks.POWDER_SNOW) || atState.is(Blocks.POWDER_SNOW_CAULDRON)) {
-            VoodooEffectDispatcher.applyFreeze(level, entity.position(), owner, stack, tier, false);
+            VoodooEffectDispatcher.CurseResult result = VoodooEffectDispatcher.applyFreeze(
+                    level, entity.position(), owner, stack, tier, false);
             level.sendParticles(ParticleTypes.SNOWFLAKE,
                     entity.getX(), entity.getY() + 0.25, entity.getZ(),
                     4, 0.15, 0.1, 0.15, 0.02);
             access.voodoocraft$setHazardTickCooldown(interval);
+            handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, false);
             if ((level.getGameTime() / interval) % 2 == 0) {
                 damageDroppedDoll(level, entity, owner, stack, 1);
             }
@@ -484,8 +526,10 @@ public final class VoodooWorldEngine {
         // 4e. Cactus / Sweet Berry Bush / Pointed Dripstone
         if (atState.is(Blocks.CACTUS) || atState.is(Blocks.SWEET_BERRY_BUSH) || atState.is(Blocks.POINTED_DRIPSTONE)
                 || belowState.is(Blocks.CACTUS) || belowState.is(Blocks.POINTED_DRIPSTONE)) {
-            VoodooEffectDispatcher.applyPrick(level, entity.position(), owner, stack, tier);
+            VoodooEffectDispatcher.CurseResult result = VoodooEffectDispatcher.applyPrick(
+                    level, entity.position(), owner, stack, tier);
             access.voodoocraft$setHazardTickCooldown(interval);
+            handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, false);
             damageDroppedDoll(level, entity, owner, stack, 1);
             return;
         }
@@ -505,9 +549,10 @@ public final class VoodooWorldEngine {
             }
             PotionContents contents = extractCloudPotionContents(level, cloud);
             if (contents != null && contents.hasEffects()) {
-                VoodooEffectDispatcher.applyPotionEffects(
+                VoodooEffectDispatcher.CurseResult result = VoodooEffectDispatcher.applyPotionEffects(
                         level, entity.position(), owner, stack, tier, contents.getAllEffects(), cloud);
                 access.voodoocraft$setHazardTickCooldown(Math.max(20, interval * 2));
+                handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, false);
                 damageDroppedDoll(level, entity, owner, stack, 1);
                 return;
             }
@@ -542,6 +587,7 @@ public final class VoodooWorldEngine {
                 level.sendParticles(ParticleTypes.WITCH,
                         dollEntity.getX(), dollEntity.getY() + 0.3, dollEntity.getZ(),
                         8, 0.2, 0.2, 0.2, 0.04);
+                handleWardShatterOnDroppedDoll(level, dollEntity, owner, stack, doll.getTier(), result, false);
                 damageDroppedDoll(level, dollEntity, owner, stack, 1);
             }
         }
@@ -579,9 +625,18 @@ public final class VoodooWorldEngine {
             if (entity.isRemoved()) {
                 return;
             }
+            if (result.blockedByWard()) {
+                // Void consumes at most 1 whole Ward: immediately end the void sequence so no 2nd Ward is ever drained.
+                if (tier.settings().returnsFromLavaAndVoid) {
+                    returnAbyssalDollToOwner(level, entity, owner, stack, tier, ReturnReason.WARD_SHATTERED);
+                } else {
+                    shatterDroppedDoll(level, entity, owner, stack);
+                }
+                return;
+            }
             if (result.targetDied()) {
                 if (tier.settings().returnsFromLavaAndVoid) {
-                    returnAbyssalDollToOwner(level, entity, owner, stack, tier, true, true);
+                    returnAbyssalDollToOwner(level, entity, owner, stack, tier, ReturnReason.KILL_FROM_LAVA_OR_VOID);
                 } else {
                     shatterDroppedDoll(level, entity, owner, stack);
                 }
@@ -592,7 +647,7 @@ public final class VoodooWorldEngine {
         if (tier.settings().returnsFromLavaAndVoid) {
             int maxVoidTicks = Math.max(20, config.voidCurseMaxTicks);
             if (voidTicks >= maxVoidTicks) {
-                returnAbyssalDollToOwner(level, entity, owner, stack, tier, false, true);
+                returnAbyssalDollToOwner(level, entity, owner, stack, tier, ReturnReason.VOID_TIMEOUT);
             }
         } else if (voidTicks >= NON_ABYSSAL_VOID_MAX_TICKS) {
             shatterDroppedDoll(level, entity, owner, stack);
@@ -613,6 +668,7 @@ public final class VoodooWorldEngine {
                         level, entity.position(), owner, stack, tier, impulse);
                 if (result.triggered()) {
                     access.voodoocraft$setPushCooldown(15);
+                    handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, false);
                     damageDroppedDoll(level, entity, owner, stack, 1);
                 }
             }
@@ -625,6 +681,7 @@ public final class VoodooWorldEngine {
                         level, entity.position(), owner, stack, tier, impulse);
                 if (result.triggered()) {
                     access.voodoocraft$setPushCooldown(12);
+                    handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, false);
                     damageDroppedDoll(level, entity, owner, stack, 1);
                 }
             }
@@ -633,9 +690,24 @@ public final class VoodooWorldEngine {
         access.voodoocraft$setLastVelocity(currentVel);
     }
 
+    private static boolean handleWardShatterOnDroppedDoll(ServerLevel level, ItemEntity entity,
+                                                          @Nullable ServerPlayer owner, ItemStack stack,
+                                                          VoodooTier tier, VoodooEffectDispatcher.CurseResult result,
+                                                          boolean inLavaOrVoid) {
+        if (!result.blockedByWard() || VoodooDollItem.isBound(stack)) {
+            return false;
+        }
+        entity.setItem(stack);
+        TRACKED_DROPPED_DOLLS.remove(entity);
+        if (inLavaOrVoid && tier.settings().returnsFromLavaAndVoid) {
+            returnAbyssalDollToOwner(level, entity, owner, stack, tier, ReturnReason.WARD_SHATTERED);
+        }
+        return true;
+    }
+
     private static void returnAbyssalDollToOwner(ServerLevel sourceLevel, ItemEntity dollEntity,
                                                  @Nullable ServerPlayer owner, ItemStack dollStack,
-                                                 VoodooTier tier, boolean targetDied, boolean fromLavaOrVoid) {
+                                                 VoodooTier tier, ReturnReason reason) {
         if (dollEntity.isRemoved()) {
             return;
         }
@@ -644,9 +716,12 @@ public final class VoodooWorldEngine {
         ItemStack returned = dollStack.copy();
         BoundTarget previousTarget = VoodooDollItem.getBoundTarget(returned);
 
-        boolean shouldUnbind = targetDied
-                ? (tier.settings().unbindOnVoidReturnKill || tier.settings().unbindOnTargetDeath)
-                : tier.settings().unbindOnVoidTimeout;
+        boolean shouldUnbind = switch (reason) {
+            case KILL_FROM_LAVA_OR_VOID, KILL_ON_GROUND ->
+                    tier.settings().unbindOnVoidReturnKill || tier.settings().unbindOnTargetDeath;
+            case VOID_TIMEOUT -> tier.settings().unbindOnVoidTimeout;
+            case WARD_SHATTERED -> VoodooCraft.getConfig().unbindOnWardShatter || !VoodooDollItem.isBound(returned);
+        };
         if (shouldUnbind) {
             VoodooDollItem.clearBoundTarget(returned);
         }
@@ -676,27 +751,42 @@ public final class VoodooWorldEngine {
                         16, 0.35, 0.5, 0.35, 0.15);
             }
 
-            if (targetDied) {
-                if (fromLavaOrVoid) {
-                    if (previousTarget != null) {
-                        VoodooEffectDispatcher.sendOverlay(owner,
-                                Component.translatable("message.voodoocraft.return.activated", previousTarget.targetName())
-                                        .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD));
+            switch (reason) {
+                case KILL_FROM_LAVA_OR_VOID -> {
+                    if (shouldUnbind) {
+                        if (previousTarget != null) {
+                            VoodooEffectDispatcher.sendOverlay(owner,
+                                    Component.translatable("message.voodoocraft.return.activated", previousTarget.targetName())
+                                            .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD));
+                        } else {
+                            VoodooEffectDispatcher.sendOverlay(owner,
+                                    Component.translatable("message.voodoocraft.return.triggered")
+                                            .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD));
+                        }
                     } else {
                         VoodooEffectDispatcher.sendOverlay(owner,
-                                Component.translatable("message.voodoocraft.return.triggered")
+                                Component.translatable("message.voodoocraft.return.claimed_bound", returned.getHoverName())
                                         .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD));
                     }
                     VoodooDamageHelper.awardAdvancement(owner, "void_return");
-                } else {
-                    VoodooEffectDispatcher.sendOverlay(owner,
-                            Component.translatable("message.voodoocraft.unbind.target_died", returned.getHoverName())
-                                    .withStyle(ChatFormatting.LIGHT_PURPLE));
                 }
-            } else {
-                VoodooEffectDispatcher.sendOverlay(owner,
+                case KILL_ON_GROUND -> {
+                    if (shouldUnbind) {
+                        VoodooEffectDispatcher.sendOverlay(owner,
+                                Component.translatable("message.voodoocraft.unbind.target_died", returned.getHoverName())
+                                        .withStyle(ChatFormatting.LIGHT_PURPLE));
+                    } else {
+                        VoodooEffectDispatcher.sendOverlay(owner,
+                                Component.translatable("message.voodoocraft.return.claimed_bound", returned.getHoverName())
+                                        .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD));
+                    }
+                }
+                case VOID_TIMEOUT -> VoodooEffectDispatcher.sendOverlay(owner,
                         Component.translatable("message.voodoocraft.return.triggered")
                                 .withStyle(ChatFormatting.LIGHT_PURPLE));
+                case WARD_SHATTERED -> {
+                    // Keep the "message.voodoocraft.ward.bond_shattered" overlay visible on the owner's HUD.
+                }
             }
         }
 
