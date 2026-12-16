@@ -3,7 +3,11 @@
 
 import com.voodoocraft.VoodooCraft;
 import com.voodoocraft.block.VoodooAltarBlockEntity;
+import com.voodoocraft.block.WardTableBlockEntity;
 import com.voodoocraft.client.VoodooAltarRenderer;
+import com.voodoocraft.client.VoodooCraftClient;
+import com.voodoocraft.client.WardTableRenderer;
+import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.util.IdUtil;
 import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -15,6 +19,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 @Mod(value = VoodooCraft.MOD_ID, dist = Dist.CLIENT)
 public final class VoodooCraftNeoForgeClient {
     public VoodooCraftNeoForgeClient(IEventBus modBus) {
+        ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
         modBus.addListener(VoodooCraftNeoForgeClient::onRegisterClientRegistries);
     }
 
@@ -24,6 +29,11 @@ public final class VoodooCraftNeoForgeClient {
                 IdUtil.of("voodoo_altar"),
                 () -> (BlockEntityRendererProvider<VoodooAltarBlockEntity, VoodooAltarRenderer.VoodooAltarRenderState>) VoodooAltarRenderer::new
         );
+        event.register(
+                ClientRegistries.BLOCK_ENTITY_RENDERER,
+                IdUtil.of("ward_table"),
+                () -> (BlockEntityRendererProvider<WardTableBlockEntity, WardTableRenderer.WardTableRenderState>) WardTableRenderer::new
+        );
     }
 }
 *///?} else if neoforge && >=1.21.4 {
@@ -31,6 +41,9 @@ public final class VoodooCraftNeoForgeClient {
 
 import com.voodoocraft.VoodooCraft;
 import com.voodoocraft.client.VoodooAltarRenderer;
+import com.voodoocraft.client.VoodooCraftClient;
+import com.voodoocraft.client.WardTableRenderer;
+import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.registry.ModBlockEntities;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -40,11 +53,13 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 @Mod(value = VoodooCraft.MOD_ID, dist = Dist.CLIENT)
 public final class VoodooCraftNeoForgeClient {
     public VoodooCraftNeoForgeClient(IEventBus modBus) {
+        ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
         modBus.addListener(VoodooCraftNeoForgeClient::onRegisterRenderers);
     }
 
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.voodooAltar(), VoodooAltarRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.wardTable(), WardTableRenderer::new);
     }
 }
 *///?} else if neoforge {
@@ -53,6 +68,8 @@ public final class VoodooCraftNeoForgeClient {
 import com.voodoocraft.VoodooCraft;
 import com.voodoocraft.client.VoodooAltarRenderer;
 import com.voodoocraft.client.VoodooCraftClient;
+import com.voodoocraft.client.WardTableRenderer;
+import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.registry.ModBlockEntities;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -63,12 +80,14 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 @Mod(value = VoodooCraft.MOD_ID, dist = Dist.CLIENT)
 public final class VoodooCraftNeoForgeClient {
     public VoodooCraftNeoForgeClient(IEventBus modBus) {
+        ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
         modBus.addListener(VoodooCraftNeoForgeClient::onRegisterRenderers);
         modBus.addListener(VoodooCraftNeoForgeClient::onClientSetup);
     }
 
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.voodooAltar(), VoodooAltarRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.wardTable(), WardTableRenderer::new);
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {
