@@ -61,7 +61,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * Block entity for the Voodoo Altar.
- * Holds a single pedestal offering and drives in-world Imbuement, Binding, and Cleansing rituals.
+ * Holds a single pedestal offering and drives in-world Imbuement, Binding, Cleansing,
+ * and Eternal Nether Star Infusion rituals.
  */
 public class VoodooAltarBlockEntity extends BlockEntity {
 
@@ -83,7 +84,8 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         NONE("none"),
         IMBUE("imbue"),
         BIND("bind"),
-        CLEANSE("cleanse");
+        CLEANSE("cleanse"),
+        INFUSE_ETERNAL("infuse_eternal");
 
         private final String id;
 
@@ -229,6 +231,17 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         syncToClients();
     }
 
+    public void startEternalInfusion(ServerPlayer player) {
+        this.ritualType = RitualType.INFUSE_ETERNAL;
+        this.ritualTicks = 0;
+        this.ritualTotalTicks = this.level != null
+                ? computeImbueDuration(this.level, this.worldPosition)
+                : BASE_IMBUE_TICKS;
+        this.initiatorUuid = player.getUUID();
+        this.pendingTarget = null;
+        syncToClients();
+    }
+
     private void resetRitual() {
         this.ritualType = RitualType.NONE;
         this.ritualTicks = 0;
@@ -268,6 +281,7 @@ public class VoodooAltarBlockEntity extends BlockEntity {
 
         ParticleOptions primary;
         ParticleOptions secondary;
+        ParticleOptions tertiary = null;
         switch (altar.ritualType) {
             case IMBUE -> {
                 primary = ParticleTypes.SOUL_FIRE_FLAME;
@@ -280,6 +294,11 @@ public class VoodooAltarBlockEntity extends BlockEntity {
             case CLEANSE -> {
                 primary = ParticleTypes.END_ROD;
                 secondary = ParticleTypes.SPLASH;
+            }
+            case INFUSE_ETERNAL -> {
+                primary = ParticleTypes.END_ROD;
+                secondary = ParticleTypes.ENCHANT;
+                tertiary = ParticleTypes.TOTEM_OF_UNDYING;
             }
             default -> {
                 return;
@@ -301,6 +320,11 @@ public class VoodooAltarBlockEntity extends BlockEntity {
             double ox = (level.getRandom().nextDouble() - 0.5) * 0.9;
             double oz = (level.getRandom().nextDouble() - 0.5) * 0.9;
             level.addParticle(secondary, centerX + ox, centerY + 0.15, centerZ + oz, -ox * 0.1, 0.04, -oz * 0.1);
+            if (tertiary != null) {
+                double tx = centerX + (level.getRandom().nextDouble() - 0.5) * 0.55;
+                double tz = centerZ + (level.getRandom().nextDouble() - 0.5) * 0.55;
+                level.addParticle(tertiary, tx, centerY, tz, 0.0, 0.08 + progress * 0.05, 0.0);
+            }
         }
     }
 
@@ -318,14 +342,33 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         if (altar.ritualTicks % 10 == 0 && altar.ritualTicks < altar.ritualTotalTicks) {
             float progress = altar.getRitualProgress(0.0f);
             float pitch = 0.70f + progress * 0.65f;
-            serverLevel.playSound(
-                    (Player) null,
-                    pos,
-                    SoundEvents.SOUL_ESCAPE.value(),
-                    SoundSource.BLOCKS,
-                    0.40f,
-                    pitch
-            );
+            if (altar.ritualType == RitualType.INFUSE_ETERNAL) {
+                serverLevel.playSound(
+                        (Player) null,
+                        pos,
+                        SoundEvents.AMETHYST_BLOCK_CHIME,
+                        SoundSource.BLOCKS,
+                        0.75f,
+                        0.85f + progress * 0.85f
+                );
+                serverLevel.playSound(
+                        (Player) null,
+                        pos,
+                        SoundEvents.SOUL_ESCAPE.value(),
+                        SoundSource.BLOCKS,
+                        0.30f,
+                        pitch
+                );
+            } else {
+                serverLevel.playSound(
+                        (Player) null,
+                        pos,
+                        SoundEvents.SOUL_ESCAPE.value(),
+                        SoundSource.BLOCKS,
+                        0.40f,
+                        pitch
+                );
+            }
         }
 
         if (altar.ritualTicks >= altar.ritualTotalTicks) {
@@ -343,6 +386,7 @@ public class VoodooAltarBlockEntity extends BlockEntity {
             case IMBUE -> completeImbue(serverLevel, pos, initiator, cx, cy, cz);
             case BIND -> completeBind(serverLevel, pos, initiator, cx, cy, cz);
             case CLEANSE -> completeCleanse(serverLevel, pos, initiator, cx, cy, cz);
+            case INFUSE_ETERNAL -> completeEternalInfusion(serverLevel, pos, initiator, cx, cy, cz);
             default -> {
             }
         }
@@ -475,6 +519,34 @@ public class VoodooAltarBlockEntity extends BlockEntity {
                     this.pedestalItem.getHoverName()
             ));
             VoodooDamageHelper.awardAdvancement(initiator, "cleanse_doll");
+        }
+    }
+
+    private void completeEternalInfusion(
+            ServerLevel serverLevel,
+            BlockPos pos,
+            ServerPlayer initiator,
+            double cx,
+            double cy,
+            double cz
+    ) {
+        if (!(this.pedestalItem.getItem() instanceof VoodooDollItem)) {
+            return;
+        }
+        VoodooDollItem.setEternal(this.pedestalItem);
+
+        spawnCosmeticLightning(serverLevel, cx, pos.getY() + 1.0, cz);
+        serverLevel.sendParticles(ParticleTypes.END_ROD, cx, cy, cz, 32, 0.40, 0.45, 0.40, 0.08);
+        serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, cx, cy, cz, 40, 0.35, 0.45, 0.35, 0.25);
+        serverLevel.sendParticles(ParticleTypes.ENCHANT, cx, cy, cz, 28, 0.45, 0.45, 0.45, 0.45);
+        serverLevel.playSound((Player) null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0f, 1.10f);
+        serverLevel.playSound((Player) null, pos, SoundEvents.TOTEM_USE, SoundSource.BLOCKS, 0.75f, 1.05f);
+
+        if (initiator != null) {
+            sendActionBar(initiator, Component.translatable(
+                    "message.voodoocraft.altar.eternal_complete",
+                    this.pedestalItem.getHoverName()
+            ));
         }
     }
 

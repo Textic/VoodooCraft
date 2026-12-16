@@ -58,7 +58,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * The Voodoo Altar block. Supports pure in-world ritual interactions with no GUI:
  * placing/retrieving effigies and dolls, awakening Raw Effigies via Imbuement,
- * binding dolls with filled Taglock Needles or Player Heads, and cleansing bound dolls.
+ * binding dolls with filled Taglock Needles or Player Heads, cleansing bound dolls,
+ * and infusing any Voodoo Doll with a Nether Star for permanent infinite durability.
  */
 public class VoodooAltarBlock extends BaseEntityBlock {
 
@@ -296,8 +297,41 @@ public class VoodooAltarBlock extends BaseEntityBlock {
 
         ItemStack pedestal = altar.getPedestalItem();
 
-        // Pedestal holds a Voodoo Doll: support Binding (Taglock Needle / Player Head) and Cleansing (Milk / Water Bottle).
+        // Pedestal holds a Voodoo Doll: support Eternal Infusion (Nether Star),
+        // Binding (Taglock Needle / Player Head), and Cleansing (Milk / Water Bottle).
         if (pedestal.getItem() instanceof VoodooDollItem dollItem) {
+            if (stack.is(Items.NETHER_STAR)) {
+                if (!level.isClientSide()) {
+                    if (!VoodooCraft.getConfig().enableNetherStarInfusion) {
+                        VoodooAltarBlockEntity.sendActionBar(
+                                player,
+                                Component.translatable("message.voodoocraft.altar.eternal_disabled")
+                        );
+                        return ItemUseOutcome.HANDLED;
+                    }
+                    if (VoodooDollItem.isEternal(pedestal)) {
+                        VoodooAltarBlockEntity.sendActionBar(
+                                player,
+                                Component.translatable("message.voodoocraft.altar.already_eternal")
+                        );
+                        return ItemUseOutcome.HANDLED;
+                    }
+                    if (player instanceof ServerPlayer serverPlayer) {
+                        if (!player.hasInfiniteMaterials()) {
+                            stack.shrink(1);
+                        }
+                        altar.startEternalInfusion(serverPlayer);
+                        level.playSound((Player) null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0f, 0.90f);
+                        level.playSound((Player) null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 0.85f, 1.15f);
+                        VoodooAltarBlockEntity.sendActionBar(
+                                serverPlayer,
+                                Component.translatable("message.voodoocraft.altar.infuse_eternal_start")
+                        );
+                    }
+                }
+                return ItemUseOutcome.HANDLED;
+            }
+
             BoundTarget existingTarget = VoodooDollItem.getBoundTarget(pedestal);
             boolean isBound = existingTarget != null;
 
@@ -402,9 +436,11 @@ public class VoodooAltarBlock extends BaseEntityBlock {
             }
         }
 
-        // Trying to bind a Raw Effigy before awakening it: remind the player to consecrate it first.
+        // Trying to bind or infuse a Raw Effigy before awakening it: remind the player to consecrate it first.
         if (pedestal.getItem() instanceof RawEffigyItem
-                && (stack.getItem() instanceof TaglockNeedleItem || stack.is(Items.PLAYER_HEAD))) {
+                && (stack.getItem() instanceof TaglockNeedleItem
+                || stack.is(Items.PLAYER_HEAD)
+                || stack.is(Items.NETHER_STAR))) {
             if (!level.isClientSide()) {
                 VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("tooltip.voodoocraft.raw_effigy.hint"));
             }

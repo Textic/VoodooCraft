@@ -156,10 +156,30 @@ public class VoodooConfig {
     public boolean enableVoodooWard = true;
     public int voodooWardCharges = 12;
     public boolean tier3LavaPiercesFireResistance = true;
+    public boolean enableNetherStarInfusion = true;
     public int worldHazardTickInterval = 10;
     public int voidCurseMaxTicks = 100;
 
     public VoodooConfig() {
+    }
+
+    public VoodooConfig copy() {
+        VoodooConfig copy = new VoodooConfig();
+        copy.straw = this.straw != null ? this.straw.copy() : defaultStraw();
+        copy.soul = this.soul != null ? this.soul.copy() : defaultSoul();
+        copy.abyssal = this.abyssal != null ? this.abyssal.copy() : defaultAbyssal();
+        copy.bossDamageMultiplier = this.bossDamageMultiplier;
+        copy.allowPvpPlayers = this.allowPvpPlayers;
+        copy.enableBedTaglocks = this.enableBedTaglocks;
+        copy.enableStealthBackTaglock = this.enableStealthBackTaglock;
+        copy.enableVictimFeedback = this.enableVictimFeedback;
+        copy.enableVoodooWard = this.enableVoodooWard;
+        copy.voodooWardCharges = this.voodooWardCharges;
+        copy.tier3LavaPiercesFireResistance = this.tier3LavaPiercesFireResistance;
+        copy.enableNetherStarInfusion = this.enableNetherStarInfusion;
+        copy.worldHazardTickInterval = this.worldHazardTickInterval;
+        copy.voidCurseMaxTicks = this.voidCurseMaxTicks;
+        return copy;
     }
 
     private static TierSettings defaultStraw() {
