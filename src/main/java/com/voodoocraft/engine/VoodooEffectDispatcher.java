@@ -55,6 +55,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -992,6 +993,30 @@ public final class VoodooEffectDispatcher {
         return CurseResult.success(finalTarget);
     }
 
+    /**
+     * Checks whether an Occult Circle Ritual targeting {@code target} is blocked by a bound
+     * Voodoo Ward (carried in inventory or stored in a Voodoo Ward Table), consuming charges
+     * and triggering the Ward's audio/visual/Totem animation if absorbed.
+     *
+     * @return {@code true} if a Voodoo Ward absorbed and blocked the ritual.
+     */
+    public static boolean tryBlockRitualWithWard(ServerLevel altarLevel, LivingEntity target,
+                                                 @Nullable ServerPlayer initiator, VoodooCurseType curseType) {
+        if (target == null || !(target.level() instanceof ServerLevel targetLevel)) {
+            return false;
+        }
+        BoundTarget synthetic = new BoundTarget(
+                target.getUUID(),
+                target.getName().getString(),
+                target instanceof Player,
+                "",
+                initiator != null ? Optional.of(initiator.getUUID()) : Optional.empty()
+        );
+        ResolvedContext ctx = new ResolvedContext(targetLevel, target, initiator, synthetic);
+        CurseResult result = checkAndConsumeWard(ctx, curseType, ItemStack.EMPTY, VoodooTier.ABYSSAL);
+        return result != null && result.blockedByWard();
+    }
+
     // -------------------------------------------------------------------------
     // Core Target Resolution, Validation, Ward Deflection & Feedback
     // -------------------------------------------------------------------------
@@ -1282,7 +1307,8 @@ public final class VoodooEffectDispatcher {
     }
 
     private static void handleWardShatterUnbind(ResolvedContext ctx, ItemStack dollStack, LivingEntity victim) {
-        if (VoodooCraft.getConfig().unbindOnWardShatter) {
+        if (!dollStack.isEmpty() && dollStack.getItem() instanceof VoodooDollItem
+                && VoodooCraft.getConfig().unbindOnWardShatter) {
             Component dollName = dollStack.getHoverName().copy();
             VoodooDollItem.clearBoundTarget(dollStack);
             if (ctx.owner() != null) {

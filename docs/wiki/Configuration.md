@@ -10,7 +10,7 @@ config/voodoocraft.json
 
 - **Auto-Creation**: If `config/voodoocraft.json` does not exist, it is created automatically with default values.
 - **Upgrade-Safe Merging**: If a newer mod version adds new keys (such as `enableNetherStarInfusion` or `enableWardTable`), missing keys are automatically backfilled into your existing JSON without overwriting your custom settings.
-- **Input Sanitization**: Invalid values (`NaN`, `Infinity`, `durability < 1`, `voodooWardCharges < 1`, `worldHazardTickInterval < 1`, `voidCurseMaxTicks < 1`, `minFallDamageBlocks < 1.0`, or negative multipliers/costs/cooldowns) automatically revert to their safe defaults. Malformed JSON falls back to defaults without crashing the server.
+- **Input Sanitization**: Invalid values (`NaN`, `Infinity`, `durability < 1`, `voodooWardCharges < 1`, `worldHazardTickInterval < 1`, `voidCurseMaxTicks < 1`, `minFallDamageBlocks < 1.0`, `soulLinkMaxSouls < 2`, `soulLinkDurationTicks < 200`, `soulLinkBossDurationTicks < 200`, `possessionDurationTicks < 40`, `summonWarningTicks < 20`, or negative multipliers/costs/cooldowns) automatically revert to their safe defaults. Malformed JSON falls back to defaults without crashing the server.
 - **Applying Changes**: Restart Minecraft / the dedicated server after editing `config/voodoocraft.json`. Existing doll and ward items automatically sync their `MAX_DAMAGE` component when used.
 
 ---
@@ -52,13 +52,32 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
 | `enableWardTable` | `boolean` | `true` | Enables remote curse deflection from **Voodoo Ward Tables** (`voodoocraft:ward_table`) holding bound Wards for a targeted Player or Mob once inventory Wards are depleted. |
 | `wardTableCrossDimensional` | `boolean` | `true` | Allows bound Wards stored on **Voodoo Ward Tables** (and in other players' inventories) to protect a bound Player or Mob across different dimensions. |
 | `wardTableWorksUnloaded` | `boolean` | `true` | Allows **Voodoo Ward Tables** to absorb curses for bound Players and Mobs even while the table's chunk is unloaded (tracked per-target in `WardTableSavedData` and applied to the real stored Ward items on chunk load). |
-| `voodooWardCharges` | `int` (`>= 1`) | `12` | Maximum charge capacity of each Voodoo Ward (`1` charge for light curses, `2` for Fall/Anvil/Explosion/Lightning, `4` for Lava/Portal, or `1` whole Ward max for Void). |
+| `voodooWardCharges` | `int` (`>= 1`) | `12` | Maximum charge capacity of each Voodoo Ward (`1` charge for light curses, `2` for Fall/Anvil/Explosion/Lightning/Hex Transfer, `3` for Soul Swap, `4` for Lava/Portal/Summon, `12` for Soul Link/Possession, or `1` whole Ward max for Void). |
 | `tier3LavaPiercesFireResistance` | `boolean` | `true` | Allows Tier III Abyssal dolls in Lava/Lava Cauldrons to deal `3.5 * damageMultiplier` indirect magic damage against targets that are fire-immune or have Fire Resistance. |
 | `worldHazardTickInterval` | `int` (`>= 1`) | `10` | Tick interval between periodic world-hazard applications (fire, lava, water, void, cactus, powder snow). Lingering clouds tick every `max(20, worldHazardTickInterval * 2)`. |
 | `voidCurseMaxTicks` | `int` (`>= 1`) | `100` | Maximum ticks (`5.0 s` default; clamped internally to at least `20`) a `returnsFromLavaAndVoid` doll stays suspended in the void before returning to its owner. |
 | `enablePortalTeleport` | `boolean` | `true` | Enables teleporting bound targets across dimensions when a dropped Voodoo Doll touches a Nether Portal or End Portal (`4` Ward charges, `3 s` per-target anti-bounce cooldown). |
 | `enableFallDamageSympathy` | `boolean` | `true` | Enables height-based fall damage sympathy when a dropped Voodoo Doll lands from a height exceeding `minFallDamageBlocks` (`2` Ward charges, Hay Bale `80%` reduction, fluid/slime/cobweb cushioning). |
 | `minFallDamageBlocks` | `float` (`>= 1.0`) | `3.5` | Minimum fall distance in blocks before a dropped Voodoo Doll inflicts sympathetic fall damage on landing (`(fallHeight - 3.0) * fallMult * tierMultiplier`). |
+| `enableOccultRituals` | `boolean` | `true` | Master toggle for all 3-tier **Occult Circle Rituals** on the Voodoo Altar (`Soul Link`, `Possession`, `Soul Swap`, `Summoning`, `Hex Transfer`). |
+| `enableSoulLink` | `boolean` | `true` | Enables the **Soul Link** shared-health ritual (and Milk Bucket Soul Link severing). |
+| `soulLinkMaxSouls` | `int` (`>= 2`) | `4` | Maximum number of souls that can be queued on an Altar and bound into a single Soul Link group. |
+| `soulLinkDurationTicks` | `int` (`>= 200`) | `6000` | Duration in ticks (`6000` = `5 minutes`) for timed non-boss Soul Links ignited with a Soul Lantern. |
+| `soulLinkBossDurationTicks` | `int` (`>= 200`) | `3600` | Duration in ticks (`3600` = `3 minutes`) for timed Soul Links containing a Boss entity. |
+| `maxSoulLinkHealthCap` | `float` | `-1.0` | Optional cap on shared max HP in a Soul Link group. Any value `<= 0` means **no cap** (default `-1.0` transfers full `200` HP Ender Dragon / `300` HP Wither / `500` HP Warden max HP). |
+| `soulLinkRequireSourceLoaded` | `boolean` | `true` | Anti-exploit guard: if the highest-HP source contributor is a non-player mob whose chunk unloads, temporarily suspends the bonus max HP on loaded peers until the mob loads again. |
+| `allowNetherStarPermanentSoulLink` | `boolean` | `true` | Allows using a **Nether Star** catalyst to forge a permanent Soul Link (lasting until death or Milk Bucket severing). |
+| `enablePossessionRitual` | `boolean` | `true` | Enables the **Puppet Possession Trance** ritual (Eye of Ender catalyst). |
+| `possessionDurationTicks` | `int` (`>= 40`) | `400` | Maximum trance duration in ticks (`400` = `20 seconds`) before returning the caster to their body. |
+| `possessionCooldownTicks` | `int` (`>= 0`) | `2400` | Per-target immunity cooldown in ticks (`2400` = `2 minutes`) after a Puppet Possession Trance ends. |
+| `allowBossPossession` | `boolean` | `false` | Allows possessing recognized Boss entities (Ender Dragon, Wither, Warden, Elder Guardian). Disabled by default. |
+| `enableSoulSwapRitual` | `boolean` | `true` | Enables the **Soul Swap / Transposition** ritual (Chorus Fruit catalyst). |
+| `allowBossSwap` | `boolean` | `false` | Allows swapping or summoning recognized Boss entities. Disabled by default. |
+| `enableSummonRitual` | `boolean` | `true` | Enables the **Ritual of Summoning** (Ender Pearl catalyst). |
+| `summonWarningTicks` | `int` (`>= 20`) | `100` | Warning countdown in ticks (`100` = `5 seconds`) given to the victim before Summoning pulls them to the Voodoo Altar. |
+| `enableHexTransferRitual` | `boolean` | `true` | Enables the **Hex Transfer / Plague Ritual** (Fermented Spider Eye catalyst). |
+| `hexTransferDrainDamage` | `float` (`>= 0.0`) | `6.0` | Base magic damage dealt by Hex Transfer to the target (caster heals for `50%` of damage dealt; scaled by `bossDamageMultiplier` against bosses). |
+| `giveGrimoireOnFirstJoin` | `boolean` | `true` | Automatically gives each player one starter **Voodoo Grimoire** (`voodoocraft:voodoo_grimoire`) on their first join (tracked via the `voodoocraft:received_grimoire` player tag; can always be crafted from Book + Bone + Redstone Dust). |
 
 ---
 
@@ -128,7 +147,26 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
   "voidCurseMaxTicks": 100,
   "enablePortalTeleport": true,
   "enableFallDamageSympathy": true,
-  "minFallDamageBlocks": 3.5
+  "minFallDamageBlocks": 3.5,
+  "enableOccultRituals": true,
+  "enableSoulLink": true,
+  "soulLinkMaxSouls": 4,
+  "soulLinkDurationTicks": 6000,
+  "soulLinkBossDurationTicks": 3600,
+  "maxSoulLinkHealthCap": -1.0,
+  "soulLinkRequireSourceLoaded": true,
+  "allowNetherStarPermanentSoulLink": true,
+  "enablePossessionRitual": true,
+  "possessionDurationTicks": 400,
+  "possessionCooldownTicks": 2400,
+  "allowBossPossession": false,
+  "enableSoulSwapRitual": true,
+  "allowBossSwap": false,
+  "enableSummonRitual": true,
+  "summonWarningTicks": 100,
+  "enableHexTransferRitual": true,
+  "hexTransferDrainDamage": 6.0,
+  "giveGrimoireOnFirstJoin": true
 }
 ```
 
@@ -204,7 +242,26 @@ Best for long-running multiplayer servers where PvP voodoo is exciting but fair:
   "voidCurseMaxTicks": 80,
   "enablePortalTeleport": true,
   "enableFallDamageSympathy": true,
-  "minFallDamageBlocks": 4.0
+  "minFallDamageBlocks": 4.0,
+  "enableOccultRituals": true,
+  "enableSoulLink": true,
+  "soulLinkMaxSouls": 4,
+  "soulLinkDurationTicks": 4800,
+  "soulLinkBossDurationTicks": 2400,
+  "maxSoulLinkHealthCap": 100.0,
+  "soulLinkRequireSourceLoaded": true,
+  "allowNetherStarPermanentSoulLink": false,
+  "enablePossessionRitual": true,
+  "possessionDurationTicks": 300,
+  "possessionCooldownTicks": 3600,
+  "allowBossPossession": false,
+  "enableSoulSwapRitual": true,
+  "allowBossSwap": false,
+  "enableSummonRitual": true,
+  "summonWarningTicks": 120,
+  "enableHexTransferRitual": true,
+  "hexTransferDrainDamage": 5.0,
+  "giveGrimoireOnFirstJoin": true
 }
 ```
 
@@ -276,6 +333,25 @@ Best for cooperative survival worlds or modded PvE packs: disables player-vs-pla
   "voidCurseMaxTicks": 120,
   "enablePortalTeleport": true,
   "enableFallDamageSympathy": true,
-  "minFallDamageBlocks": 3.5
+  "minFallDamageBlocks": 3.5,
+  "enableOccultRituals": true,
+  "enableSoulLink": true,
+  "soulLinkMaxSouls": 6,
+  "soulLinkDurationTicks": 12000,
+  "soulLinkBossDurationTicks": 6000,
+  "maxSoulLinkHealthCap": -1.0,
+  "soulLinkRequireSourceLoaded": true,
+  "allowNetherStarPermanentSoulLink": true,
+  "enablePossessionRitual": true,
+  "possessionDurationTicks": 600,
+  "possessionCooldownTicks": 1200,
+  "allowBossPossession": true,
+  "enableSoulSwapRitual": true,
+  "allowBossSwap": true,
+  "enableSummonRitual": true,
+  "summonWarningTicks": 60,
+  "enableHexTransferRitual": true,
+  "hexTransferDrainDamage": 8.0,
+  "giveGrimoireOnFirstJoin": true
 }
 ```

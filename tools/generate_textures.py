@@ -2,15 +2,16 @@
 """
 VoodooCraft Authoritative Production Texture Generator.
 
-Generates all 17 production RGBA PNG textures under
+Generates all 21 production RGBA PNG textures under
 X:\\VoodooCraft\\src\\main\\resources\\assets\\voodoocraft\\textures\\:
-  - 13 crisp native 32x32 item textures (Faithful-32x / Vanilla+ craft):
+  - 14 crisp native 32x32 item textures (Faithful-32x / Vanilla+ craft):
       * Tier 1 Straw:   raw_straw_effigy, straw_voodoo_doll (#S1), straw_voodoo_doll_bound (#S1)
       * Tier 2 Soul:    raw_soul_effigy, soul_voodoo_doll (#S1), soul_voodoo_doll_bound (#S1)
       * Tier 3 Abyssal: raw_abyssal_effigy, abyssal_voodoo_doll (#S1), abyssal_voodoo_doll_bound (#S1)
-      * Companions:     taglock_needle, taglock_needle_filled, voodoo_pin, voodoo_ward
-  - 4 crisp native 16x16 altar block textures (vanilla block scale):
+      * Companions:     taglock_needle, taglock_needle_filled, voodoo_pin, voodoo_ward, voodoo_grimoire
+  - 7 crisp native 16x16 block textures (vanilla block scale):
       * voodoo_altar_top, voodoo_altar_side, voodoo_altar_bottom, voodoo_altar_cloth
+      * ward_table_top, ward_table_side, ward_table_bottom
 
 Also renders the final labeled QA showcase sheet:
   - X:\\VoodooCraft\\tools\\voodoocraft_final_32x32_sheet.png
@@ -1530,6 +1531,322 @@ def make_voodoo_ward() -> Image.Image:
     return c.to_image()
 
 
+def make_voodoo_grimoire() -> Image.Image:
+    """Crisp 32x32 dark plum-leather occult Grimoire with antique gold trim, ivory pages & glowing amethyst voodoo-skull."""
+    buf: List[List[RGBA]] = [[(0, 0, 0, 0) for _ in range(32)] for _ in range(32)]
+    layer: List[List[Optional[str]]] = [[None] * 32 for _ in range(32)]
+
+    def put(x: int, y: int, col: RGBA, tag: Optional[str] = None) -> None:
+        if 0 <= x < 32 and 0 <= y < 32:
+            buf[y][x] = col
+            if tag is not None:
+                layer[y][x] = tag
+
+    def blend(x: int, y: int, col: RGBA) -> None:
+        if 0 <= x < 32 and 0 <= y < 32:
+            buf[y][x] = blend_over(buf[y][x], col)
+
+    # Front hardcover parallelogram (slightly angled classic Minecraft book orientation)
+    # Gentle ~8.6 deg angle gives classic 3/4 tome tilt while keeping emblem & gilded trim razor-sharp
+    tl_x, tl_y = 4.6, 5.0
+    ux, uy = 17.2, -2.5
+    vx, vy = 2.8, 18.0
+    det = ux * vy - uy * vx
+
+    # Thickness vector going down-right so both right & bottom aged warm-ivory page edges show clearly
+    dx_b, dy_b = 2.2, 3.8
+
+    def to_uv(px_f: float, py_f: float, ox: float = tl_x, oy: float = tl_y) -> Tuple[float, float]:
+        rx, ry = px_f - ox, py_f - oy
+        u = (rx * vy - ry * vx) / det
+        v = (ux * ry - uy * rx) / det
+        return u, v
+
+    def from_uv(u: float, v: float, ox: float = tl_x, oy: float = tl_y) -> Tuple[float, float]:
+        return ox + u * ux + v * vx, oy + u * uy + v * vy
+
+    # Palette ramps matched to #S1 dark-ritual palette
+    plum_outline = hx("#120818")
+    plum_deep    = hx("#200F29")
+    plum_shadow  = hx("#31173E")
+    plum_mid     = hx("#462257")
+    plum_light   = hx("#5F3073")
+    plum_hi      = hx("#7B4394")
+
+    gold_outline = hx("#331E06")
+    gold_deep    = hx("#633E0E")
+    gold_shadow  = hx("#9C6919")
+    gold_mid     = hx("#DBA32C")
+    gold_light   = hx("#FAD15C")
+    gold_hi      = hx("#FFF6BA")
+
+    page_shadow  = hx("#7D6644")
+    page_dark    = hx("#AE956C")
+    page_mid     = hx("#D9C59C")
+    page_light   = hx("#F0E3C4")
+    page_hi      = hx("#FBF4E0")
+
+    # 1. Back cover board peeking cleanly beneath/beside the page block
+    for y in range(32):
+        for x in range(32):
+            px_f, py_f = x + 0.5, y + 0.5
+            ub, vb = to_uv(px_f, py_f, tl_x + dx_b, tl_y + dy_b)
+            if -0.02 <= ub <= 1.01 and 0.02 <= vb <= 1.01:
+                if ub > 0.93 or vb > 0.92:
+                    # Crisp dark plum back cover lip with subtle gold corner accent at extreme BR
+                    col = plum_deep if (ub > 0.97 or vb > 0.97) else plum_shadow
+                    if ub >= 0.86 and vb >= 0.90:
+                        col = gold_shadow if (ub > 0.97 or vb > 0.97) else gold_mid
+                    put(x, y, col, "back")
+
+    # 2. Aged warm-ivory layered page block (recessed slightly inside hardcover boards)
+    for step_i in range(18, 0, -1):
+        t = step_i / 18.0  # t=1 near back cover, t=0 near front cover
+        ox = tl_x + t * dx_b
+        oy = tl_y + t * dy_b
+        for y in range(32):
+            for x in range(32):
+                px_f, py_f = x + 0.5, y + 0.5
+                u, v = to_uv(px_f, py_f, ox, oy)
+                if 0.04 <= u <= 0.96 and 0.05 <= v <= 0.96:
+                    uf, vf = to_uv(px_f, py_f, tl_x, tl_y)
+                    if uf > 0.99 or vf > 0.99:
+                        # Clean alternating warm-parchment page striations
+                        stripe = int(round(t * 6.0)) % 2
+                        if vf > 0.99 and uf <= 0.99:
+                            # Bottom page edge: strong top shadow under front cover + warm ivory layers
+                            if t < 0.26:
+                                col = page_shadow
+                            elif t > 0.88:
+                                col = page_shadow  # Clean dark seam against back cover!
+                            else:
+                                col = page_hi if stripe == 0 else page_mid
+                            if u < 0.14:
+                                col = page_dark if col != page_shadow else page_shadow
+                        else:
+                            # Right page edge: cooler side shading + layered leaves
+                            if t < 0.28 or t > 0.88:
+                                col = page_shadow
+                            else:
+                                col = page_light if stripe == 0 else page_dark
+                        put(x, y, col, "pages")
+
+    # 3. Delicate crimson silk ribbon bookmark peeking cleanly below bottom pages
+    for rx, ry, col in [
+        (13, 26, hx("#6E0D1F")), (14, 26, hx("#B81C38")),
+        (13, 27, hx("#9C142D")), (14, 27, hx("#E63250")),
+        (13, 28, hx("#780E22")), (14, 28, hx("#C92240")),
+        (13, 29, hx("#540816")), (15, 29, hx("#A81731")),
+    ]:
+        put(rx, ry, col, "ribbon")
+
+    # 4. Curved left leather spine connecting front cover spine smoothly down to back spine
+    for step_i in range(12, -1, -1):
+        t = step_i / 12.0
+        ox = tl_x + t * (dx_b * 0.65)
+        oy = tl_y + t * (dy_b * 0.72)
+        for y in range(32):
+            for x in range(32):
+                px_f, py_f = x + 0.5, y + 0.5
+                u, v = to_uv(px_f, py_f, ox, oy)
+                if -0.10 <= u <= 0.05 and 0.01 <= v <= 0.99:
+                    if t > 0.55:
+                        col = plum_deep
+                    elif t > 0.25:
+                        col = plum_shadow
+                    else:
+                        col = plum_mid
+                    put(x, y, col, "spine")
+
+    # 5. Front Hardcover (dark plum leather + rounded spine + 3 gilded bands + flush gold corner brackets)
+    for y in range(32):
+        for x in range(32):
+            px_f, py_f = x + 0.5, y + 0.5
+            u, v = to_uv(px_f, py_f, tl_x, tl_y)
+            if not (-0.09 <= u <= 1.0 and 0.0 <= v <= 1.0):
+                continue
+            # Trim single extreme sub-pixel corner overhang at very tip of TR/TL so silhouette is silky smooth
+            if (u > 0.95 and v < 0.04) or (u < -0.05 and v < 0.04):
+                continue
+
+            # Cylindrical rounded leather spine region (u in -0.09 .. 0.13)
+            if u < 0.13:
+                if u < -0.04:
+                    col = plum_shadow
+                elif u < 0.04:
+                    col = plum_hi if v < 0.45 else plum_light
+                elif u < 0.095:
+                    col = plum_mid
+                else:
+                    col = plum_deep  # Spine hinge crease
+
+                # 3 Raised gilded antique-gold spine bands at v=0.22, 0.50, 0.78
+                for bv in (0.22, 0.50, 0.78):
+                    dv = v - bv
+                    if -0.045 <= dv <= 0.052:
+                        if dv < -0.01:
+                            col = gold_hi if u < 0.05 else gold_light
+                        elif dv < 0.025:
+                            col = gold_mid if u < 0.08 else gold_shadow
+                        else:
+                            col = gold_deep
+                # Top & bottom gilded spine endcaps
+                if v <= 0.055 or v >= 0.945:
+                    col = gold_light if v <= 0.055 else gold_shadow
+                put(x, y, col, "cover")
+                continue
+
+            # Main front cover leather shading (upper-left lit + delicate leather grain)
+            light_val = 0.78 - 0.34 * u - 0.26 * v
+            grain = 0.05 if ((x * 3 + y * 5) % 4 == 0) else (-0.035 if ((x + y) % 2 == 0) else 0.0)
+            s = light_val + grain
+            if s > 0.66:
+                col = plum_hi
+            elif s > 0.50:
+                col = plum_light
+            elif s > 0.34:
+                col = plum_mid
+            elif s > 0.20:
+                col = plum_shadow
+            else:
+                col = plum_deep
+
+            # Subtle cover edge bevels
+            if v <= 0.055:
+                col = plum_hi
+            elif u >= 0.945 or v >= 0.945:
+                col = plum_deep
+
+            # Recessed inner occult border frame (tooled dark leather groove)
+            on_frame_u = (0.19 <= u <= 0.235 or 0.875 <= u <= 0.92) and (0.09 <= v <= 0.91)
+            on_frame_v = (0.09 <= v <= 0.135 or 0.865 <= v <= 0.91) and (0.19 <= u <= 0.92)
+            if on_frame_u or on_frame_v:
+                col = plum_deep
+
+            # Flush gilded antique-gold L-shaped corner brackets on all 4 cover corners
+            is_tr_corner  = (u >= 0.76 and v <= 0.21) and (u >= 0.88 or v <= 0.105)
+            is_br_corner  = (u >= 0.76 and v >= 0.79) and (u >= 0.88 or v >= 0.895)
+            is_tl_bracket = (0.13 <= u <= 0.29 and v <= 0.14) and (u <= 0.195 or v <= 0.08)
+            is_bl_bracket = (0.13 <= u <= 0.29 and v >= 0.86) and (u <= 0.195 or v >= 0.92)
+
+            if is_tr_corner or is_br_corner or is_tl_bracket or is_bl_bracket:
+                if is_tr_corner or is_tl_bracket:
+                    col = gold_hi if (v <= 0.055 or u <= 0.16) else (gold_light if v <= 0.11 else gold_mid)
+                else:
+                    col = gold_mid if (u < 0.92 and v < 0.94) else gold_shadow
+                # Crisp bevel specular dot on right-edge brackets
+                if (0.89 <= u <= 0.95 and 0.06 <= v <= 0.11) or (0.89 <= u <= 0.95 and 0.89 <= v <= 0.94):
+                    col = gold_hi if v < 0.5 else gold_light
+
+            put(x, y, col, "cover")
+
+    # 6. Neat flush antique-gold clasp locking the front cover to the right page edge at v ~ 0.50
+    for u_step in range(11):
+        u_c = 0.86 + u_step * 0.017  # wraps cleanly to u=1.03 (flush with pages, no spiky protrusion!)
+        for dv in (-0.065, -0.025, 0.015, 0.055):
+            cx_f, cy_f = from_uv(u_c, 0.50 + dv)
+            ix, iy = int(round(cx_f - 0.5)), int(round(cy_f - 0.5))
+            if dv <= -0.03:
+                col = gold_hi if u_c < 0.98 else gold_light
+            elif dv <= 0.02:
+                col = gold_mid if u_c < 1.00 else gold_shadow
+            else:
+                col = gold_deep
+            put(ix, iy, col, "clasp")
+    # Tiny glowing amethyst stud inside the gold clasp buckle
+    gx_f, gy_f = from_uv(0.93, 0.495)
+    put(int(round(gx_f - 0.5)), int(round(gy_f - 0.5)), hx("#E88CFF"), "clasp")
+
+    # 7. Glowing Violet/Amethyst Stitched Voodoo-Skull Emblem embossed cleanly in cover center!
+    cx_f, cy_f = from_uv(0.535, 0.485)
+    scx, scy = int(round(cx_f - 0.5)), int(round(cy_f - 0.5))  # ~ (15, 12)
+
+    # 11x9 crisp hand-authored pixel-art stitched voodoo skull:
+    # Wide rounded glowing cranium, TWO separated 2x2 eye sockets with eerie voodoo glints,
+    # forehead stitch, nasal notch, and 3 crisp vertical stitched jaw teeth!
+    skull_art = [
+        "..gdddddg..",
+        ".gdhhllmdg.",
+        "gdhhlslmvdg",
+        "gdlecleevdg",
+        "gdlcemecvdg",
+        ".gdlmsmvdg.",
+        "..dhdldmd..",
+        "..dvdmvvd..",
+        "...ddddd...",
+    ]
+    skull_ox = scx - 5
+    skull_oy = scy - 4
+
+    for ry, row in enumerate(skull_art):
+        for rx, ch in enumerate(row):
+            px_x = skull_ox + rx
+            px_y = skull_oy + ry
+            if ch == ".":
+                continue
+            elif ch == "g":
+                blend(px_x, px_y, hx("#B042FF", 95))
+            elif ch == "d":
+                put(px_x, px_y, hx("#14061E"))
+            elif ch == "v":
+                put(px_x, px_y, hx("#731EC2"))
+            elif ch == "m":
+                put(px_x, px_y, hx("#B040F7"))
+            elif ch == "l":
+                put(px_x, px_y, hx("#E082FF"))
+            elif ch == "h":
+                put(px_x, px_y, hx("#FCEBFF"))
+            elif ch == "e":
+                put(px_x, px_y, hx("#150521"))
+            elif ch == "c":
+                put(px_x, px_y, hx("#7AF9FF"))
+            elif ch == "s":
+                put(px_x, px_y, hx("#360E52"))
+
+    # Crisp tooth-gap stitch separator on lower row 7 (col 4 and col 6 dark stitch notches)
+    put(skull_ox + 4, skull_oy + 7, hx("#14061E"))
+    put(skull_ox + 6, skull_oy + 7, hx("#14061E"))
+    put(skull_ox + 7, skull_oy + 7, hx("#731EC2"))
+
+    # 8. Crisp 1-pixel dark tinted outline around the entire book silhouette
+    solid = [[layer[y][x] is not None for x in range(32)] for y in range(32)]
+    for y in range(32):
+        for x in range(32):
+            if solid[y][x]:
+                continue
+            adj: Optional[str] = None
+            for ox2, oy2 in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
+                nx, ny = x + ox2, y + oy2
+                if 0 <= nx < 32 and 0 <= ny < 32 and solid[ny][nx]:
+                    adj = layer[ny][nx]
+                    break
+            if adj is not None:
+                if adj == "clasp":
+                    put(x, y, gold_outline)
+                elif adj == "pages":
+                    put(x, y, hx("#382817"))
+                elif adj == "ribbon":
+                    put(x, y, hx("#2E0610"))
+                else:
+                    put(x, y, plum_outline)
+
+    # Delicate floating amethyst sparks off top-right & lower-left corners
+    for sx, sy, col in [
+        (25, 3, hx("#E085FF", 205)),
+        (27, 5, hx("#B342F5", 170)),
+        (2, 22, hx("#C96BFF", 180)),
+    ]:
+        if not solid[sy][sx] and buf[sy][sx][3] == 0:
+            blend(sx, sy, col)
+
+    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(32):
+        for x in range(32):
+            px[x, y] = buf[y][x]
+    return img
+
+
 # ---------------------------------------------------------------------------
 # BLOCK TEXTURES (4 x NATIVE 16x16 VANILLA SCALE — PRESERVED)
 # ---------------------------------------------------------------------------
@@ -1807,7 +2124,7 @@ def build_final_showcase_sheet(items_map: Dict[str, Image.Image], out_path: Path
     draw.text((margin_x, 18), "VoodooCraft Final Production 32x32 Item Suite (#S1 Winning Base)",
               fill=hx("#F5F2FC"), font=font_title)
     draw.text((margin_x, 49),
-              "13 Native 32x32 RGBA Item Sprites | 6x Zoom (192x192) + Vanilla Minecraft 1x Slot Previews",
+              "14 Native 32x32 RGBA Item Sprites | 6x/5x Zoom + Vanilla Minecraft 1x Slot Previews",
               fill=hx("#9EA4BD"), font=font_sub)
 
     checker = make_checkerboard(tile, sq=12)
@@ -1900,7 +2217,7 @@ def build_final_showcase_sheet(items_map: Dict[str, Image.Image], out_path: Path
         b64 = entries[2][1].resize((64, 64), resample=Image.Resampling.NEAREST)
         sheet.paste(b64, (mx, my), b64)
 
-    # Row 4: 4 Companion Ritual Items (6x = 192x192 + MC slot pill overlaid cleanly beside caption!)
+    # Row 4: 5 Companion Ritual Items (5x = 160x160 + MC slot pill overlaid cleanly beside caption!)
     x0 = margin_x
     y0 = header_h + 3 * (row_h + gap_y)
     accent4 = hx("#52E89B")
@@ -1915,21 +2232,24 @@ def build_final_showcase_sheet(items_map: Dict[str, Image.Image], out_path: Path
         ("Taglock (Filled)", items_map["taglock_needle_filled"]),
         ("Voodoo Pin", items_map["voodoo_pin"]),
         ("Voodoo Ward", items_map["voodoo_ward"]),
+        ("Voodoo Grimoire", items_map["voodoo_grimoire"]),
     ]
-    sy = y0 + 50
-    gap4 = 44
-    start4 = x0 + (row_w - (4 * tile + 3 * gap4)) // 2
+    tile5 = 32 * 5  # 160x160
+    checker5 = make_checkerboard(tile5, sq=10)
+    sy = y0 + 62
+    gap5 = 26
+    start5 = x0 + (row_w - (5 * tile5 + 4 * gap5)) // 2
     for i, (label, spr) in enumerate(companions):
-        sx = start4 + i * (tile + gap4)
-        draw.rectangle([sx - 2, sy - 2, sx + tile + 1, sy + tile + 1], outline=hx("#4A5270"), width=2)
-        sheet.paste(checker, (sx, sy))
-        big = spr.resize((tile, tile), resample=Image.Resampling.NEAREST)
+        sx = start5 + i * (tile5 + gap5)
+        draw.rectangle([sx - 2, sy - 2, sx + tile5 + 1, sy + tile5 + 1], outline=hx("#4A5270"), width=2)
+        sheet.paste(checker5, (sx, sy))
+        big = spr.resize((tile5, tile5), resample=Image.Resampling.NEAREST)
         sheet.paste(big, (sx, sy), big)
-        # Native 1x MC slot badge tucked neatly in open bottom-right corner (zero overlap with diagonal tips/heads!)
-        draw_mc_slot(sheet, draw, sx + tile - 36, sy + tile - 36, spr)
+        draw_mc_slot(sheet, draw, sx + tile5 - 36, sy + tile5 - 36, spr)
         bb = draw.textbbox((0, 0), label, font=font_cap)
         tw = bb[2] - bb[0]
-        draw.text((sx + (tile - tw) // 2, sy + tile + 10), label, fill=hx("#D8DFF2"), font=font_cap)
+        lcol = hx("#DF99FF") if i == 4 else hx("#D8DFF2")
+        draw.text((sx + (tile5 - tw) // 2, sy + tile5 + 12), label, fill=lcol, font=font_cap)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out_path, "PNG")
@@ -1954,6 +2274,7 @@ def main() -> None:
         "taglock_needle_filled": make_taglock_needle(filled=True),
         "voodoo_pin": make_voodoo_pin(),
         "voodoo_ward": make_voodoo_ward(),
+        "voodoo_grimoire": make_voodoo_grimoire(),
     }
 
     blocks: Dict[str, Image.Image] = {
@@ -1989,6 +2310,54 @@ def main() -> None:
         ward_qa.paste(up, (bx, by), up)
         wdraw.text((bx, by + 170), f"block/{bname}.png", fill=hx("#D4DCF2"), font=fcap)
     ward_qa.save(ARTIFACT_DIR / "ward_table_textures_qa.png", "PNG")
+
+    # Render dedicated zoomed QA card for Voodoo Grimoire (10x dark/light + MC slot + #S1 palette comparison)
+    grim = items["voodoo_grimoire"]
+    gqa = Image.new("RGBA", (920, 420), hx("#12141E"))
+    gdraw = ImageDraw.Draw(gqa)
+    gdraw.rectangle([0, 0, 920, 4], fill=hx("#C86BFF"))
+    gdraw.text((24, 14), "Voodoo Grimoire - 32x32 RGBA Visual QA (10x Nearest-Neighbor + MC Inventory Context)",
+               fill=hx("#F4F0FC"), font=load_font(16, bold=True))
+    gcap = load_font(12, bold=True)
+    # 10x zoom on dark checkerboard
+    chk10 = make_checkerboard(320, sq=16)
+    gqa.paste(chk10, (24, 54))
+    gdraw.rectangle([22, 52, 345, 375], outline=hx("#545C7A"), width=2)
+    g10 = grim.resize((320, 320), resample=Image.Resampling.NEAREST)
+    gqa.paste(g10, (24, 54), g10)
+    gdraw.text((24, 384), "10x Zoom (Dark Checkerboard)", fill=hx("#D4DCF2"), font=gcap)
+
+    # 8x zoom on Minecraft #8B8B8B inventory grey
+    gdraw.rectangle([370, 52, 629, 311], fill=hx("#8B8B8B"), outline=hx("#373737"), width=2)
+    g8 = grim.resize((256, 256), resample=Image.Resampling.NEAREST)
+    gqa.paste(g8, (372, 54), g8)
+    gdraw.text((372, 320), "8x Zoom (Minecraft #8B8B8B Slot)", fill=hx("#D4DCF2"), font=gcap)
+
+    # Right column: 1x MC hotbar slots comparing Grimoire alongside Abyssal Doll, Pin, Ward
+    gdraw.rounded_rectangle([656, 52, 896, 375], radius=10, fill=hx("#1A1D2B"), outline=hx("#38405C"), width=1)
+    gdraw.text((674, 66), "1x MC INVENTORY SLOTS", fill=hx("#C86BFF"), font=gcap)
+    comp_items = [
+        ("Grimoire", grim),
+        ("Abyssal", items["abyssal_voodoo_doll_bound"]),
+        ("Pin", items["voodoo_pin"]),
+        ("Ward", items["voodoo_ward"]),
+    ]
+    for ci, (cname, cspr) in enumerate(comp_items):
+        sx_c = 674 + ci * 52
+        draw_mc_slot(gqa, gdraw, sx_c, 96, cspr)
+        gdraw.text((sx_c - 4, 136), cname, fill=hx("#BFC7E0"), font=load_font(10, bold=False))
+
+    gdraw.text((674, 174), "3x HOTBAR SCALE", fill=hx("#E8B852"), font=gcap)
+    chk3 = make_checkerboard(96, sq=8)
+    gqa.paste(chk3, (674, 198))
+    g3 = grim.resize((96, 96), resample=Image.Resampling.NEAREST)
+    gqa.paste(g3, (674, 198), g3)
+    gdraw.rectangle([786, 198, 882, 294], fill=hx("#8B8B8B"), outline=hx("#373737"), width=1)
+    gqa.paste(g3, (786, 198), g3)
+
+    gdraw.text((674, 314), "Native: 32x32 RGBA", fill=hx("#9EA7C2"), font=gcap)
+    gdraw.text((674, 336), "Palette: Plum + Gold + Amethyst", fill=hx("#9EA7C2"), font=load_font(11, bold=False))
+    gqa.save(ARTIFACT_DIR / "voodoo_grimoire_qa.png", "PNG")
 
     build_final_showcase_sheet(items, FINAL_SHEET_PATH)
     shutil.copy2(FINAL_SHEET_PATH, ARTIFACT_DIR / "voodoocraft_final_32x32_sheet.png")

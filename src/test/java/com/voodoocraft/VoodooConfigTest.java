@@ -90,6 +90,25 @@ class VoodooConfigTest {
         assertTrue(cfg.enablePortalTeleport);
         assertTrue(cfg.enableFallDamageSympathy);
         assertEquals(3.5f, cfg.minFallDamageBlocks, 1e-5f);
+        assertTrue(cfg.enableOccultRituals);
+        assertTrue(cfg.enableSoulLink);
+        assertEquals(4, cfg.soulLinkMaxSouls);
+        assertEquals(6000, cfg.soulLinkDurationTicks);
+        assertEquals(3600, cfg.soulLinkBossDurationTicks);
+        assertEquals(-1.0f, cfg.maxSoulLinkHealthCap, 1e-5f);
+        assertTrue(cfg.soulLinkRequireSourceLoaded);
+        assertTrue(cfg.allowNetherStarPermanentSoulLink);
+        assertTrue(cfg.enablePossessionRitual);
+        assertEquals(400, cfg.possessionDurationTicks);
+        assertEquals(2400, cfg.possessionCooldownTicks);
+        assertFalse(cfg.allowBossPossession);
+        assertTrue(cfg.enableSoulSwapRitual);
+        assertFalse(cfg.allowBossSwap);
+        assertTrue(cfg.enableSummonRitual);
+        assertEquals(100, cfg.summonWarningTicks);
+        assertTrue(cfg.enableHexTransferRitual);
+        assertEquals(6.0f, cfg.hexTransferDrainDamage, 1e-5f);
+        assertTrue(cfg.giveGrimoireOnFirstJoin);
         assertEquals(10, cfg.worldHazardTickInterval);
         assertEquals(100, cfg.voidCurseMaxTicks);
     }
@@ -114,6 +133,25 @@ class VoodooConfigTest {
         original.enablePortalTeleport = false;
         original.enableFallDamageSympathy = false;
         original.minFallDamageBlocks = 5.0f;
+        original.enableOccultRituals = false;
+        original.enableSoulLink = false;
+        original.soulLinkMaxSouls = 6;
+        original.soulLinkDurationTicks = 9000;
+        original.soulLinkBossDurationTicks = 1800;
+        original.maxSoulLinkHealthCap = 120.0f;
+        original.soulLinkRequireSourceLoaded = false;
+        original.allowNetherStarPermanentSoulLink = false;
+        original.enablePossessionRitual = false;
+        original.possessionDurationTicks = 600;
+        original.possessionCooldownTicks = 1200;
+        original.allowBossPossession = true;
+        original.enableSoulSwapRitual = false;
+        original.allowBossSwap = true;
+        original.enableSummonRitual = false;
+        original.summonWarningTicks = 160;
+        original.enableHexTransferRitual = false;
+        original.hexTransferDrainDamage = 8.5f;
+        original.giveGrimoireOnFirstJoin = false;
         original.voodooWardCharges = 20;
         original.bossDamageMultiplier = 0.75f;
         original.voidCurseMaxTicks = 140;
@@ -127,6 +165,13 @@ class VoodooConfigTest {
         assertFalse(copied.enablePortalTeleport);
         assertFalse(copied.enableFallDamageSympathy);
         assertEquals(5.0f, copied.minFallDamageBlocks, 1e-5f);
+        assertFalse(copied.enableOccultRituals);
+        assertEquals(6, copied.soulLinkMaxSouls);
+        assertEquals(120.0f, copied.maxSoulLinkHealthCap, 1e-5f);
+        assertTrue(copied.allowBossPossession);
+        assertTrue(copied.allowBossSwap);
+        assertEquals(8.5f, copied.hexTransferDrainDamage, 1e-5f);
+        assertFalse(copied.giveGrimoireOnFirstJoin);
         copied.enableNetherStarInfusion = true;
         copied.enableWardTable = true;
         copied.wardTableCrossDimensional = true;
@@ -135,6 +180,13 @@ class VoodooConfigTest {
         copied.enablePortalTeleport = true;
         copied.enableFallDamageSympathy = true;
         copied.minFallDamageBlocks = 8.0f;
+        copied.enableOccultRituals = true;
+        copied.soulLinkMaxSouls = 2;
+        copied.maxSoulLinkHealthCap = -1.0f;
+        copied.allowBossPossession = false;
+        copied.allowBossSwap = false;
+        copied.hexTransferDrainDamage = 2.0f;
+        copied.giveGrimoireOnFirstJoin = true;
         assertFalse(original.enableNetherStarInfusion);
         assertFalse(original.enableWardTable);
         assertFalse(original.wardTableCrossDimensional);
@@ -143,6 +195,13 @@ class VoodooConfigTest {
         assertFalse(original.enablePortalTeleport);
         assertFalse(original.enableFallDamageSympathy);
         assertEquals(5.0f, original.minFallDamageBlocks, 1e-5f);
+        assertFalse(original.enableOccultRituals);
+        assertEquals(6, original.soulLinkMaxSouls);
+        assertEquals(120.0f, original.maxSoulLinkHealthCap, 1e-5f);
+        assertTrue(original.allowBossPossession);
+        assertTrue(original.allowBossSwap);
+        assertEquals(8.5f, original.hexTransferDrainDamage, 1e-5f);
+        assertFalse(original.giveGrimoireOnFirstJoin);
 
         original.save(nestedDir);
 
@@ -167,6 +226,25 @@ class VoodooConfigTest {
         assertFalse(reloaded.enablePortalTeleport);
         assertFalse(reloaded.enableFallDamageSympathy);
         assertEquals(5.0f, reloaded.minFallDamageBlocks, 1e-5f);
+        assertFalse(reloaded.enableOccultRituals);
+        assertFalse(reloaded.enableSoulLink);
+        assertEquals(6, reloaded.soulLinkMaxSouls);
+        assertEquals(9000, reloaded.soulLinkDurationTicks);
+        assertEquals(1800, reloaded.soulLinkBossDurationTicks);
+        assertEquals(120.0f, reloaded.maxSoulLinkHealthCap, 1e-5f);
+        assertFalse(reloaded.soulLinkRequireSourceLoaded);
+        assertFalse(reloaded.allowNetherStarPermanentSoulLink);
+        assertFalse(reloaded.enablePossessionRitual);
+        assertEquals(600, reloaded.possessionDurationTicks);
+        assertEquals(1200, reloaded.possessionCooldownTicks);
+        assertTrue(reloaded.allowBossPossession);
+        assertFalse(reloaded.enableSoulSwapRitual);
+        assertTrue(reloaded.allowBossSwap);
+        assertFalse(reloaded.enableSummonRitual);
+        assertEquals(160, reloaded.summonWarningTicks);
+        assertFalse(reloaded.enableHexTransferRitual);
+        assertEquals(8.5f, reloaded.hexTransferDrainDamage, 1e-5f);
+        assertFalse(reloaded.giveGrimoireOnFirstJoin);
         assertEquals(20, reloaded.voodooWardCharges);
         assertEquals(0.75f, reloaded.bossDamageMultiplier);
         assertEquals(140, reloaded.voidCurseMaxTicks);
@@ -212,6 +290,25 @@ class VoodooConfigTest {
         assertTrue(merged.enablePortalTeleport);
         assertTrue(merged.enableFallDamageSympathy);
         assertEquals(3.5f, merged.minFallDamageBlocks, 1e-5f);
+        assertTrue(merged.enableOccultRituals);
+        assertTrue(merged.enableSoulLink);
+        assertEquals(4, merged.soulLinkMaxSouls);
+        assertEquals(6000, merged.soulLinkDurationTicks);
+        assertEquals(3600, merged.soulLinkBossDurationTicks);
+        assertEquals(-1.0f, merged.maxSoulLinkHealthCap, 1e-5f);
+        assertTrue(merged.soulLinkRequireSourceLoaded);
+        assertTrue(merged.allowNetherStarPermanentSoulLink);
+        assertTrue(merged.enablePossessionRitual);
+        assertEquals(400, merged.possessionDurationTicks);
+        assertEquals(2400, merged.possessionCooldownTicks);
+        assertFalse(merged.allowBossPossession);
+        assertTrue(merged.enableSoulSwapRitual);
+        assertFalse(merged.allowBossSwap);
+        assertTrue(merged.enableSummonRitual);
+        assertEquals(100, merged.summonWarningTicks);
+        assertTrue(merged.enableHexTransferRitual);
+        assertEquals(6.0f, merged.hexTransferDrainDamage, 1e-5f);
+        assertTrue(merged.giveGrimoireOnFirstJoin);
         // Verify merged file on disk was backfilled with new keys
         String rewritten = Files.readString(partialDir.resolve(VoodooConfig.FILE_NAME), StandardCharsets.UTF_8);
         assertTrue(rewritten.contains("\"unbindOnTargetDeath\""));
@@ -223,17 +320,32 @@ class VoodooConfigTest {
         assertTrue(rewritten.contains("\"enablePortalTeleport\""));
         assertTrue(rewritten.contains("\"enableFallDamageSympathy\""));
         assertTrue(rewritten.contains("\"minFallDamageBlocks\""));
+        assertTrue(rewritten.contains("\"enableOccultRituals\""));
+        assertTrue(rewritten.contains("\"maxSoulLinkHealthCap\""));
+        assertTrue(rewritten.contains("\"hexTransferDrainDamage\""));
+        assertTrue(rewritten.contains("\"giveGrimoireOnFirstJoin\""));
 
-        // Invalid minFallDamageBlocks (< 1.0) safely falls back to default 3.5f
-        Path invalidMinFallDir = tempDir.resolve("invalid-min-fall");
-        Files.createDirectories(invalidMinFallDir);
+        // Invalid bounds safely sanitize to defaults, while maxSoulLinkHealthCap <= 0 stays uncapped
+        Path invalidBoundsDir = tempDir.resolve("invalid-bounds");
+        Files.createDirectories(invalidBoundsDir);
         Files.writeString(
-                invalidMinFallDir.resolve(VoodooConfig.FILE_NAME),
-                "{\"minFallDamageBlocks\": 0.25}",
+                invalidBoundsDir.resolve(VoodooConfig.FILE_NAME),
+                "{\"minFallDamageBlocks\": 0.25, \"soulLinkMaxSouls\": 1, \"soulLinkDurationTicks\": 50, "
+                        + "\"soulLinkBossDurationTicks\": 10, \"maxSoulLinkHealthCap\": 0.0, "
+                        + "\"possessionDurationTicks\": 10, \"possessionCooldownTicks\": -5, "
+                        + "\"summonWarningTicks\": 5, \"hexTransferDrainDamage\": -3.0}",
                 StandardCharsets.UTF_8
         );
-        VoodooConfig sanitized = VoodooConfig.loadOrCreate(invalidMinFallDir);
+        VoodooConfig sanitized = VoodooConfig.loadOrCreate(invalidBoundsDir);
         assertEquals(3.5f, sanitized.minFallDamageBlocks, 1e-5f);
+        assertEquals(4, sanitized.soulLinkMaxSouls);
+        assertEquals(6000, sanitized.soulLinkDurationTicks);
+        assertEquals(3600, sanitized.soulLinkBossDurationTicks);
+        assertEquals(0.0f, sanitized.maxSoulLinkHealthCap, 1e-5f);
+        assertEquals(400, sanitized.possessionDurationTicks);
+        assertEquals(2400, sanitized.possessionCooldownTicks);
+        assertEquals(100, sanitized.summonWarningTicks);
+        assertEquals(6.0f, sanitized.hexTransferDrainDamage, 1e-5f);
 
         // Malformed JSON safely falls back to defaults
         Path corruptDir = tempDir.resolve("corrupt");
@@ -351,6 +463,16 @@ class VoodooConfigTest {
         assertTrue(VoodooCurseType.FALL.isWorldHazard());
         assertEquals(4, VoodooCurseType.PORTAL.wardChargeCost());
         assertTrue(VoodooCurseType.PORTAL.isWorldHazard());
+        assertEquals(12, VoodooCurseType.SOUL_LINK.wardChargeCost());
+        assertFalse(VoodooCurseType.SOUL_LINK.isWorldHazard());
+        assertEquals(12, VoodooCurseType.POSSESSION.wardChargeCost());
+        assertFalse(VoodooCurseType.POSSESSION.isWorldHazard());
+        assertEquals(3, VoodooCurseType.SOUL_SWAP.wardChargeCost());
+        assertFalse(VoodooCurseType.SOUL_SWAP.isWorldHazard());
+        assertEquals(4, VoodooCurseType.SUMMON.wardChargeCost());
+        assertFalse(VoodooCurseType.SUMMON.isWorldHazard());
+        assertEquals(2, VoodooCurseType.HEX_TRANSFER.wardChargeCost());
+        assertFalse(VoodooCurseType.HEX_TRANSFER.isWorldHazard());
 
         // Below or equal to minimum drop threshold produces zero damage
         assertEquals(0.0f, VoodooEffectDispatcher.calculateRawFallDamage(0.0, 1.0f, 3.5), 1e-5f);

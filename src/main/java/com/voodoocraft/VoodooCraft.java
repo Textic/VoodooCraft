@@ -1,6 +1,8 @@
 package com.voodoocraft;
 
 import com.voodoocraft.config.VoodooConfig;
+import com.voodoocraft.network.ModNetworking;
+import com.voodoocraft.ritual.PossessionManager;
 import java.nio.file.Path;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,6 +31,7 @@ public final class VoodooCraft {
 
     public static void initCommon() {
         getConfig();
+        ModNetworking.setServerPuppetControlHandler(PossessionManager::handleControlInput);
 
         //? if fabric {
         String loader = "Fabric";

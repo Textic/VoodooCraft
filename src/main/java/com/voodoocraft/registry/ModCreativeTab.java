@@ -41,6 +41,7 @@ public final class ModCreativeTab {
                 .title(Component.translatable("itemGroup.voodoocraft.main"))
                 .icon(() -> new ItemStack(ModItems.abyssalVoodooDoll()))
                 .displayItems((parameters, output) -> {
+                    output.accept(ModItems.voodooGrimoire());
                     output.accept(ModItems.voodooAltar());
                     output.accept(ModItems.wardTable());
                     output.accept(ModItems.taglockNeedle());

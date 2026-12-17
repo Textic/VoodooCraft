@@ -72,9 +72,30 @@ The obsidian-and-bone **Voodoo Altar** operates completely in the world -- offer
 
 1. **Imbuement Ritual (Awakening)**: Place a Raw Effigy and right-click with an empty hand (costs XP levels + a non-lethal blood sacrifice). Place up to **5 lit Candles** within 3 blocks to double ritual speed (`3.0 s` down to `1.5 s`).
 2. **Binding Ritual**: Place an unbound Voodoo Doll or Voodoo Ward on the altar and right-click with a **filled Taglock Needle** (emptied and returned for infinite reuse!) or a **Player Head**.
-   - **3 Ways to Collect a Taglock**: Direct mob/player prick (`0.5` HP sting -- including **any Ender Dragon body part**: head, neck, body, wings, or tail!), silent **120-degree rear-cone stealth extraction** while sneaking behind a target (zero damage, zero sound, zero particles), or **persistent Bed DNA** extracted from either half of a bed a player has slept in!
+   - **4 Ways to Collect a Taglock**: Direct mob/player prick (`0.5` HP sting -- including **any Ender Dragon body part**: head, neck, body, wings, or tail!), **Sneak + Right-Click in the air** to draw your own essence, silent **120-degree rear-cone stealth extraction** while sneaking behind a target (zero damage, zero sound, zero particles), or **persistent Bed DNA** extracted from either half of a bed a player has slept in!
 3. **Cleansing / Unbinding Ritual**: Place a bound Voodoo Doll or bound Voodoo Ward on the altar and right-click with a **Milk Bucket** or **Water Bottle** (returns the empty container) to sever the link while preserving durability/charges.
 4. **Eternal Nether Star Infusion (All 3 Tiers!)**: Place **any** awakened Voodoo Doll (Straw, Soul, or Abyssal -- bound or unbound) on the altar and right-click with a **Nether Star** to permanently grant **infinite durability**. Irreversible and survives Cleansing/Unbinding (note: Tier I & II dolls are still lost if dropped into the Void; only Tier III returns from Lava and the Void).
+
+---
+
+## Built-In Interactive 3D Voodoo Grimoire & World Holograms
+
+No Patchouli or external guide mod required! Every player automatically receives a starter **Voodoo Grimoire** on first join (`giveGrimoireOnFirstJoin = true`), or can craft one anytime from **`1x Book + 1x Bone + 1x Redstone Dust`**:
+
+- **Interactive 3D Multiblock Book**: Right-click in the air to open a 7-chapter occult tome with a **live rotating 3D multiblock viewport** (drag with mouse to orbit 360 degrees yaw & pitch, toggle auto-spin, slice layers `All / Y=-1..+3`, and hover any block for its exact name & `(X, Y, Z)` coordinates) alongside item-icon materials checklists and all ritual catalysts.
+- **In-World 3D Ghost-Block Hologram**: Right-click any **Voodoo Altar** with the **Voodoo Grimoire** to cycle a pulsing 3D hologram (`Tier I 5x5 -> Tier II 7x7 -> Tier III 9x9 -> Off`) showing every missing block in-place (auto-hides blocks as you place them and celebrates when complete; `Sneak + Right-Click` an empty altar empty-handed also activates the next tier's 3D hologram!).
+
+---
+
+## 3-Tier Occult Ritual Circles & Grand Rituals
+
+Construct a **Lesser (`5x5`)**, **Greater (`7x7`)**, or **Abyssal (`9x9`)** multiblock circle around an empty **Voodoo Altar** (**Sneak + Right-Click** empty-handed to inspect your tier and highlight missing blocks with glowing guide particles), offer `1-4` filled Taglock Needles or Player Heads, and ignite with a catalyst:
+
+- **Soul Link** (`Soul Lantern` timed `5m`/`3m` Boss, or `Nether Star` permanent): Links `2-4` souls into one shared health pool adopting the **highest base max HP** (uncapped by default -- full `200` HP Ender Dragon / `300` HP Wither / `500` HP Warden!), with shared damage, healing, and death (a **Totem of Undying** defies shared death and severs the link; right-click an empty altar with a **Milk Bucket** to sever voluntarily).
+- **Puppet Possession Trance** (`Eye of Ender`, `1` soul): Attaches your camera directly to the victim for `20 s` and pilots their WASD, Jump, Sneak, and Look in real time (press `Q` to release early) while your real body stays vulnerable at the altar.
+- **Soul Swap / Transposition** (`Chorus Fruit`, `1` or `2` souls): Instantly swaps positions and dimensions between `self <-> target` or `A <-> B` (`3` Ward charges).
+- **Ritual of Summoning** (`Ender Pearl`, `1` soul): Warns the victim for `5 s` with dramatic portal spirals, then pulls them straight onto the Voodoo Altar with cosmetic lightning (`4` Ward charges).
+- **Hex Transfer / Plague Ritual** (`Fermented Spider Eye`, `1` soul): Strips all harmful status effects off the caster onto the target + `6.0` HP vampiric magic drain healing the caster `50%` (`2` Ward charges).
 
 ---
 
@@ -108,7 +129,7 @@ Sympathetic magic has crisp, fair counterplay for SMP and PvE worlds:
 - **Bound Voodoo Wards (Players & Mobs)**:
   - Unbound Wards are inactive until bound to a specific **Player or Mob**.
   - **Sneak + Right-Click** an unbound Ward in hand to instantly self-bind, or bind it on a **Voodoo Altar** with a **Taglock Needle / Player Head** to protect **friends, pets, villagers, horses, or any mob** (cleanse with Milk/Water on the altar to reassign).
-  - Default `12` charges (`1` charge for light curses, `2` for Fall/Anvil/Explosion/Lightning, `4` for Lava/Portal).
+  - Default `12` charges (`1` charge for light curses, `2` for Fall/Anvil/Explosion/Lightning/Hex Transfer, `3` for Soul Swap, `4` for Lava/Portal/Summon, `12` for Soul Link/Possession).
 - **Voodoo Ward Table (6-Slot 3D Remote Protection)**:
   - Holds and displays up to **6 bound Voodoo Wards** hovering in a 3x2 grid above the gilded obsidian-and-emerald table.
   - A **single Ward Table** can protect you, your teammates, and your favorite mobs simultaneously -- stack multiple tables for even deeper defense!
@@ -121,7 +142,7 @@ Sympathetic magic has crisp, fair counterplay for SMP and PvE worlds:
 
 ## Configuration & Compatibility
 
-- **Full JSON Server Config (`config/voodoocraft.json`)**: Auto-generated on first launch with upgrade-safe key merging. Tune every per-tier durability, range, damage/launch multiplier, cooldown, ritual cost, boss scaling, PvP toggle (`allowPvpPlayers`), Eternal Infusion (`enableNetherStarInfusion`), Portal Teleportation (`enablePortalTeleport`), Fall Damage Sympathy (`enableFallDamageSympathy`, `minFallDamageBlocks`), Ward Table rules (`enableWardTable`, `wardTableCrossDimensional`, `wardTableWorksUnloaded`), and `unbindOnWardShatter`.
+- **Full JSON Server Config (`config/voodoocraft.json`)**: Auto-generated on first launch with upgrade-safe key merging. Tune every per-tier durability, range, damage/launch multiplier, cooldown, ritual cost, boss scaling, PvP toggle (`allowPvpPlayers`), starter Grimoire (`giveGrimoireOnFirstJoin`), Eternal Infusion (`enableNetherStarInfusion`), Portal Teleportation (`enablePortalTeleport`), Fall Damage Sympathy (`enableFallDamageSympathy`, `minFallDamageBlocks`), Occult Circle Rituals (`enableOccultRituals`, `enableSoulLink`, `maxSoulLinkHealthCap`, `enablePossessionRitual`, `enableSoulSwapRitual`, `enableSummonRitual`, `enableHexTransferRitual`), Ward Table rules (`enableWardTable`, `wardTableCrossDimensional`, `wardTableWorksUnloaded`), and `unbindOnWardShatter`.
 - **9 Built-In Advancements**: Full English progression tree from crafting your first Voodoo Altar to invoking an Abyssal Void Return.
 - **Zero Third-Party Dependencies**:
   - **Fabric**: Requires only **Fabric Loader `>=0.20.1`** and **Fabric API**.

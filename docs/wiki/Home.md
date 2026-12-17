@@ -6,7 +6,7 @@
 
 ## Zero-Dependency Design
 
-VoodooCraft is built directly on vanilla Minecraft registries, data components, `SavedData`, and 6 lightweight mixins. It requires **no third-party library mods**:
+VoodooCraft is built directly on vanilla Minecraft registries, data components, `SavedData`, and 9 lightweight mixins (8 common + 1 client). It requires **no third-party library mods**:
 
 - **Fabric**: Fabric Loader `>=0.20.1` + **Fabric API**
 - **NeoForge**: Matching **NeoForge** version
@@ -35,7 +35,8 @@ All mod configuration lives in a single human-readable JSON file (`config/voodoo
 | [[Getting Started|Getting-Started]] | Voodoo Altar recipe, candle ritual speedup, Imbuement walkthrough, and all 9 Advancements. |
 | [[Voodoo Dolls & Tiers|Voodoo-Dolls-and-Tiers]] | Exact recipes and full stats comparison for **Straw (Tier I)**, **Soul (Tier II)**, and **Abyssal (Tier III)** dolls. |
 | [[Curses & Mechanics|Curses-and-Mechanics]] | Every in-hand combo (launch, pin, fire, water, freeze) and every dropped world-entity sympathy hazard. |
-| [[Binding, Unbinding & Counterplay|Binding-Unbinding-and-Counterplay]] | Taglock Needle extraction, stealth 120-degree rear cone, persistent bed DNA, Player Heads, cleansing, bosses, Voodoo Wards, and the **Voodoo Ward Table**. |
+| [[Occult Circle Rituals|Occult-Circle-Rituals]] | Built-in **Interactive 3D Voodoo Grimoire**, live in-world **3D Circle Holograms**, 3-tier multiblock circles (`5x5`/`7x7`/`9x9`), **Soul Link**, **Puppet Possession**, **Soul Swap**, **Summoning**, and **Hex Transfer**. |
+| [[Binding, Unbinding & Counterplay|Binding-Unbinding-and-Counterplay]] | Taglock Needle extraction, self-taglock, stealth 120-degree rear cone, persistent bed DNA, Player Heads, cleansing, bosses, Voodoo Wards, and the **Voodoo Ward Table**. |
 | [[Configuration|Configuration]] | Complete schema reference for `config/voodoocraft.json`, defaults, and Balanced SMP vs Chaotic/PvE presets. |
 | [[Building & Contributing|Building-and-Contributing]] | Stonecutter `0.10.1` + Gradle `9.9.4` multi-version architecture, local commands, and `dev` -> `main` release workflow. |
 
@@ -48,7 +49,7 @@ All items appear under the **VoodooCraft** creative tab (`itemGroup.voodoocraft.
 - **Blocks**: `voodoocraft:voodoo_altar` (Voodoo Altar), `voodoocraft:ward_table` (Voodoo Ward Table)
 - **Raw Effigies**: `raw_straw_effigy`, `raw_soul_effigy`, `raw_abyssal_effigy`
 - **Awakened Voodoo Dolls**: `straw_voodoo_doll`, `soul_voodoo_doll`, `abyssal_voodoo_doll`
-- **Ritual Tools & Defense**: `taglock_needle`, `voodoo_pin`, `voodoo_ward`
+- **Guide, Ritual Tools & Defense**: `voodoo_grimoire`, `taglock_needle`, `voodoo_pin`, `voodoo_ward`
 
 ---
 

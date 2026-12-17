@@ -1,5 +1,6 @@
 package com.voodoocraft.block;
 
+import com.voodoocraft.VoodooCraft;
 import com.voodoocraft.config.VoodooConfig;
 import com.voodoocraft.core.BoundTarget;
 import com.voodoocraft.core.VoodooTier;
@@ -8,7 +9,14 @@ import com.voodoocraft.item.VoodooDollItem;
 import com.voodoocraft.item.VoodooWardItem;
 import com.voodoocraft.registry.ModBlockEntities;
 import com.voodoocraft.registry.ModItems;
+import com.voodoocraft.ritual.OccultRitualEngine;
+import com.voodoocraft.ritual.PossessionManager;
+import com.voodoocraft.ritual.RitualCircleDetector;
+import com.voodoocraft.ritual.SoulLinkManager;
 import com.voodoocraft.util.VoodooDamageHelper;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -25,7 +33,8 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 //? if <1.21.6 {
-/*import net.minecraft.nbt.NbtOps;
+/*import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 *///?}
 import net.minecraft.network.chat.Component;
@@ -36,9 +45,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-//? if >=1.21.5 {
 import net.minecraft.world.Containers;
-//?}
 //? if >=1.21.2 {
 import net.minecraft.world.entity.EntitySpawnReason;
 //?}
@@ -62,8 +69,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * Block entity for the Voodoo Altar.
- * Holds a single pedestal offering and drives in-world Imbuement, Binding, Cleansing,
- * and Eternal Nether Star Infusion rituals.
+ * Holds a single pedestal offering or a queue of offered souls, driving in-world Imbuement,
+ * Binding, Cleansing, Eternal Nether Star Infusion, and 3-tier Occult Circle Rituals.
  */
 public class VoodooAltarBlockEntity extends BlockEntity {
 
@@ -82,20 +89,33 @@ public class VoodooAltarBlockEntity extends BlockEntity {
     );
 
     public enum RitualType {
-        NONE("none"),
-        IMBUE("imbue"),
-        BIND("bind"),
-        CLEANSE("cleanse"),
-        INFUSE_ETERNAL("infuse_eternal");
+        NONE("none", false),
+        IMBUE("imbue", false),
+        BIND("bind", false),
+        CLEANSE("cleanse", false),
+        INFUSE_ETERNAL("infuse_eternal", false),
+        SOUL_LINK("soul_link", true),
+        SOUL_LINK_PERMANENT("soul_link_permanent", true),
+        POSSESSION("possession", true),
+        SOUL_SWAP("soul_swap", true),
+        SUMMON("summon", true),
+        HEX_TRANSFER("hex_transfer", true),
+        SEVER_SOUL_LINK("sever_soul_link", true);
 
         private final String id;
+        private final boolean occultRitual;
 
-        RitualType(String id) {
+        RitualType(String id, boolean occultRitual) {
             this.id = id;
+            this.occultRitual = occultRitual;
         }
 
         public String id() {
             return this.id;
+        }
+
+        public boolean isOccultRitual() {
+            return this.occultRitual;
         }
 
         public static RitualType fromId(String id) {
@@ -112,11 +132,16 @@ public class VoodooAltarBlockEntity extends BlockEntity {
     }
 
     private ItemStack pedestalItem = ItemStack.EMPTY;
+    private final List<BoundTarget> offeredSouls = new ArrayList<>();
     private BoundTarget pendingTarget;
     private RitualType ritualType = RitualType.NONE;
     private int ritualTicks;
     private int ritualTotalTicks;
+    private int ritualCircleTier;
+    private int ritualXpCost;
+    private float ritualHealthCost;
     private UUID initiatorUuid;
+    private int previewCircleTier;
     private int clientBobTicks;
 
     public VoodooAltarBlockEntity(BlockPos pos, BlockState state) {
@@ -125,6 +150,10 @@ public class VoodooAltarBlockEntity extends BlockEntity {
 
     public static boolean isBossEntityType(String entityTypeId) {
         return entityTypeId != null && BOSS_ENTITY_IDS.contains(entityTypeId);
+    }
+
+    public static int getMaxOfferedSouls() {
+        return Math.max(2, VoodooCraft.getConfig().soulLinkMaxSouls);
     }
 
     public static void sendActionBar(Player player, Component message) {
@@ -157,6 +186,52 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         return taken;
     }
 
+    public List<BoundTarget> getOfferedSouls() {
+        return Collections.unmodifiableList(this.offeredSouls);
+    }
+
+    public boolean hasOfferedSouls() {
+        return !this.offeredSouls.isEmpty();
+    }
+
+    public int getOfferedSoulCount() {
+        return this.offeredSouls.size();
+    }
+
+    public boolean containsOfferedSoul(UUID targetUuid) {
+        if (targetUuid == null) {
+            return false;
+        }
+        for (BoundTarget soul : this.offeredSouls) {
+            if (targetUuid.equals(soul.targetUuid())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean addOfferedSoul(BoundTarget target) {
+        if (target == null || target.targetUuid() == null) {
+            return false;
+        }
+        if (this.offeredSouls.size() >= getMaxOfferedSouls()) {
+            return false;
+        }
+        if (containsOfferedSoul(target.targetUuid())) {
+            return false;
+        }
+        this.offeredSouls.add(target);
+        syncToClients();
+        return true;
+    }
+
+    public void clearOfferedSouls() {
+        if (!this.offeredSouls.isEmpty()) {
+            this.offeredSouls.clear();
+            syncToClients();
+        }
+    }
+
     public boolean isRitualActive() {
         return this.ritualType != RitualType.NONE && this.ritualTotalTicks > 0;
     }
@@ -184,6 +259,25 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         return this.clientBobTicks;
     }
 
+    public int getPreviewCircleTier() {
+        return this.previewCircleTier;
+    }
+
+    public void setPreviewCircleTier(int tier) {
+        int clamped = Math.clamp(tier, 0, 3);
+        if (this.previewCircleTier != clamped) {
+            this.previewCircleTier = clamped;
+            syncToClients();
+        }
+    }
+
+    public int cyclePreviewCircleTier() {
+        int next = (this.previewCircleTier + 1) % 4;
+        this.previewCircleTier = next;
+        syncToClients();
+        return next;
+    }
+
     public int countNearbyLitCandles(Level level, BlockPos center) {
         int litCandles = 0;
         for (BlockPos scan : BlockPos.betweenClosed(
@@ -209,6 +303,9 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         this.ritualTotalTicks = this.level != null
                 ? computeImbueDuration(this.level, this.worldPosition)
                 : BASE_IMBUE_TICKS;
+        this.ritualCircleTier = 0;
+        this.ritualXpCost = 0;
+        this.ritualHealthCost = 0.0f;
         this.initiatorUuid = initiator.getUUID();
         this.pendingTarget = null;
         syncToClients();
@@ -218,6 +315,9 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         this.ritualType = RitualType.BIND;
         this.ritualTicks = 0;
         this.ritualTotalTicks = BIND_TICKS;
+        this.ritualCircleTier = 0;
+        this.ritualXpCost = 0;
+        this.ritualHealthCost = 0.0f;
         this.initiatorUuid = initiator.getUUID();
         this.pendingTarget = target.withOwner(initiator.getUUID());
         syncToClients();
@@ -227,6 +327,9 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         this.ritualType = RitualType.CLEANSE;
         this.ritualTicks = 0;
         this.ritualTotalTicks = CLEANSE_TICKS;
+        this.ritualCircleTier = 0;
+        this.ritualXpCost = 0;
+        this.ritualHealthCost = 0.0f;
         this.initiatorUuid = initiator.getUUID();
         this.pendingTarget = null;
         syncToClients();
@@ -238,7 +341,29 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         this.ritualTotalTicks = this.level != null
                 ? computeImbueDuration(this.level, this.worldPosition)
                 : BASE_IMBUE_TICKS;
+        this.ritualCircleTier = 0;
+        this.ritualXpCost = 0;
+        this.ritualHealthCost = 0.0f;
         this.initiatorUuid = player.getUUID();
+        this.pendingTarget = null;
+        syncToClients();
+    }
+
+    public void startOccultRitual(
+            Player initiator,
+            RitualType type,
+            int durationTicks,
+            int circleTier,
+            int xpCost,
+            float healthCost
+    ) {
+        this.ritualType = type;
+        this.ritualTicks = 0;
+        this.ritualTotalTicks = Math.max(20, durationTicks);
+        this.ritualCircleTier = Math.max(0, circleTier);
+        this.ritualXpCost = Math.max(0, xpCost);
+        this.ritualHealthCost = Math.max(0.0f, healthCost);
+        this.initiatorUuid = initiator.getUUID();
         this.pendingTarget = null;
         syncToClients();
     }
@@ -247,6 +372,9 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         this.ritualType = RitualType.NONE;
         this.ritualTicks = 0;
         this.ritualTotalTicks = 0;
+        this.ritualCircleTier = 0;
+        this.ritualXpCost = 0;
+        this.ritualHealthCost = 0.0f;
         this.pendingTarget = null;
         this.initiatorUuid = null;
     }
@@ -259,12 +387,28 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         }
     }
 
+    public void onAltarRemoved(Level level, BlockPos pos) {
+        if (level != null) {
+            if (!this.pedestalItem.isEmpty()) {
+                Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, this.pedestalItem.copy());
+                this.pedestalItem = ItemStack.EMPTY;
+            }
+            if (level instanceof ServerLevel serverLevel) {
+                PossessionManager.onAltarBroken(serverLevel, pos);
+                OccultRitualEngine.onAltarBroken(serverLevel, pos);
+            }
+        }
+        this.offeredSouls.clear();
+        this.previewCircleTier = 0;
+        resetRitual();
+    }
+
     public static void clientTick(Level level, BlockPos pos, BlockState state, VoodooAltarBlockEntity altar) {
         altar.clientBobTicks++;
         if (altar.isRitualActive()) {
             altar.ritualTicks = Math.min(altar.ritualTicks + 1, altar.ritualTotalTicks);
             spawnClientRitualParticles(level, pos, altar);
-        } else if (altar.hasPedestalItem() && altar.clientBobTicks % 18 == 0) {
+        } else if ((altar.hasPedestalItem() || altar.hasOfferedSouls()) && altar.clientBobTicks % 18 == 0) {
             double cx = pos.getX() + 0.5 + (level.getRandom().nextDouble() - 0.5) * 0.35;
             double cy = pos.getY() + 1.05 + level.getRandom().nextDouble() * 0.15;
             double cz = pos.getZ() + 0.5 + (level.getRandom().nextDouble() - 0.5) * 0.35;
@@ -301,6 +445,32 @@ public class VoodooAltarBlockEntity extends BlockEntity {
                 secondary = ParticleTypes.ENCHANT;
                 tertiary = ParticleTypes.TOTEM_OF_UNDYING;
             }
+            case SOUL_LINK, SOUL_LINK_PERMANENT -> {
+                primary = ParticleTypes.SOUL_FIRE_FLAME;
+                secondary = ParticleTypes.SOUL;
+                tertiary = ParticleTypes.END_ROD;
+            }
+            case POSSESSION -> {
+                primary = ParticleTypes.REVERSE_PORTAL;
+                secondary = ParticleTypes.WITCH;
+                tertiary = ParticleTypes.PORTAL;
+            }
+            case SOUL_SWAP -> {
+                primary = ParticleTypes.PORTAL;
+                secondary = ParticleTypes.END_ROD;
+            }
+            case SUMMON -> {
+                primary = ParticleTypes.REVERSE_PORTAL;
+                secondary = ParticleTypes.FLAME;
+            }
+            case HEX_TRANSFER -> {
+                primary = ParticleTypes.WITCH;
+                secondary = ParticleTypes.SMOKE;
+            }
+            case SEVER_SOUL_LINK -> {
+                primary = ParticleTypes.SPLASH;
+                secondary = ParticleTypes.END_ROD;
+            }
             default -> {
                 return;
             }
@@ -330,10 +500,34 @@ public class VoodooAltarBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, VoodooAltarBlockEntity altar) {
-        if (!(level instanceof ServerLevel serverLevel) || !altar.isRitualActive()) {
+        if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
-        if (altar.pedestalItem.isEmpty()) {
+        if (altar.previewCircleTier > 0 && serverLevel.getGameTime() % 20L == 0L) {
+            if (RitualCircleDetector.getMissingBlueprintBlocks(serverLevel, pos, altar.previewCircleTier).isEmpty()) {
+                int completedTier = altar.previewCircleTier;
+                altar.previewCircleTier = 0;
+                altar.syncToClients();
+                double cx = pos.getX() + 0.5;
+                double cy = pos.getY() + 1.15;
+                double cz = pos.getZ() + 0.5;
+                serverLevel.playSound((Player) null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 1.0f, 1.15f);
+                serverLevel.sendParticles(ParticleTypes.END_ROD, cx, cy, cz, 24, 0.45, 0.35, 0.45, 0.06);
+                Component completeMessage = Component.translatable(
+                        "message.voodoocraft.altar.preview_complete",
+                        RitualCircleDetector.tierName(completedTier)
+                );
+                for (ServerPlayer nearby : serverLevel.players()) {
+                    if (nearby.blockPosition().distSqr(pos) <= 256.0) {
+                        sendActionBar(nearby, completeMessage);
+                    }
+                }
+            }
+        }
+        if (!altar.isRitualActive()) {
+            return;
+        }
+        if (!altar.ritualType.isOccultRitual() && altar.pedestalItem.isEmpty()) {
             altar.resetRitual();
             altar.syncToClients();
             return;
@@ -343,7 +537,7 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         if (altar.ritualTicks % 10 == 0 && altar.ritualTicks < altar.ritualTotalTicks) {
             float progress = altar.getRitualProgress(0.0f);
             float pitch = 0.70f + progress * 0.65f;
-            if (altar.ritualType == RitualType.INFUSE_ETERNAL) {
+            if (altar.ritualType == RitualType.INFUSE_ETERNAL || altar.ritualType == RitualType.SOUL_LINK_PERMANENT) {
                 serverLevel.playSound(
                         (Player) null,
                         pos,
@@ -388,12 +582,117 @@ public class VoodooAltarBlockEntity extends BlockEntity {
             case BIND -> completeBind(serverLevel, pos, initiator, cx, cy, cz);
             case CLEANSE -> completeCleanse(serverLevel, pos, initiator, cx, cy, cz);
             case INFUSE_ETERNAL -> completeEternalInfusion(serverLevel, pos, initiator, cx, cy, cz);
+            case SOUL_LINK, SOUL_LINK_PERMANENT, POSSESSION, SOUL_SWAP, SUMMON, HEX_TRANSFER, SEVER_SOUL_LINK ->
+                    completeOccultRitual(serverLevel, pos, initiator, cx, cy, cz);
             default -> {
             }
         }
 
         resetRitual();
         syncToClients();
+    }
+
+    private void completeOccultRitual(
+            ServerLevel serverLevel,
+            BlockPos pos,
+            ServerPlayer initiator,
+            double cx,
+            double cy,
+            double cz
+    ) {
+        if (initiator != null && !initiator.hasInfiniteMaterials()) {
+            if (this.ritualXpCost > 0 && initiator.experienceLevel < this.ritualXpCost) {
+                sendActionBar(initiator, Component.translatableWithFallback(
+                        "message.voodoocraft.altar.insufficient_xp",
+                        "You need at least %s XP levels to complete this ritual.",
+                        this.ritualXpCost
+                ));
+                serverLevel.playSound((Player) null, pos, SoundEvents.RESPAWN_ANCHOR_AMBIENT, SoundSource.BLOCKS, 0.7f, 0.5f);
+                return;
+            }
+            if (this.ritualHealthCost > 0.0f && initiator.getHealth() <= this.ritualHealthCost) {
+                sendActionBar(initiator, Component.translatableWithFallback(
+                        "message.voodoocraft.altar.insufficient_health",
+                        "You need more than %s health to perform the blood sacrifice.",
+                        formatHealthCost(this.ritualHealthCost)
+                ));
+                serverLevel.playSound((Player) null, pos, SoundEvents.RESPAWN_ANCHOR_AMBIENT, SoundSource.BLOCKS, 0.7f, 0.5f);
+                return;
+            }
+            if (this.ritualXpCost > 0) {
+                initiator.giveExperienceLevels(-this.ritualXpCost);
+            }
+            if (this.ritualHealthCost > 0.0f) {
+                VoodooDamageHelper.hurt(serverLevel, initiator, serverLevel.damageSources().magic(), this.ritualHealthCost);
+            }
+        }
+
+        List<BoundTarget> souls = new ArrayList<>(this.offeredSouls);
+        int circleTier = this.ritualCircleTier;
+
+        switch (this.ritualType) {
+            case SOUL_LINK -> {
+                SoulLinkManager.createSoulLink(serverLevel, pos, initiator, souls, false);
+                serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, cx, cy, cz, 28, 0.40, 0.40, 0.40, 0.07);
+                serverLevel.sendParticles(ParticleTypes.SOUL, cx, cy, cz, 24, 0.35, 0.35, 0.35, 0.05);
+                serverLevel.playSound((Player) null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.95f, 0.90f);
+            }
+            case SOUL_LINK_PERMANENT -> {
+                SoulLinkManager.createSoulLink(serverLevel, pos, initiator, souls, true);
+                spawnCosmeticLightning(serverLevel, cx, pos.getY() + 1.0, cz);
+                serverLevel.sendParticles(ParticleTypes.END_ROD, cx, cy, cz, 32, 0.40, 0.45, 0.40, 0.08);
+                serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, cx, cy, cz, 28, 0.40, 0.40, 0.40, 0.08);
+                serverLevel.playSound((Player) null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0f, 1.05f);
+            }
+            case POSSESSION -> {
+                if (initiator != null && !souls.isEmpty()) {
+                    PossessionManager.startPossession(serverLevel, pos, initiator, souls.get(0), circleTier);
+                }
+                serverLevel.sendParticles(ParticleTypes.REVERSE_PORTAL, cx, cy, cz, 30, 0.35, 0.40, 0.35, 0.10);
+                serverLevel.sendParticles(ParticleTypes.WITCH, cx, cy, cz, 22, 0.30, 0.35, 0.30, 0.05);
+                serverLevel.playSound((Player) null, pos, SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.BLOCKS, 0.95f, 0.75f);
+            }
+            case SOUL_SWAP -> {
+                OccultRitualEngine.executeSoulSwap(serverLevel, pos, initiator, souls, circleTier);
+                serverLevel.sendParticles(ParticleTypes.PORTAL, cx, cy, cz, 30, 0.40, 0.40, 0.40, 0.15);
+                serverLevel.sendParticles(ParticleTypes.END_ROD, cx, cy, cz, 18, 0.30, 0.35, 0.30, 0.06);
+                serverLevel.playSound((Player) null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.85f, 1.15f);
+            }
+            case SUMMON -> {
+                if (!souls.isEmpty()) {
+                    OccultRitualEngine.startSummonRitual(serverLevel, pos, initiator, souls.get(0), circleTier);
+                }
+                serverLevel.sendParticles(ParticleTypes.REVERSE_PORTAL, cx, cy, cz, 28, 0.35, 0.40, 0.35, 0.10);
+                serverLevel.sendParticles(ParticleTypes.FLAME, cx, cy, cz, 20, 0.30, 0.35, 0.30, 0.05);
+                serverLevel.playSound((Player) null, pos, SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.BLOCKS, 0.95f, 0.85f);
+            }
+            case HEX_TRANSFER -> {
+                if (initiator != null && !souls.isEmpty()) {
+                    OccultRitualEngine.executeHexTransfer(serverLevel, pos, initiator, souls.get(0));
+                }
+                serverLevel.sendParticles(ParticleTypes.WITCH, cx, cy, cz, 28, 0.35, 0.35, 0.35, 0.06);
+                serverLevel.sendParticles(ParticleTypes.SMOKE, cx, cy, cz, 20, 0.30, 0.30, 0.30, 0.04);
+                serverLevel.playSound((Player) null, pos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.90f, 0.85f);
+            }
+            case SEVER_SOUL_LINK -> {
+                if (serverLevel.getServer() != null) {
+                    UUID targetUuid = !souls.isEmpty()
+                            ? souls.get(0).targetUuid()
+                            : (initiator != null ? initiator.getUUID() : null);
+                    if (targetUuid != null) {
+                        SoulLinkManager.severSoulLinkFor(serverLevel.getServer(), targetUuid, initiator);
+                    }
+                }
+                serverLevel.sendParticles(ParticleTypes.SPLASH, cx, cy, cz, 28, 0.35, 0.30, 0.35, 0.10);
+                serverLevel.sendParticles(ParticleTypes.END_ROD, cx, cy, cz, 20, 0.30, 0.35, 0.30, 0.05);
+                serverLevel.playSound((Player) null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0f, 1.25f);
+                serverLevel.playSound((Player) null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.85f, 1.10f);
+            }
+            default -> {
+            }
+        }
+
+        this.offeredSouls.clear();
     }
 
     private void completeImbue(
@@ -599,10 +898,7 @@ public class VoodooAltarBlockEntity extends BlockEntity {
     //? if >=1.21.5 {
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        if (this.level != null && !this.pedestalItem.isEmpty()) {
-            Containers.dropItemStack(this.level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, this.pedestalItem.copy());
-            this.pedestalItem = ItemStack.EMPTY;
-        }
+        onAltarRemoved(this.level, pos);
     }
     //?}
 
@@ -613,12 +909,19 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         if (!this.pedestalItem.isEmpty()) {
             output.store("PedestalItem", ItemStack.OPTIONAL_CODEC, this.pedestalItem);
         }
+        if (!this.offeredSouls.isEmpty()) {
+            output.store("OfferedSouls", BoundTarget.CODEC.listOf(), List.copyOf(this.offeredSouls));
+        }
         if (this.pendingTarget != null) {
             output.store("PendingTarget", BoundTarget.CODEC, this.pendingTarget);
         }
         output.putString("RitualType", this.ritualType.id());
         output.putInt("RitualTicks", this.ritualTicks);
         output.putInt("RitualTotalTicks", this.ritualTotalTicks);
+        output.putInt("RitualCircleTier", this.ritualCircleTier);
+        output.putInt("RitualXpCost", this.ritualXpCost);
+        output.putFloat("RitualHealthCost", this.ritualHealthCost);
+        output.putInt("PreviewCircleTier", this.previewCircleTier);
         if (this.initiatorUuid != null) {
             output.store("InitiatorUuid", UUIDUtil.CODEC, this.initiatorUuid);
         }
@@ -628,10 +931,16 @@ public class VoodooAltarBlockEntity extends BlockEntity {
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         this.pedestalItem = input.read("PedestalItem", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        this.offeredSouls.clear();
+        input.read("OfferedSouls", BoundTarget.CODEC.listOf()).ifPresent(this.offeredSouls::addAll);
         this.pendingTarget = input.read("PendingTarget", BoundTarget.CODEC).orElse(null);
         this.ritualType = RitualType.fromId(input.getStringOr("RitualType", "none"));
         this.ritualTicks = input.getIntOr("RitualTicks", 0);
         this.ritualTotalTicks = input.getIntOr("RitualTotalTicks", 0);
+        this.ritualCircleTier = input.getIntOr("RitualCircleTier", 0);
+        this.ritualXpCost = input.getIntOr("RitualXpCost", 0);
+        this.ritualHealthCost = input.getFloatOr("RitualHealthCost", 0.0f);
+        this.previewCircleTier = Math.clamp(input.getIntOr("PreviewCircleTier", 0), 0, 3);
         this.initiatorUuid = input.read("InitiatorUuid", UUIDUtil.CODEC).orElse(null);
     }
     //?} else {
@@ -641,6 +950,15 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         if (!this.pedestalItem.isEmpty()) {
             tag.put("PedestalItem", this.pedestalItem.saveOptional(registries));
         }
+        if (!this.offeredSouls.isEmpty()) {
+            ListTag soulList = new ListTag();
+            for (BoundTarget soul : this.offeredSouls) {
+                BoundTarget.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), soul)
+                        .result()
+                        .ifPresent(soulList::add);
+            }
+            tag.put("OfferedSouls", soulList);
+        }
         if (this.pendingTarget != null) {
             BoundTarget.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), this.pendingTarget)
                     .result()
@@ -649,6 +967,10 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         tag.putString("RitualType", this.ritualType.id());
         tag.putInt("RitualTicks", this.ritualTicks);
         tag.putInt("RitualTotalTicks", this.ritualTotalTicks);
+        tag.putInt("RitualCircleTier", this.ritualCircleTier);
+        tag.putInt("RitualXpCost", this.ritualXpCost);
+        tag.putFloat("RitualHealthCost", this.ritualHealthCost);
+        tag.putInt("PreviewCircleTier", this.previewCircleTier);
         if (this.initiatorUuid != null) {
             tag.putUUID("InitiatorUuid", this.initiatorUuid);
         }
@@ -662,6 +984,15 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         } else {
             this.pedestalItem = ItemStack.EMPTY;
         }
+        this.offeredSouls.clear();
+        if (tag.contains("OfferedSouls", Tag.TAG_LIST)) {
+            ListTag soulList = tag.getList("OfferedSouls", Tag.TAG_COMPOUND);
+            for (int i = 0; i < soulList.size(); i++) {
+                BoundTarget.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), soulList.get(i))
+                        .result()
+                        .ifPresent(this.offeredSouls::add);
+            }
+        }
         if (tag.contains("PendingTarget")) {
             this.pendingTarget = BoundTarget.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get("PendingTarget"))
                     .result()
@@ -672,6 +1003,10 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         this.ritualType = RitualType.fromId(tag.getString("RitualType"));
         this.ritualTicks = tag.getInt("RitualTicks");
         this.ritualTotalTicks = tag.getInt("RitualTotalTicks");
+        this.ritualCircleTier = tag.getInt("RitualCircleTier");
+        this.ritualXpCost = tag.getInt("RitualXpCost");
+        this.ritualHealthCost = tag.getFloat("RitualHealthCost");
+        this.previewCircleTier = Math.clamp(tag.getInt("PreviewCircleTier"), 0, 3);
         this.initiatorUuid = tag.hasUUID("InitiatorUuid") ? tag.getUUID("InitiatorUuid") : null;
     }
     *///?}

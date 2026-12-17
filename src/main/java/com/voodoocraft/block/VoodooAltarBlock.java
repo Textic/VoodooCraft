@@ -11,14 +11,20 @@ import com.voodoocraft.core.VoodooTier;
 import com.voodoocraft.item.RawEffigyItem;
 import com.voodoocraft.item.TaglockNeedleItem;
 import com.voodoocraft.item.VoodooDollItem;
+import com.voodoocraft.item.VoodooGrimoireItem;
 import com.voodoocraft.item.VoodooWardItem;
 import com.voodoocraft.registry.ModBlockEntities;
 import com.voodoocraft.registry.ModItems;
+import com.voodoocraft.ritual.RitualCircleDetector;
+import com.voodoocraft.ritual.SoulLinkManager;
+import com.voodoocraft.util.VoodooDamageHelper;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -26,14 +32,13 @@ import net.minecraft.sounds.SoundSource;
 //? if >=26.3 {
 import net.minecraft.util.Prediction;
 //?}
-//? if <1.21.5 {
-/*import net.minecraft.world.Containers;
-*///?}
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 //? if <1.21.2 {
 /*import net.minecraft.world.ItemInteractionResult;
 *///?}
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
@@ -59,8 +64,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * The Voodoo Altar block. Supports pure in-world ritual interactions with no GUI:
  * placing/retrieving effigies, dolls, and wards, awakening Raw Effigies via Imbuement,
- * binding dolls or wards with filled Taglock Needles or Player Heads, cleansing bound dolls
- * or wards, and infusing any Voodoo Doll with a Nether Star for permanent infinite durability.
+ * binding/cleansing dolls or wards, Eternal Nether Star Infusion, and 3-tier Occult Circle Rituals
+ * (Soul Link, Puppet Possession, Soul Swap, Summoning, Hex Transfer, and Sever Soul Link).
  */
 public class VoodooAltarBlock extends BaseEntityBlock {
 
@@ -120,8 +125,8 @@ public class VoodooAltarBlock extends BaseEntityBlock {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock())) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof VoodooAltarBlockEntity altar && altar.hasPedestalItem()) {
-                Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, altar.takePedestalItem());
+            if (blockEntity instanceof VoodooAltarBlockEntity altar) {
+                altar.onAltarRemoved(level, pos);
             }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
@@ -193,9 +198,36 @@ public class VoodooAltarBlock extends BaseEntityBlock {
         }
 
         if (!altar.hasPedestalItem()) {
+            if (player.isShiftKeyDown()) {
+                if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
+                    if (altar.hasOfferedSouls()) {
+                        altar.clearOfferedSouls();
+                        level.playSound((Player) null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.85f, 0.90f);
+                        VoodooAltarBlockEntity.sendActionBar(
+                                player,
+                                Component.translatable("message.voodoocraft.altar.souls_cleared")
+                        );
+                    } else {
+                        inspectRitualCircle(serverLevel, pos, player, altar);
+                    }
+                }
+                return successInteraction(level);
+            }
+
             if (player.getMainHandItem().isEmpty()) {
                 if (!level.isClientSide()) {
-                    VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.empty"));
+                    if (altar.hasOfferedSouls()) {
+                        int count = altar.getOfferedSoulCount();
+                        int max = VoodooAltarBlockEntity.getMaxOfferedSouls();
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatableWithFallback(
+                                "message.voodoocraft.altar.souls_queued_status",
+                                "Offered souls: %s/%s (use a catalyst or Sneak + Right-Click to clear)",
+                                count,
+                                max
+                        ));
+                    } else {
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.empty"));
+                    }
                 }
                 return successInteraction(level);
             }
@@ -250,6 +282,33 @@ public class VoodooAltarBlock extends BaseEntityBlock {
         return successInteraction(level);
     }
 
+    private static void inspectRitualCircle(
+            ServerLevel serverLevel,
+            BlockPos pos,
+            Player player,
+            VoodooAltarBlockEntity altar
+    ) {
+        RitualCircleDetector.CircleScanResult scan = RitualCircleDetector.scan(serverLevel, pos);
+        int targetPreviewTier = scan.tier() < 3 ? scan.tier() + 1 : 0;
+        altar.setPreviewCircleTier(targetPreviewTier);
+        if (scan.tier() >= 3) {
+            VoodooAltarBlockEntity.sendActionBar(
+                    player,
+                    Component.translatable("message.voodoocraft.circle.max_tier", RitualCircleDetector.tierName(scan.tier()))
+            );
+            return;
+        }
+        RitualCircleDetector.spawnMissingGuideParticles(serverLevel, scan);
+        Component message = Component.translatable(
+                "message.voodoocraft.circle.tier_status",
+                RitualCircleDetector.tierName(scan.tier())
+        ).append(" - ").append(Component.translatable(
+                "message.voodoocraft.circle.missing",
+                RitualCircleDetector.formatMissingSummary(scan)
+        ));
+        VoodooAltarBlockEntity.sendActionBar(player, message);
+    }
+
     private enum ItemUseOutcome {
         HANDLED,
         PASS
@@ -276,12 +335,43 @@ public class VoodooAltarBlock extends BaseEntityBlock {
             return ItemUseOutcome.HANDLED;
         }
 
-        // Empty pedestal: place a Raw Effigy, Voodoo Doll, or Voodoo Ward onto the altar.
+        // Voodoo Grimoire projects or cycles the in-world 3D Ritual Circle hologram (even if pedestal holds an item).
+        if (stack.getItem() instanceof VoodooGrimoireItem) {
+            if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
+                int nextTier = altar.cyclePreviewCircleTier();
+                if (nextTier > 0) {
+                    int missingCount = RitualCircleDetector.getMissingBlueprintBlocks(serverLevel, pos, nextTier).size();
+                    level.playSound(
+                            (Player) null,
+                            pos,
+                            SoundEvents.AMETHYST_BLOCK_CHIME,
+                            SoundSource.BLOCKS,
+                            0.90f,
+                            0.85f + nextTier * 0.15f
+                    );
+                    VoodooAltarBlockEntity.sendActionBar(player, Component.translatable(
+                            "message.voodoocraft.altar.preview_tier",
+                            RitualCircleDetector.tierName(nextTier),
+                            missingCount
+                    ));
+                } else {
+                    level.playSound((Player) null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.70f, 0.70f);
+                    VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.preview_off"));
+                }
+            }
+            return ItemUseOutcome.HANDLED;
+        }
+
+        // Empty pedestal (no Effigy, Doll, or Ward): handle placement, soul offering, severing, or occult catalysts.
         if (!altar.hasPedestalItem()) {
             if (stack.getItem() instanceof RawEffigyItem
                     || stack.getItem() instanceof VoodooDollItem
                     || stack.getItem() instanceof VoodooWardItem) {
                 if (!level.isClientSide()) {
+                    if (altar.hasOfferedSouls()) {
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.occupied"));
+                        return ItemUseOutcome.HANDLED;
+                    }
                     ItemStack placed = stack.copyWithCount(1);
                     altar.setPedestalItem(placed);
                     if (!player.hasInfiniteMaterials()) {
@@ -295,9 +385,103 @@ public class VoodooAltarBlock extends BaseEntityBlock {
                 }
                 return ItemUseOutcome.HANDLED;
             }
+
+            if (stack.getItem() instanceof TaglockNeedleItem) {
+                if (!level.isClientSide()) {
+                    if (!VoodooCraft.getConfig().enableOccultRituals) {
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.ritual_disabled"));
+                        return ItemUseOutcome.HANDLED;
+                    }
+                    BoundTarget taglockTarget = TaglockNeedleItem.getBoundTarget(stack);
+                    if (taglockTarget == null) {
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.bind.need_taglock"));
+                        return ItemUseOutcome.HANDLED;
+                    }
+                    int maxSouls = VoodooAltarBlockEntity.getMaxOfferedSouls();
+                    if (altar.getOfferedSoulCount() >= maxSouls) {
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.souls_full", maxSouls));
+                        return ItemUseOutcome.HANDLED;
+                    }
+                    if (altar.containsOfferedSoul(taglockTarget.targetUuid())) {
+                        VoodooAltarBlockEntity.sendActionBar(
+                                player,
+                                Component.translatable("message.voodoocraft.altar.soul_duplicate", taglockTarget.targetName())
+                        );
+                        return ItemUseOutcome.HANDLED;
+                    }
+                    if (altar.addOfferedSoul(taglockTarget.withOwner(player.getUUID()))) {
+                        if (!player.hasInfiniteMaterials()) {
+                            if (stack.getCount() == 1) {
+                                TaglockNeedleItem.clearBoundTarget(stack);
+                            } else {
+                                stack.shrink(1);
+                                giveOrReturnItem(player, new ItemStack(ModItems.taglockNeedle()));
+                            }
+                        }
+                        level.playSound((Player) null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 0.95f, 1.05f);
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatable(
+                                "message.voodoocraft.altar.soul_offered",
+                                taglockTarget.targetName(),
+                                altar.getOfferedSoulCount(),
+                                maxSouls
+                        ));
+                    }
+                }
+                return ItemUseOutcome.HANDLED;
+            }
+
+            if (stack.is(Items.PLAYER_HEAD)) {
+                if (!level.isClientSide()) {
+                    if (!VoodooCraft.getConfig().enableOccultRituals) {
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.ritual_disabled"));
+                        return ItemUseOutcome.HANDLED;
+                    }
+                    ResolvableProfile profile = stack.get(DataComponents.PROFILE);
+                    BoundTarget headTarget = extractProfileTarget(profile, level, player);
+                    if (headTarget == null) {
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.taglock.invalid_target"));
+                        return ItemUseOutcome.HANDLED;
+                    }
+                    int maxSouls = VoodooAltarBlockEntity.getMaxOfferedSouls();
+                    if (altar.getOfferedSoulCount() >= maxSouls) {
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.souls_full", maxSouls));
+                        return ItemUseOutcome.HANDLED;
+                    }
+                    if (altar.containsOfferedSoul(headTarget.targetUuid())) {
+                        VoodooAltarBlockEntity.sendActionBar(
+                                player,
+                                Component.translatable("message.voodoocraft.altar.soul_duplicate", headTarget.targetName())
+                        );
+                        return ItemUseOutcome.HANDLED;
+                    }
+                    if (altar.addOfferedSoul(headTarget)) {
+                        if (!player.hasInfiniteMaterials()) {
+                            stack.shrink(1);
+                        }
+                        level.playSound((Player) null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 0.95f, 1.05f);
+                        VoodooAltarBlockEntity.sendActionBar(player, Component.translatable(
+                                "message.voodoocraft.altar.soul_offered",
+                                headTarget.targetName(),
+                                altar.getOfferedSoulCount(),
+                                maxSouls
+                        ));
+                    }
+                }
+                return ItemUseOutcome.HANDLED;
+            }
+
+            if (stack.is(Items.MILK_BUCKET)) {
+                return handleSeverSoulLink(stack, level, pos, player, hand, altar);
+            }
+
+            if (altar.hasOfferedSouls()) {
+                return handleOccultCatalyst(stack, level, pos, player, altar);
+            }
+
             return ItemUseOutcome.PASS;
         }
 
+        // Pedestal holds an Effigy, Doll, or Ward: run all existing pedestal rituals untouched!
         ItemStack pedestal = altar.getPedestalItem();
 
         // Pedestal holds a Voodoo Doll: support Eternal Infusion (Nether Star),
@@ -562,6 +746,300 @@ public class VoodooAltarBlock extends BaseEntityBlock {
         }
 
         return ItemUseOutcome.PASS;
+    }
+
+    private static ItemUseOutcome handleSeverSoulLink(
+            ItemStack stack,
+            Level level,
+            BlockPos pos,
+            Player player,
+            InteractionHand hand,
+            VoodooAltarBlockEntity altar
+    ) {
+        if (level.isClientSide() || !(level instanceof ServerLevel serverLevel) || serverLevel.getServer() == null) {
+            return ItemUseOutcome.HANDLED;
+        }
+
+        VoodooConfig config = VoodooCraft.getConfig();
+        if (!config.enableOccultRituals || !config.enableSoulLink) {
+            VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.ritual_disabled"));
+            return ItemUseOutcome.HANDLED;
+        }
+
+        MinecraftServer server = serverLevel.getServer();
+        int soulCount = altar.getOfferedSoulCount();
+        if (soulCount == 0) {
+            if (!SoulLinkManager.hasActiveSoulLink(server, player.getUUID())) {
+                VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.ritual.soul_link.none_active"));
+                return ItemUseOutcome.HANDLED;
+            }
+            if (!player.hasInfiniteMaterials()) {
+                player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.BUCKET)));
+            }
+            altar.startOccultRitual(player, VoodooAltarBlockEntity.RitualType.SEVER_SOUL_LINK, 40, 0, 0, 0.0f);
+            level.playSound((Player) null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.90f, 1.05f);
+            return ItemUseOutcome.HANDLED;
+        }
+
+        if (soulCount == 1) {
+            RitualCircleDetector.CircleScanResult scan = RitualCircleDetector.scan(serverLevel, pos);
+            if (scan.tier() < 1) {
+                RitualCircleDetector.spawnMissingGuideParticles(serverLevel, scan);
+                VoodooAltarBlockEntity.sendActionBar(player, Component.translatable(
+                        "message.voodoocraft.circle.tier_required",
+                        RitualCircleDetector.tierName(1),
+                        RitualCircleDetector.formatMissingSummary(scan)
+                ));
+                return ItemUseOutcome.HANDLED;
+            }
+            UUID targetUuid = altar.getOfferedSouls().get(0).targetUuid();
+            if (!SoulLinkManager.hasActiveSoulLink(server, targetUuid)) {
+                VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.ritual.soul_link.none_active"));
+                return ItemUseOutcome.HANDLED;
+            }
+            if (!player.hasInfiniteMaterials()) {
+                player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.BUCKET)));
+            }
+            altar.startOccultRitual(player, VoodooAltarBlockEntity.RitualType.SEVER_SOUL_LINK, 40, scan.tier(), 0, 0.0f);
+            level.playSound((Player) null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.90f, 1.05f);
+            return ItemUseOutcome.HANDLED;
+        }
+
+        VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.need_souls", "0 or 1"));
+        return ItemUseOutcome.HANDLED;
+    }
+
+    private static ItemUseOutcome handleOccultCatalyst(
+            ItemStack stack,
+            Level level,
+            BlockPos pos,
+            Player player,
+            VoodooAltarBlockEntity altar
+    ) {
+        boolean isSoulLantern = stack.is(Items.SOUL_LANTERN);
+        boolean isNetherStar = stack.is(Items.NETHER_STAR);
+        boolean isEnderEye = stack.is(Items.ENDER_EYE);
+        boolean isChorusFruit = stack.is(Items.CHORUS_FRUIT);
+        boolean isEnderPearl = stack.is(Items.ENDER_PEARL);
+        boolean isFermentedEye = stack.is(Items.FERMENTED_SPIDER_EYE);
+
+        if (!isSoulLantern && !isNetherStar && !isEnderEye && !isChorusFruit && !isEnderPearl && !isFermentedEye) {
+            return ItemUseOutcome.PASS;
+        }
+        if (level.isClientSide() || !(level instanceof ServerLevel serverLevel)) {
+            return ItemUseOutcome.HANDLED;
+        }
+
+        VoodooConfig config = VoodooCraft.getConfig();
+        if (!config.enableOccultRituals) {
+            VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.ritual_disabled"));
+            return ItemUseOutcome.HANDLED;
+        }
+
+        List<BoundTarget> souls = altar.getOfferedSouls();
+        int soulCount = souls.size();
+
+        if (isSoulLantern || isNetherStar) {
+            if (!config.enableSoulLink || (isNetherStar && !config.allowNetherStarPermanentSoulLink)) {
+                VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.ritual_disabled"));
+                return ItemUseOutcome.HANDLED;
+            }
+            if (soulCount < 2) {
+                VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.need_souls", "2+"));
+                return ItemUseOutcome.HANDLED;
+            }
+            boolean hasBoss = containsBossSoul(serverLevel, souls);
+            int requiredTier = hasBoss ? 3 : (soulCount >= 3 ? 2 : 1);
+            int xpCost = hasBoss ? 15 : (soulCount >= 3 ? 8 : 4);
+            float healthCost = hasBoss ? 6.0f : (soulCount >= 3 ? 4.0f : 2.0f);
+            int duration = isNetherStar ? 100 : 80;
+            VoodooAltarBlockEntity.RitualType type = isNetherStar
+                    ? VoodooAltarBlockEntity.RitualType.SOUL_LINK_PERMANENT
+                    : VoodooAltarBlockEntity.RitualType.SOUL_LINK;
+            tryStartOccultRitual(
+                    serverLevel, pos, player, stack, altar,
+                    type, duration, requiredTier, xpCost, healthCost,
+                    Component.translatable("message.voodoocraft.ritual.soul_link.started", soulCount)
+            );
+            return ItemUseOutcome.HANDLED;
+        }
+
+        if (isEnderEye) {
+            if (!config.enablePossessionRitual) {
+                VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.ritual_disabled"));
+                return ItemUseOutcome.HANDLED;
+            }
+            if (soulCount != 1) {
+                VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.need_souls", "1"));
+                return ItemUseOutcome.HANDLED;
+            }
+            boolean crossDim = hasCrossDimensionTarget(serverLevel, souls);
+            int requiredTier = crossDim ? 3 : 2;
+            int xpCost = crossDim ? 12 : 8;
+            float healthCost = crossDim ? 6.0f : 4.0f;
+            tryStartOccultRitual(
+                    serverLevel, pos, player, stack, altar,
+                    VoodooAltarBlockEntity.RitualType.POSSESSION, 80, requiredTier, xpCost, healthCost,
+                    Component.translatable("message.voodoocraft.ritual.possession.started", souls.get(0).targetName())
+            );
+            return ItemUseOutcome.HANDLED;
+        }
+
+        if (isChorusFruit) {
+            if (!config.enableSoulSwapRitual) {
+                VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.ritual_disabled"));
+                return ItemUseOutcome.HANDLED;
+            }
+            if (soulCount < 1 || soulCount > 2) {
+                VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.need_souls", "1-2"));
+                return ItemUseOutcome.HANDLED;
+            }
+            boolean crossDim = hasCrossDimensionTarget(serverLevel, souls);
+            int requiredTier = crossDim ? 3 : 1;
+            int xpCost = crossDim ? 10 : 4;
+            float healthCost = crossDim ? 4.0f : 2.0f;
+            tryStartOccultRitual(
+                    serverLevel, pos, player, stack, altar,
+                    VoodooAltarBlockEntity.RitualType.SOUL_SWAP, 60, requiredTier, xpCost, healthCost,
+                    Component.translatable("message.voodoocraft.ritual.swap.started")
+            );
+            return ItemUseOutcome.HANDLED;
+        }
+
+        if (isEnderPearl) {
+            if (!config.enableSummonRitual) {
+                VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.ritual_disabled"));
+                return ItemUseOutcome.HANDLED;
+            }
+            if (soulCount != 1) {
+                VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.need_souls", "1"));
+                return ItemUseOutcome.HANDLED;
+            }
+            boolean crossDim = hasCrossDimensionTarget(serverLevel, souls);
+            int requiredTier = crossDim ? 3 : 2;
+            int xpCost = crossDim ? 12 : 6;
+            float healthCost = crossDim ? 6.0f : 4.0f;
+            int warnSeconds = Math.max(1, config.summonWarningTicks / 20);
+            tryStartOccultRitual(
+                    serverLevel, pos, player, stack, altar,
+                    VoodooAltarBlockEntity.RitualType.SUMMON, 40, requiredTier, xpCost, healthCost,
+                    Component.translatable("message.voodoocraft.ritual.summon.started", souls.get(0).targetName(), warnSeconds)
+            );
+            return ItemUseOutcome.HANDLED;
+        }
+
+        // Fermented Spider Eye -> Hex Transfer
+        if (!config.enableHexTransferRitual) {
+            VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.ritual_disabled"));
+            return ItemUseOutcome.HANDLED;
+        }
+        if (soulCount != 1) {
+            VoodooAltarBlockEntity.sendActionBar(player, Component.translatable("message.voodoocraft.altar.need_souls", "1"));
+            return ItemUseOutcome.HANDLED;
+        }
+        tryStartOccultRitual(
+                serverLevel, pos, player, stack, altar,
+                VoodooAltarBlockEntity.RitualType.HEX_TRANSFER, 60, 1, 3, 2.0f,
+                Component.translatable("message.voodoocraft.ritual.hex.started", souls.get(0).targetName())
+        );
+        return ItemUseOutcome.HANDLED;
+    }
+
+    private static void tryStartOccultRitual(
+            ServerLevel serverLevel,
+            BlockPos pos,
+            Player player,
+            ItemStack catalyst,
+            VoodooAltarBlockEntity altar,
+            VoodooAltarBlockEntity.RitualType type,
+            int durationTicks,
+            int requiredTier,
+            int xpCost,
+            float healthCost,
+            Component startedMessage
+    ) {
+        RitualCircleDetector.CircleScanResult scan = RitualCircleDetector.scan(serverLevel, pos);
+        if (scan.tier() < requiredTier) {
+            RitualCircleDetector.spawnMissingGuideParticles(serverLevel, scan);
+            VoodooAltarBlockEntity.sendActionBar(player, Component.translatable(
+                    "message.voodoocraft.circle.tier_required",
+                    RitualCircleDetector.tierName(requiredTier),
+                    RitualCircleDetector.formatMissingSummary(scan)
+            ));
+            return;
+        }
+
+        if (!player.hasInfiniteMaterials()) {
+            if (xpCost > 0 && player.experienceLevel < xpCost) {
+                VoodooAltarBlockEntity.sendActionBar(player, Component.translatableWithFallback(
+                        "message.voodoocraft.altar.insufficient_xp",
+                        "You need at least %s XP levels to perform this ritual.",
+                        xpCost
+                ));
+                return;
+            }
+            if (healthCost > 0.0f && player.getHealth() <= healthCost) {
+                VoodooAltarBlockEntity.sendActionBar(player, Component.translatableWithFallback(
+                        "message.voodoocraft.altar.insufficient_health",
+                        "You need more than %s health to perform the blood sacrifice.",
+                        VoodooAltarBlockEntity.formatHealthCost(healthCost)
+                ));
+                return;
+            }
+            catalyst.shrink(1);
+        }
+
+        altar.startOccultRitual(player, type, durationTicks, scan.tier(), xpCost, healthCost);
+        serverLevel.playSound((Player) null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0f, 0.80f);
+        serverLevel.playSound((Player) null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 0.90f, 0.90f);
+        VoodooAltarBlockEntity.sendActionBar(player, startedMessage);
+    }
+
+    private static boolean containsBossSoul(ServerLevel altarLevel, List<BoundTarget> souls) {
+        MinecraftServer server = altarLevel.getServer();
+        for (BoundTarget soul : souls) {
+            if (VoodooAltarBlockEntity.isBossEntityType(soul.entityTypeId())) {
+                return true;
+            }
+            if (server != null) {
+                LivingEntity entity = findLoadedLivingEntity(server, soul.targetUuid());
+                if (entity != null && VoodooDamageHelper.isBoss(entity)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasCrossDimensionTarget(ServerLevel altarLevel, List<BoundTarget> souls) {
+        MinecraftServer server = altarLevel.getServer();
+        if (server == null) {
+            return false;
+        }
+        for (BoundTarget soul : souls) {
+            LivingEntity entity = findLoadedLivingEntity(server, soul.targetUuid());
+            if (entity != null && entity.level().dimension() != altarLevel.dimension()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static LivingEntity findLoadedLivingEntity(MinecraftServer server, UUID uuid) {
+        if (uuid == null) {
+            return null;
+        }
+        ServerPlayer onlinePlayer = server.getPlayerList().getPlayer(uuid);
+        if (onlinePlayer != null) {
+            return onlinePlayer;
+        }
+        for (ServerLevel level : server.getAllLevels()) {
+            Entity entity = level.getEntity(uuid);
+            if (entity instanceof LivingEntity living) {
+                return living;
+            }
+        }
+        return null;
     }
 
     private static boolean isWaterBottle(ItemStack stack) {

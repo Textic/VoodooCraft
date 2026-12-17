@@ -27,6 +27,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 //?} else {
 /*import java.util.List;
+import net.minecraft.world.InteractionResultHolder;
 *///?}
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -230,6 +231,55 @@ public class TaglockNeedleItem extends Item {
 
         return InteractionResult.SUCCESS;
     }
+
+    private InteractionResult handleSelfDraw(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!player.isShiftKeyDown() || isFilled(stack)) {
+            return InteractionResult.PASS;
+        }
+        if (level instanceof ServerLevel serverLevel) {
+            BoundTarget selfTarget = new BoundTarget(
+                    player.getUUID(),
+                    player.getName().getString(),
+                    true,
+                    "minecraft:player",
+                    Optional.of(player.getUUID())
+            );
+            setBoundTarget(stack, selfTarget);
+            if (player.getHealth() > 1.0f) {
+                VoodooDamageHelper.hurt(serverLevel, player, serverLevel.damageSources().thorns(player), 0.5f);
+            }
+            double fxY = player.getY() + player.getBbHeight() * 0.6;
+            serverLevel.playSound(null, player.getX(), fxY, player.getZ(),
+                    SoundEvents.BEE_STING, SoundSource.PLAYERS, 0.65f, 1.35f);
+            serverLevel.sendParticles(ParticleTypes.CRIT,
+                    player.getX(), fxY, player.getZ(), 5, 0.2, 0.2, 0.2, 0.04);
+            VoodooEffectDispatcher.sendOverlay(player,
+                    Component.translatable("message.voodoocraft.taglock.collected_self")
+                            .withStyle(ChatFormatting.LIGHT_PURPLE));
+            if (player instanceof ServerPlayer serverPlayer) {
+                VoodooDamageHelper.awardAdvancement(serverPlayer, "first_taglock");
+            }
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    //? if >=1.21.11 {
+    @Override
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        return handleSelfDraw(level, player, hand);
+    }
+    //?} else {
+    /*@Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        InteractionResult result = handleSelfDraw(level, player, hand);
+        if (result == InteractionResult.SUCCESS) {
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        }
+        return InteractionResultHolder.pass(stack);
+    }
+    *///?}
 
     private void buildTooltip(ItemStack stack, Consumer<Component> tooltipAdder) {
         BoundTarget target = getBoundTarget(stack);

@@ -164,6 +164,25 @@ public class VoodooConfig {
     public boolean enablePortalTeleport = true;
     public boolean enableFallDamageSympathy = true;
     public float minFallDamageBlocks = 3.5f;
+    public boolean enableOccultRituals = true;
+    public boolean enableSoulLink = true;
+    public int soulLinkMaxSouls = 4;
+    public int soulLinkDurationTicks = 6000;
+    public int soulLinkBossDurationTicks = 3600;
+    public float maxSoulLinkHealthCap = -1.0f;
+    public boolean soulLinkRequireSourceLoaded = true;
+    public boolean allowNetherStarPermanentSoulLink = true;
+    public boolean enablePossessionRitual = true;
+    public int possessionDurationTicks = 400;
+    public int possessionCooldownTicks = 2400;
+    public boolean allowBossPossession = false;
+    public boolean enableSoulSwapRitual = true;
+    public boolean allowBossSwap = false;
+    public boolean enableSummonRitual = true;
+    public int summonWarningTicks = 100;
+    public boolean enableHexTransferRitual = true;
+    public float hexTransferDrainDamage = 6.0f;
+    public boolean giveGrimoireOnFirstJoin = true;
     public int worldHazardTickInterval = 10;
     public int voidCurseMaxTicks = 100;
 
@@ -191,6 +210,25 @@ public class VoodooConfig {
         copy.enablePortalTeleport = this.enablePortalTeleport;
         copy.enableFallDamageSympathy = this.enableFallDamageSympathy;
         copy.minFallDamageBlocks = this.minFallDamageBlocks;
+        copy.enableOccultRituals = this.enableOccultRituals;
+        copy.enableSoulLink = this.enableSoulLink;
+        copy.soulLinkMaxSouls = this.soulLinkMaxSouls;
+        copy.soulLinkDurationTicks = this.soulLinkDurationTicks;
+        copy.soulLinkBossDurationTicks = this.soulLinkBossDurationTicks;
+        copy.maxSoulLinkHealthCap = this.maxSoulLinkHealthCap;
+        copy.soulLinkRequireSourceLoaded = this.soulLinkRequireSourceLoaded;
+        copy.allowNetherStarPermanentSoulLink = this.allowNetherStarPermanentSoulLink;
+        copy.enablePossessionRitual = this.enablePossessionRitual;
+        copy.possessionDurationTicks = this.possessionDurationTicks;
+        copy.possessionCooldownTicks = this.possessionCooldownTicks;
+        copy.allowBossPossession = this.allowBossPossession;
+        copy.enableSoulSwapRitual = this.enableSoulSwapRitual;
+        copy.allowBossSwap = this.allowBossSwap;
+        copy.enableSummonRitual = this.enableSummonRitual;
+        copy.summonWarningTicks = this.summonWarningTicks;
+        copy.enableHexTransferRitual = this.enableHexTransferRitual;
+        copy.hexTransferDrainDamage = this.hexTransferDrainDamage;
+        copy.giveGrimoireOnFirstJoin = this.giveGrimoireOnFirstJoin;
         copy.worldHazardTickInterval = this.worldHazardTickInterval;
         copy.voidCurseMaxTicks = this.voidCurseMaxTicks;
         return copy;
@@ -323,6 +361,30 @@ public class VoodooConfig {
         }
         if (Float.isNaN(this.minFallDamageBlocks) || Float.isInfinite(this.minFallDamageBlocks) || this.minFallDamageBlocks < 1.0f) {
             this.minFallDamageBlocks = fallback.minFallDamageBlocks;
+        }
+        if (this.soulLinkMaxSouls < 2) {
+            this.soulLinkMaxSouls = fallback.soulLinkMaxSouls;
+        }
+        if (this.soulLinkDurationTicks < 200) {
+            this.soulLinkDurationTicks = fallback.soulLinkDurationTicks;
+        }
+        if (this.soulLinkBossDurationTicks < 200) {
+            this.soulLinkBossDurationTicks = fallback.soulLinkBossDurationTicks;
+        }
+        if (Float.isNaN(this.maxSoulLinkHealthCap) || Float.isInfinite(this.maxSoulLinkHealthCap)) {
+            this.maxSoulLinkHealthCap = fallback.maxSoulLinkHealthCap;
+        }
+        if (this.possessionDurationTicks < 40) {
+            this.possessionDurationTicks = fallback.possessionDurationTicks;
+        }
+        if (this.possessionCooldownTicks < 0) {
+            this.possessionCooldownTicks = fallback.possessionCooldownTicks;
+        }
+        if (this.summonWarningTicks < 20) {
+            this.summonWarningTicks = fallback.summonWarningTicks;
+        }
+        if (Float.isNaN(this.hexTransferDrainDamage) || Float.isInfinite(this.hexTransferDrainDamage) || this.hexTransferDrainDamage < 0.0f) {
+            this.hexTransferDrainDamage = fallback.hexTransferDrainDamage;
         }
         if (this.worldHazardTickInterval < 1) {
             this.worldHazardTickInterval = fallback.worldHazardTickInterval;

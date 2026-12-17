@@ -36,11 +36,11 @@ In your GitHub repository, open **Settings -> Secrets and variables -> Actions -
 
 ## Step 3: Publish an Existing GitHub Release (15-Second Manual Trigger)
 
-After adding your secrets, you can immediately upload an already-built GitHub Release (such as `v1.2.2` or `latest`) **without rebuilding all 12 JARs**:
+After adding your secrets, you can immediately upload an already-built GitHub Release (such as `v2.0.0` or `latest`) **without rebuilding all 12 JARs**:
 
 1. Open the **Actions** tab on GitHub -> select **Publish to Modrinth & CurseForge** (`.github/workflows/publish-platforms.yml`).
 2. Click **Run workflow**.
-3. Leave `release_tag` as `latest` (or enter a specific tag like `v1.2.2`) and click **Run workflow**.
+3. Leave `release_tag` as `latest` (or enter a specific tag like `v2.0.0`) and click **Run workflow**.
 
 Or trigger it from the command line with GitHub CLI:
 
@@ -85,5 +85,5 @@ Every JAR matching `voodoocraft-<version>+<mc>-<loader>.jar` is uploaded with ex
 - **Idempotent Modrinth Retries**: Checks existing Modrinth versions first and skips any `version_number` (`<ver>+<mc>-<loader>`) already uploaded, so re-running a partially completed upload is completely safe.
 - **Local Dry Run**: Preview all 12 upload plans locally without sending any network POST requests:
   ```bash
-  python3 tools/publish_platforms.py --jars-dir build/libs/all --version 1.3.0 --dry-run
+  python3 tools/publish_platforms.py --jars-dir build/libs/all --version 2.0.0 --dry-run
   ```

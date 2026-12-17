@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "minecraft:bone",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "id": "voodoocraft:voodoo_grimoire",
+    "count": 1
+  }
+}

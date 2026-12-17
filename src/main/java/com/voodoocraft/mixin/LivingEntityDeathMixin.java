@@ -1,6 +1,8 @@
 package com.voodoocraft.mixin;
 
 import com.voodoocraft.engine.VoodooWorldEngine;
+import com.voodoocraft.ritual.PossessionManager;
+import com.voodoocraft.ritual.SoulLinkManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,6 +24,8 @@ public abstract class LivingEntityDeathMixin {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.level() instanceof ServerLevel serverLevel) {
             VoodooWorldEngine.onLivingEntityDeath(serverLevel, self);
+            SoulLinkManager.onLivingEntityDeath(serverLevel, self);
+            PossessionManager.onEntityDeath(self);
         }
     }
 }
