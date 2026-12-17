@@ -168,7 +168,18 @@ def verify_jar(jar_path: Path, mc_version: str, loader: str, expected_major: int
                 if PLACEHOLDER_RE.search(meta_text):
                     errors.append("unexpanded placeholder in fabric.mod.json")
                 try:
-                    json.loads(meta_text)
+                    fmj = json.loads(meta_text)
+                    authors = fmj.get("authors", [])
+                    if "Textic" not in authors:
+                        errors.append(f"fabric.mod.json authors missing 'Textic': {authors!r}")
+                    if fmj.get("license") != "MIT":
+                        errors.append(f"fabric.mod.json license={fmj.get('license')!r}, expected 'MIT'")
+                    if fmj.get("icon") != "assets/voodoocraft/icon.png":
+                        errors.append(f"fabric.mod.json icon={fmj.get('icon')!r}, expected 'assets/voodoocraft/icon.png'")
+                    contact = fmj.get("contact", {})
+                    for key in ("homepage", "sources", "issues"):
+                        if not contact.get(key):
+                            errors.append(f"fabric.mod.json missing contact.{key}")
                 except json.JSONDecodeError as exc:
                     errors.append(f"invalid JSON in fabric.mod.json: {exc}")
         elif loader == "neoforge":
@@ -184,6 +195,31 @@ def verify_jar(jar_path: Path, mc_version: str, loader: str, expected_major: int
                     errors.append("unexpanded placeholder in META-INF/neoforge.mods.toml")
                 if 'config = "voodoocraft.mixins.json"' not in toml_text:
                     errors.append("voodoocraft.mixins.json not registered in META-INF/neoforge.mods.toml")
+                if 'authors = "Textic"' not in toml_text:
+                    errors.append("authors = \"Textic\" missing in META-INF/neoforge.mods.toml")
+                if 'license = "MIT"' not in toml_text:
+                    errors.append("license = \"MIT\" missing in META-INF/neoforge.mods.toml")
+                if 'logoFile = "assets/voodoocraft/icon.png"' not in toml_text:
+                    errors.append("logoFile missing in META-INF/neoforge.mods.toml")
+                if 'issueTrackerURL = "https://github.com/Textic/VoodooCraft/issues"' not in toml_text:
+                    errors.append("issueTrackerURL missing in META-INF/neoforge.mods.toml")
+                if 'displayURL = "https://github.com/Textic/VoodooCraft"' not in toml_text:
+                    errors.append("displayURL missing in META-INF/neoforge.mods.toml")
+
+        # 3b. Official 512x512 RGBA mod icon & embedded LICENSE file
+        icon_path = "assets/voodoocraft/icon.png"
+        if icon_path not in name_set:
+            errors.append(f"missing official mod icon: {icon_path}")
+        else:
+            icon_issue = check_png_rgba(zf.read(icon_path), 512)
+            if icon_issue:
+                errors.append(f"{icon_path}: {icon_issue}")
+
+        license_entry = "LICENSE_voodoocraft" if "LICENSE_voodoocraft" in name_set else ("LICENSE" if "LICENSE" in name_set else None)
+        if license_entry is None:
+            errors.append("missing LICENSE (or LICENSE_voodoocraft) in JAR root")
+        elif len(zf.read(license_entry).strip()) == 0:
+            errors.append(f"empty license file in JAR: {license_entry}")
 
         # 4. Mixin config & all 5 compiled Mixin classes
         if "voodoocraft.mixins.json" not in name_set:
