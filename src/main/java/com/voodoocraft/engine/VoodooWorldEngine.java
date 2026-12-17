@@ -83,6 +83,26 @@ public final class VoodooWorldEngine {
     }
 
     /**
+     * Called by {@code PlayerDropMixin} when a player drops a Voodoo Doll.
+     * Applies a visible shared cooldown across all 3 doll tiers on standing Q-throws (preventing
+     * multi-doll drop-pickup spam juggling), while allowing Sneak + Q gentle drops without cooldown.
+     */
+    public static void onDollDropped(ServerPlayer player, ItemEntity entity, boolean gentleDrop) {
+        trackDroppedDoll(entity);
+        ItemStack stack = entity.getItem();
+        if (gentleDrop || !(stack.getItem() instanceof VoodooDollItem doll) || !VoodooDollItem.isBound(stack)) {
+            return;
+        }
+        VoodooItemEntityAccess access = (VoodooItemEntityAccess) entity;
+        if (VoodooEffectDispatcher.isOnCooldown(player, stack)) {
+            access.voodoocraft$setProcessedThrow(true);
+            return;
+        }
+        int cd = Math.max(25, doll.getTier().settings().cooldownTicks);
+        VoodooEffectDispatcher.addSharedDollCooldown(player, cd);
+    }
+
+    /**
      * Plays the eerie soul-release cue and displays the unbind actionbar message to the doll's holder.
      */
     public static void notifyDollAutoUnbound(ServerPlayer player, ItemStack stack) {
@@ -662,8 +682,9 @@ public final class VoodooWorldEngine {
 
         if (!access.voodoocraft$hasProcessedThrow() && aliveTicks >= 2) {
             access.voodoocraft$setProcessedThrow(true);
-            if (!access.voodoocraft$isGentleDrop() && currentVel.lengthSqr() > 0.04) {
-                Vec3 impulse = new Vec3(currentVel.x * 2.6, Math.max(0.25, currentVel.y * 2.0 + 0.2), currentVel.z * 2.6);
+            double currHoriz = Math.hypot(currentVel.x, currentVel.z);
+            if (!access.voodoocraft$isGentleDrop() && !entity.onGround() && currHoriz > 0.12) {
+                Vec3 impulse = new Vec3(currentVel.x * 0.95, Math.max(0.14, currentVel.y * 0.65 + 0.06), currentVel.z * 0.95);
                 VoodooEffectDispatcher.CurseResult result = VoodooEffectDispatcher.applyVelocityPush(
                         level, entity.position(), owner, stack, tier, impulse);
                 if (result.triggered()) {
@@ -673,10 +694,12 @@ public final class VoodooWorldEngine {
                 }
             }
         } else if (lastVel != null && access.voodoocraft$getPushCooldown() <= 0) {
-            Vec3 delta = currentVel.subtract(lastVel);
-            double horizontalDelta = Math.hypot(delta.x, delta.z);
-            if (horizontalDelta > 0.22 || delta.y > 0.25) {
-                Vec3 impulse = new Vec3(delta.x * 2.2, Math.max(0.2, delta.y * 1.8), delta.z * 2.2);
+            double currHoriz = Math.hypot(currentVel.x, currentVel.z);
+            double lastHoriz = Math.hypot(lastVel.x, lastVel.z);
+            boolean horizAccel = currHoriz > lastHoriz + 0.20 && currHoriz > 0.24;
+            boolean vertAccel = !entity.onGround() && currentVel.y > 0.22 && (currentVel.y - lastVel.y) > 0.24;
+            if (horizAccel || vertAccel) {
+                Vec3 impulse = new Vec3(currentVel.x * 0.95, Math.max(0.14, currentVel.y * 0.85), currentVel.z * 0.95);
                 VoodooEffectDispatcher.CurseResult result = VoodooEffectDispatcher.applyVelocityPush(
                         level, entity.position(), owner, stack, tier, impulse);
                 if (result.triggered()) {

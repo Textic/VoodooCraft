@@ -8,6 +8,7 @@ import com.voodoocraft.data.WardTableSavedData;
 import com.voodoocraft.item.VoodooDollItem;
 import com.voodoocraft.item.VoodooWardItem;
 import com.voodoocraft.network.ModNetworking;
+import com.voodoocraft.registry.ModItems;
 import com.voodoocraft.util.VoodooDamageHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
@@ -41,7 +42,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Central sympathetic voodoo curse pipeline.
@@ -50,8 +54,21 @@ import java.util.UUID;
  * atmospheric feedback, and reports target mortality back to callers.
  */
 public final class VoodooEffectDispatcher {
+    private static final Map<UUID, Long> LAST_VELOCITY_PUSH_TICK = new ConcurrentHashMap<>();
 
     private VoodooEffectDispatcher() {
+    }
+
+    private static boolean isOnTargetPushCooldown(UUID targetUuid, long now, long minTicks) {
+        Long lastTick = LAST_VELOCITY_PUSH_TICK.get(targetUuid);
+        return lastTick != null && now >= lastTick && (now - lastTick) < minTicks;
+    }
+
+    private static void recordTargetPush(UUID targetUuid, long now) {
+        if (LAST_VELOCITY_PUSH_TICK.size() > 512) {
+            LAST_VELOCITY_PUSH_TICK.entrySet().removeIf(e -> now < e.getValue() || (now - e.getValue()) > 1200L);
+        }
+        LAST_VELOCITY_PUSH_TICK.put(targetUuid, now);
     }
 
     public record CurseResult(boolean triggered, boolean blockedByWard, boolean targetDied,
@@ -91,6 +108,15 @@ public final class VoodooEffectDispatcher {
         //?} else {
         /*player.getCooldowns().addCooldown(stack.getItem(), ticks);
         *///?}
+    }
+
+    public static void addSharedDollCooldown(Player player, int ticks) {
+        if (ticks <= 0) {
+            return;
+        }
+        addCooldown(player, new ItemStack(ModItems.strawVoodooDoll()), ticks);
+        addCooldown(player, new ItemStack(ModItems.soulVoodooDoll()), ticks);
+        addCooldown(player, new ItemStack(ModItems.abyssalVoodooDoll()), ticks);
     }
 
     public static boolean isOnCooldown(Player player, ItemStack stack) {
@@ -174,22 +200,37 @@ public final class VoodooEffectDispatcher {
         if (ctx == null) {
             return CurseResult.FAILED;
         }
+        LivingEntity target = ctx.target();
+        ServerLevel targetLevel = ctx.targetLevel();
+        long now = targetLevel.getGameTime();
+        long minTicks = Math.max(12L, tier.settings().cooldownTicks);
+        if (isOnTargetPushCooldown(target.getUUID(), now, minTicks)) {
+            long remainingTicks = minTicks - (now - LAST_VELOCITY_PUSH_TICK.getOrDefault(target.getUUID(), now));
+            String remainingSeconds = String.format(Locale.ROOT, "%.1f", Math.max(0.1, remainingTicks / 20.0));
+            sendOverlay(owner,
+                    Component.translatable("message.voodoocraft.curse.cooldown", remainingSeconds)
+                            .withStyle(ChatFormatting.YELLOW));
+            return CurseResult.FAILED;
+        }
+
         CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.LAUNCH, dollStack, tier);
         if (wardBlock != null) {
             return wardBlock;
         }
 
-        LivingEntity target = ctx.target();
-        ServerLevel targetLevel = ctx.targetLevel();
         Vec3 look = owner.getLookAngle().normalize();
-        float power = (0.65f + 0.95f * Math.max(0.0f, Math.min(1.0f, charge))) * tier.settings().launchPower;
+        float clampedCharge = Math.max(0.0f, Math.min(1.0f, charge));
+        float scale = tier.settings().launchPower;
+        float power = (0.28f + 0.20f * clampedCharge) * scale;
+        double minLift = Math.min(0.35, 0.18 + 0.055 * scale);
 
         double vx = look.x * power;
-        double vy = Math.max(0.35, look.y * power + 0.35);
+        double vy = Math.max(minLift, look.y * power + minLift);
         double vz = look.z * power;
 
         target.setDeltaMovement(vx, vy, vz);
         syncVelocity(target);
+        recordTargetPush(target.getUUID(), now);
 
         targetLevel.sendParticles(ParticleTypes.PORTAL,
                 target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
@@ -209,25 +250,34 @@ public final class VoodooEffectDispatcher {
         if (ctx == null) {
             return CurseResult.FAILED;
         }
+        LivingEntity target = ctx.target();
+        ServerLevel targetLevel = ctx.targetLevel();
+        long now = targetLevel.getGameTime();
+        long minTicks = Math.max(25L, tier.settings().cooldownTicks);
+        if (isOnTargetPushCooldown(target.getUUID(), now, minTicks)) {
+            return CurseResult.FAILED;
+        }
+
         CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.LAUNCH, dollStack, tier);
         if (wardBlock != null) {
             return wardBlock;
         }
 
-        LivingEntity target = ctx.target();
-        ServerLevel targetLevel = ctx.targetLevel();
         double scale = tier.settings().launchPower;
-        double vx = clamp(impulse.x * scale, -2.2, 2.2);
-        double vy = clamp(Math.max(0.18, impulse.y * scale), -1.8, 1.8);
-        double vz = clamp(impulse.z * scale, -2.2, 2.2);
+        double minLift = Math.min(0.32, 0.12 + 0.06 * scale);
+        double vx = clamp(impulse.x * scale, -1.65, 1.65);
+        double vy = clamp(Math.max(minLift, impulse.y * scale), -1.1, 1.1);
+        double vz = clamp(impulse.z * scale, -1.65, 1.65);
 
         Vec3 current = target.getDeltaMovement();
+        double finalY = Math.min(1.1, Math.max(current.y, vy));
         target.setDeltaMovement(
-                clamp(current.x + vx, -2.5, 2.5),
-                clamp(Math.max(current.y, 0.0) + vy, -2.0, 2.0),
-                clamp(current.z + vz, -2.5, 2.5)
+                clamp(current.x * 0.25 + vx, -1.9, 1.9),
+                finalY,
+                clamp(current.z * 0.25 + vz, -1.9, 1.9)
         );
         syncVelocity(target);
+        recordTargetPush(target.getUUID(), now);
 
         targetLevel.sendParticles(ParticleTypes.PORTAL,
                 target.getX(), target.getY() + 0.6, target.getZ(),

@@ -195,11 +195,11 @@ public class VoodooConfig {
     }
 
     private static TierSettings defaultSoul() {
-        return new TierSettings(160, -1.0, false, 1.35f, 1.35f, 25, false, false, false, false, true, 5, 4.0f);
+        return new TierSettings(160, -1.0, false, 1.35f, 1.9f, 25, false, false, false, false, true, 5, 4.0f);
     }
 
     private static TierSettings defaultAbyssal() {
-        return new TierSettings(500, -1.0, true, 2.0f, 1.85f, 12, true, true, true, false, true, 15, 6.0f);
+        return new TierSettings(500, -1.0, true, 2.0f, 3.25f, 12, true, true, true, false, true, 15, 6.0f);
     }
 
     public TierSettings forTier(VoodooTier tier) {

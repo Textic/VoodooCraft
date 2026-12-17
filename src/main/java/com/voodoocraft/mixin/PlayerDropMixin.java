@@ -67,7 +67,7 @@ public abstract class PlayerDropMixin {
             VoodooDollItem.setBoundTarget(droppedStack, bound.withOwner(self.getUUID()));
             dropped.setItem(droppedStack);
         }
-        VoodooWorldEngine.trackDroppedDoll(dropped);
+        VoodooWorldEngine.onDollDropped(self, dropped, self.isShiftKeyDown());
     }
 
     /**
