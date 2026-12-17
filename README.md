@@ -12,18 +12,18 @@ Craft and consecrate three tiers of hand-pixelled `32x32` voodoo dolls upon an i
 
 Every release builds and verifies **12 dedicated JARs** from a single Stonecutter codebase (with **72 JUnit tests** executed across all targets):
 
-| Minecraft Version | Fabric (`fabricloader >=0.20.1`) | NeoForge | Java | Artifact Filenames (`v1.2.2`) |
+| Minecraft Version | Fabric (`fabricloader >=0.20.1`) | NeoForge | Java | Artifact Filenames (`v1.3.0`) |
 | --- | --- | --- | --- | --- |
-| **1.21.1** | Supported (`1.21.1`) | Supported (`NeoForge 21.1+`) | Java 21 | `voodoocraft-1.2.2+1.21.1-fabric.jar` / `-neoforge.jar` |
-| **1.21.11** | Supported (`1.21.11`) | Supported (`NeoForge 21.11+`) | Java 21 | `voodoocraft-1.2.2+1.21.11-fabric.jar` / `-neoforge.jar` |
-| **26.1.2** | Supported (`>=26.1 <26.2`) | Supported (`NeoForge 26.1+`) | Java 25 | `voodoocraft-1.2.2+26.1.2-fabric.jar` / `-neoforge.jar` |
-| **26.2** | Supported (`>=26.2 <26.3`) | Supported (`NeoForge 26.2+`) | Java 25 | `voodoocraft-1.2.2+26.2-fabric.jar` / `-neoforge.jar` |
-| **26.3** | Supported (`>=26.3 <26.4`) | Supported (`NeoForge 26.3+`) | Java 25 | `voodoocraft-1.2.2+26.3-fabric.jar` / `-neoforge.jar` |
-| **26.4** | Supported (`>=26.4 <26.5`) | Supported (`NeoForge 26.4+`) | Java 25 | `voodoocraft-1.2.2+26.4-fabric.jar` / `-neoforge.jar` |
+| **1.21.1** | Supported (`1.21.1`) | Supported (`NeoForge 21.1+`) | Java 21 | `voodoocraft-1.3.0+1.21.1-fabric.jar` / `-neoforge.jar` |
+| **1.21.11** | Supported (`1.21.11`) | Supported (`NeoForge 21.11+`) | Java 21 | `voodoocraft-1.3.0+1.21.11-fabric.jar` / `-neoforge.jar` |
+| **26.1.2** | Supported (`>=26.1 <26.2`) | Supported (`NeoForge 26.1+`) | Java 25 | `voodoocraft-1.3.0+26.1.2-fabric.jar` / `-neoforge.jar` |
+| **26.2** | Supported (`>=26.2 <26.3`) | Supported (`NeoForge 26.2+`) | Java 25 | `voodoocraft-1.3.0+26.2-fabric.jar` / `-neoforge.jar` |
+| **26.3** | Supported (`>=26.3 <26.4`) | Supported (`NeoForge 26.3+`) | Java 25 | `voodoocraft-1.3.0+26.3-fabric.jar` / `-neoforge.jar` |
+| **26.4** | Supported (`>=26.4 <26.5`) | Supported (`NeoForge 26.4+`) | Java 25 | `voodoocraft-1.3.0+26.4-fabric.jar` / `-neoforge.jar` |
 
 - **Fabric requirements**: Fabric Loader `>=0.20.1` and **Fabric API** matching your Minecraft version.
 - **NeoForge requirements**: NeoForge matching your Minecraft version.
-- **No external library mods required**: Pure vanilla-aligned registries, data components, and 5 targeted mixins.
+- **No external library mods required**: Pure vanilla-aligned registries, data components, and 6 targeted mixins.
 
 ---
 
@@ -43,17 +43,17 @@ Every release builds and verifies **12 dedicated JARs** from a single Stonecutte
   - Irreversible: the Nether Star cannot be recovered, and Eternal status survives Cleansing and Unbinding rituals.
   - **Void safety remains Tier III exclusive**: Eternal Tier I and Tier II dolls are still permanently lost if thrown into the Void; only Tier III (Abyssal) returns to its owner from lava and the Void.
 - **Taglock Needle & Persistent Bed DNA**:
-  - Prick any living mob or player directly, sneak within a **120-degree rear cone** for silent zero-damage stealth extraction, or right-click either half of a bed to extract lingering essence from the last player who slept in it (stored persistently via `BedOwnerSavedData`).
+  - Prick any living mob or player directly (including **any Ender Dragon body part** -- head, neck, body, wings, or tail!), sneak within a **120-degree rear cone** for silent zero-damage stealth extraction, or right-click either half of a bed to extract lingering essence from the last player who slept in it (stored persistently via `BedOwnerSavedData`).
 - **In-Hand Combos & Full World-Entity Sympathy**:
   - **In-Hand**: Hold-and-release Telekinetic Launch, plus dual-hand combos with **Voodoo Pin**, **Flint & Steel**, **Fire Charge**, **Water Bucket**, **Snowball**, and **Powder Snow Bucket**.
-  - **In-World**: Throw (`Q`) vs gentle drop (`Sneak + Q`), pistons, fast water, wind charges, explosions, water/cauldron drowning, fire/campfires/magma, lava & lava cauldrons, void suspension, cactus/sweet berry bushes/pointed dripstone, powder snow freezing, falling anvils, lightning bolts, and splash & lingering potions.
+  - **In-World**: Throw (`Q`) vs gentle drop (`Sneak + Q`), pistons, fast water, wind charges, explosions, **Height-Based Fall Damage Sympathy** (drops above `3.5` blocks with Hay Bale `80%` reduction & Water/Slime/Cobweb/Powder Snow cushioning), **Nether & End Portal Teleportation** (banish bound victims across dimensions!), water/cauldron drowning, fire/campfires/magma, lava & lava cauldrons, void suspension, cactus/sweet berry bushes/pointed dripstone, powder snow gradual freezing, falling anvils, lightning bolts, and splash & lingering potions.
 - **Counterplay, Bound Voodoo Wards & Ward Table**:
   - **Bound Voodoo Wards (Players & Mobs)**: A **Voodoo Ward** (`12` charges by default) must be **bound to a specific Player or Mob** to activate (unbound Wards are inactive). **Sneak + Right-Click** in hand to self-bind instantly, or bind on a **Voodoo Altar** with a **filled Taglock Needle / Player Head** to protect friends, pets, villagers, or any mob (cleanse with Milk/Water on the Altar to reassign).
   - Build one or more **Voodoo Ward Tables** (`voodoocraft:ward_table`) at your base: each table holds and displays up to **6 bound Voodoo Wards in 3D**, protecting **every bound Player or Mob** (you, teammates, and favorite mobs simultaneously!) once inventory Wards run out -- **remotely across dimensions and even while base chunks are unloaded**!
   - Whenever a bound Voodoo Ward **shatters** (from inventory or a Ward Table), a protected player sees a full-screen **Totem-of-Undying style Voodoo Ward pop-up animation** with Totem sound & particles, and the attacker's doll immediately unbinds (**Void throws shatter at most 1 Ward**, returning Tier III unbound while Tier I & II are lost in the Void).
   - Atmospheric particle, sound, and actionbar alerts let victims sense active curses.
 - **Zero-Boilerplate Server Configuration**:
-  - Clean auto-generated `config/voodoocraft.json` controlling every per-tier stat (`unbindOnTargetDeath`, `unbindOnVoidReturnKill`), Ward shatter unbinding (`unbindOnWardShatter`), Eternal Infusion (`enableNetherStarInfusion`), Voodoo Ward Table settings (`enableWardTable`, `wardTableCrossDimensional`, `wardTableWorksUnloaded`), PvP toggles, boss scaling, ward charges, and hazard tick intervals.
+  - Clean auto-generated `config/voodoocraft.json` controlling every per-tier stat (`unbindOnTargetDeath`, `unbindOnVoidReturnKill`), Ward shatter unbinding (`unbindOnWardShatter`), Eternal Infusion (`enableNetherStarInfusion`), Voodoo Ward Table settings (`enableWardTable`, `wardTableCrossDimensional`, `wardTableWorksUnloaded`), Portal Teleportation (`enablePortalTeleport`), Fall Damage Sympathy (`enableFallDamageSympathy`, `minFallDamageBlocks`), PvP toggles, boss scaling, ward charges, and hazard tick intervals.
 - **9 Progression Advancements**:
   - Full English advancement tree from crafting the Voodoo Altar (`VoodooCraft`) to triggering an Abyssal Void Return (`Back from the Brink`).
 
@@ -74,7 +74,7 @@ See the [Getting Started Guide](docs/wiki/Getting-Started.md) for all crafting g
 
 ## Installation
 
-1. Download the JAR matching your **Minecraft version** and **mod loader** (Fabric or NeoForge) from the [GitHub Releases](https://github.com/Textic/VoodooCraft/releases) page.
+1. Download the JAR matching your **Minecraft version** and **mod loader** (Fabric or NeoForge) from [Modrinth](https://modrinth.com/mod/voodoocraft), [CurseForge](https://www.curseforge.com/minecraft/mc-mods/voodoocraft-rituals-wards), or [GitHub Releases](https://github.com/Textic/VoodooCraft/releases).
 2. If using **Fabric**, ensure **Fabric Loader `>=0.20.1`** and **Fabric API** are installed.
 3. If using **NeoForge**, ensure the matching **NeoForge** version is installed.
 4. Drop `voodoocraft-<version>+<mc>-<loader>.jar` into your `.minecraft/mods/` (or server `mods/`) folder.

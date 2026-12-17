@@ -72,6 +72,17 @@ public class TaglockNeedleItem extends Item {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity interactionTarget,
                                                   InteractionHand usedHand) {
+        Vec3 effectPos = interactionTarget.position().add(0.0, interactionTarget.getBbHeight() * 0.6, 0.0);
+        return extractFromEntity(stack, player, interactionTarget, usedHand, effectPos);
+    }
+
+    /**
+     * Extracts a taglock from {@code interactionTarget} and plays non-stealth feedback at {@code effectPos}.
+     * Called both by {@link #interactLivingEntity} and by {@code PlayerInteractMixin} for multi-part
+     * entities such as {@code EnderDragonPart}.
+     */
+    public InteractionResult extractFromEntity(ItemStack stack, Player player, LivingEntity interactionTarget,
+                                               InteractionHand usedHand, Vec3 effectPos) {
         if (isFilled(stack)) {
             if (!player.level().isClientSide()) {
                 VoodooEffectDispatcher.sendOverlay(player,
@@ -136,11 +147,10 @@ public class TaglockNeedleItem extends Item {
 
         if (!stealthExtraction) {
             VoodooDamageHelper.hurt(serverLevel, interactionTarget, serverLevel.damageSources().thorns(player), 0.5f);
-            serverLevel.playSound(null, interactionTarget.getX(), interactionTarget.getY(), interactionTarget.getZ(),
+            serverLevel.playSound(null, effectPos.x, effectPos.y, effectPos.z,
                     SoundEvents.BEE_STING, SoundSource.PLAYERS, 0.65f, 1.35f);
             serverLevel.sendParticles(ParticleTypes.CRIT,
-                    interactionTarget.getX(), interactionTarget.getY() + interactionTarget.getBbHeight() * 0.6,
-                    interactionTarget.getZ(), 5, 0.2, 0.2, 0.2, 0.04);
+                    effectPos.x, effectPos.y, effectPos.z, 5, 0.2, 0.2, 0.2, 0.04);
         }
 
         VoodooEffectDispatcher.sendOverlay(player,

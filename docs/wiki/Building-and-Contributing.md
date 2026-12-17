@@ -42,11 +42,12 @@ VoodooCraft/
 
 ### Targeted Mixins (`voodoocraft.mixins.json`)
 
-VoodooCraft uses exactly **5 mixins**:
+VoodooCraft uses exactly **6 mixins**:
 - `BedSleepMixin` -- records bed sleepers in `BedOwnerSavedData`
-- `ItemEntityMixin` -- grants bound doll fire immunity, intercepts damage/void-deletion, and drives world ticks
+- `ItemEntityMixin` -- grants bound doll fire immunity, intercepts damage/void-deletion, tracks fall height & portal cooldowns, and drives world ticks
 - `LivingEntityDeathMixin` -- triggers `unbindOnTargetDeath` and dropped doll return on any living entity death
-- `PlayerDropMixin` -- records owner UUID & gentle-drop (`Sneak + Q`) state on drop, and hooks `ServerPlayer#die`
+- `PlayerDropMixin` -- records owner UUID & gentle-drop (`Sneak + Q`) state on drop, applies shared cooldown, and hooks `ServerPlayer#die`
+- `PlayerInteractMixin` -- routes Taglock Needle right-clicks on any `EnderDragonPart` hitbox to the parent `EnderDragon`
 - `SplashPotionMixin` -- transfers splash potion effects to bound dolls within `3.0` blocks
 
 ---
@@ -73,11 +74,11 @@ On Windows PowerShell:
 This compiles all 12 Fabric and NeoForge subprojects, runs all **72 JUnit tests**, and collects every output JAR into `build/libs/all/`:
 
 ```text
-build/libs/all/voodoocraft-1.2.2+1.21.1-fabric.jar
-build/libs/all/voodoocraft-1.2.2+1.21.1-neoforge.jar
+build/libs/all/voodoocraft-1.3.0+1.21.1-fabric.jar
+build/libs/all/voodoocraft-1.3.0+1.21.1-neoforge.jar
 ...
-build/libs/all/voodoocraft-1.2.2+26.4-fabric.jar
-build/libs/all/voodoocraft-1.2.2+26.4-neoforge.jar
+build/libs/all/voodoocraft-1.3.0+26.4-fabric.jar
+build/libs/all/voodoocraft-1.3.0+26.4-neoforge.jar
 ```
 
 ### Verify All 12 JARs Locally
@@ -91,7 +92,7 @@ python3 tools/verify_jars.py
 - Zero duplicate zip entries
 - Exact Java bytecode major version (`65` for `1.21.x`, `69` for `26.x`)
 - Exclusive loader metadata (`fabric.mod.json` only on Fabric, `META-INF/neoforge.mods.toml` only on NeoForge) with zero unexpanded `${...}` placeholders
-- All 5 Mixin classes + `voodoocraft.mixins.json`, `assets/voodoocraft/icon.png` (`512x512` RGBA), `LICENSE`, 13 `32x32` RGBA item PNGs, 7 `16x16` RGBA block PNGs (4 Voodoo Altar + 3 Voodoo Ward Table), 8 recipes, 9 advancements, and `en_us.json`
+- All 6 Mixin classes + `voodoocraft.mixins.json`, `assets/voodoocraft/icon.png` (`512x512` RGBA), `LICENSE`, 13 `32x32` RGBA item PNGs, 7 `16x16` RGBA block PNGs (4 Voodoo Altar + 3 Voodoo Ward Table), 8 recipes, 9 advancements, and `en_us.json`
 
 ### Launch an In-IDE Minecraft Client or Server
 

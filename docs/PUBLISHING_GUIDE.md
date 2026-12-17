@@ -80,9 +80,10 @@ Every JAR matching `voodoocraft-<version>+<mc>-<loader>.jar` is uploaded with ex
 
 ### Safety & Local Dry-Run Testing
 
+- **Modrinth API v3 Environment Auto-Patch**: After each Modrinth v2 version upload (`POST /v2/version`), automatically sends `PATCH https://api.modrinth.com/v3/version/{ver_id}` with `{"environment": "client_and_server"}` so every uploaded JAR is marked as **Client and server (Required on both)**.
 - **Dynamic Tag Intersection**: Queries Modrinth's `/v2/tag/game_version` and CurseForge's `/api/game/versions` live so unsupported or not-yet-listed minor patch tags are intersected safely.
 - **Idempotent Modrinth Retries**: Checks existing Modrinth versions first and skips any `version_number` (`<ver>+<mc>-<loader>`) already uploaded, so re-running a partially completed upload is completely safe.
 - **Local Dry Run**: Preview all 12 upload plans locally without sending any network POST requests:
   ```bash
-  python3 tools/publish_platforms.py --jars-dir build/libs/all --version 1.2.2 --dry-run
+  python3 tools/publish_platforms.py --jars-dir build/libs/all --version 1.3.0 --dry-run
   ```

@@ -23,6 +23,7 @@ Sympathetic magic cuts both ways. This page covers every method for collecting e
 Right-click any living entity with an empty **Taglock Needle**:
 
 - Extracts that entity's UUID, display name, and entity type ID.
+- **Ender Dragon Multi-Part Support**: Right-clicking **any part of an Ender Dragon** (`EnderDragonPart` -- head, neck, body, wings, or tail) cleanly extracts the dragon's taglock via `PlayerInteractMixin`!
 - Inflicts **`0.5` HP** (`0.25` hearts) of thorns damage, plays a `BEE_STING` sound, and spawns `CRIT` particles -- alerting a player target that someone just pricked them.
 - Blocked on dead/removed entities, or on players when `allowPvpPlayers = false`.
 
@@ -107,7 +108,7 @@ VoodooCraft explicitly recognizes four vanilla bosses (`VoodooDamageHelper.isBos
 
 Rules:
 - Only tiers with `canBindBosses = true` (**Tier III Abyssal** by default) can bind a boss taglock at the altar or execute curses against a boss.
-- All curse damage dealt to a boss is multiplied by `bossDamageMultiplier` (`0.5x` by default).
+- All curse damage dealt to a boss is multiplied by `bossDamageMultiplier` (`0.5x` by default). For the **Ender Dragon**, curse damage routes through the dragon's head hitbox so boss-scaled damage applies consistently without vanilla's `0.25x` body-part reduction stacking on top.
 
 ---
 
@@ -154,8 +155,8 @@ Not all curses drain the ward equally (`VoodooCurseType`):
 | Ward Charges Consumed | Curse Types Deflected |
 | --- | --- |
 | **`1` charge** | Voodoo Pin Stab (`STAB`), Telekinetic Launch & Velocity Push (`LAUNCH`), Fire/Burn (`BURN`), Water/Drown (`DROWN`), Cactus/Berry/Dripstone (`PRICK`), Freeze (`FREEZE`), Splash & Lingering Potions (`POTION`) |
-| **`2` charges** | Falling Anvil (`ANVIL`), Explosions (`EXPLOSION`), Lightning Bolt (`LIGHTNING`) |
-| **`4` charges** | Lava / Lava Cauldron (`LAVA`) |
+| **`2` charges** | Fall-Distance Sympathy (`FALL`), Falling Anvil (`ANVIL`), Explosions (`EXPLOSION`), Lightning Bolt (`LIGHTNING`) |
+| **`4` charges** | Lava / Lava Cauldron (`LAVA`), Nether & End Portal Teleportation (`PORTAL`) |
 | **`1` whole Ward (max `1` Ward!)** | **Void Curse (`VOID`)** -- shatters that single Ward (never draining a 2nd Ward!), triggers the full-screen Totem-style pop-up animation, unbinds the attacker's doll (`unbindOnWardShatter = true`), and immediately ends the Void curse (returning Tier III unbound, discarding Tier I & II). |
 
 > **Defense Tip**: A fresh `12`-charge Voodoo Ward blocks up to **12** standard curses, **6** heavy world curses (Anvil/Explosion/Lightning), **3** ticks of Lava, or **1 full Void drop** (capped at 1 Ward!) -- and shattering it severs the caster's bond immediately!

@@ -15,7 +15,9 @@ public enum VoodooCurseType {
     ANVIL(2, true),
     EXPLOSION(2, true),
     LIGHTNING(2, true),
-    POTION(1, true);
+    POTION(1, true),
+    FALL(2, true),
+    PORTAL(4, true);
 
     private final int wardChargeCost;
     private final boolean worldHazard;

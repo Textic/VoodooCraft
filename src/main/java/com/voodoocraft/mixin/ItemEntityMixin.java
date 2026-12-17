@@ -57,6 +57,15 @@ public abstract class ItemEntityMixin extends Entity implements VoodooItemEntity
     @Unique
     private int voodoocraft$ticksAliveInWorld;
 
+    @Unique
+    private boolean voodoocraft$airborne;
+
+    @Unique
+    private double voodoocraft$airPeakY = Double.NEGATIVE_INFINITY;
+
+    @Unique
+    private int voodoocraft$portalCurseCooldown;
+
     protected ItemEntityMixin(EntityType<?> entityType, Level level) {
         super(entityType, level);
     }
@@ -200,5 +209,35 @@ public abstract class ItemEntityMixin extends Entity implements VoodooItemEntity
     @Override
     public void voodoocraft$setTicksAliveInWorld(int ticks) {
         this.voodoocraft$ticksAliveInWorld = ticks;
+    }
+
+    @Override
+    public boolean voodoocraft$isAirborne() {
+        return this.voodoocraft$airborne;
+    }
+
+    @Override
+    public void voodoocraft$setAirborne(boolean airborne) {
+        this.voodoocraft$airborne = airborne;
+    }
+
+    @Override
+    public double voodoocraft$getAirPeakY() {
+        return this.voodoocraft$airPeakY;
+    }
+
+    @Override
+    public void voodoocraft$setAirPeakY(double peakY) {
+        this.voodoocraft$airPeakY = peakY;
+    }
+
+    @Override
+    public int voodoocraft$getPortalCurseCooldown() {
+        return this.voodoocraft$portalCurseCooldown;
+    }
+
+    @Override
+    public void voodoocraft$setPortalCurseCooldown(int ticks) {
+        this.voodoocraft$portalCurseCooldown = ticks;
     }
 }

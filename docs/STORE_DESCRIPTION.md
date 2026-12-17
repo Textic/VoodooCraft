@@ -23,6 +23,8 @@ Use the metadata fields and ready-to-paste Markdown description below when confi
   - **Modrinth**: `Magic`, `Utility`, `Adventure` (Optional tags: `PvP`, `Mobs`, `Equipment`)
   - **CurseForge**: Primary: `Magic` | Secondary: `Adventure and RPG`, `Armor, Tools, and Weapons`, `Server Utility`
 - **Project Links**:
+  - **Modrinth**: `https://modrinth.com/mod/voodoocraft`
+  - **CurseForge**: `https://www.curseforge.com/minecraft/mc-mods/voodoocraft-rituals-wards`
   - **Source**: `https://github.com/Textic/VoodooCraft`
   - **Wiki**: `https://github.com/Textic/VoodooCraft/wiki`
   - **Issues**: `https://github.com/Textic/VoodooCraft/issues`
@@ -70,7 +72,7 @@ The obsidian-and-bone **Voodoo Altar** operates completely in the world -- offer
 
 1. **Imbuement Ritual (Awakening)**: Place a Raw Effigy and right-click with an empty hand (costs XP levels + a non-lethal blood sacrifice). Place up to **5 lit Candles** within 3 blocks to double ritual speed (`3.0 s` down to `1.5 s`).
 2. **Binding Ritual**: Place an unbound Voodoo Doll or Voodoo Ward on the altar and right-click with a **filled Taglock Needle** (emptied and returned for infinite reuse!) or a **Player Head**.
-   - **3 Ways to Collect a Taglock**: Direct mob/player prick (`0.5` HP sting), silent **120-degree rear-cone stealth extraction** while sneaking behind a target (zero damage, zero sound, zero particles), or **persistent Bed DNA** extracted from either half of a bed a player has slept in!
+   - **3 Ways to Collect a Taglock**: Direct mob/player prick (`0.5` HP sting -- including **any Ender Dragon body part**: head, neck, body, wings, or tail!), silent **120-degree rear-cone stealth extraction** while sneaking behind a target (zero damage, zero sound, zero particles), or **persistent Bed DNA** extracted from either half of a bed a player has slept in!
 3. **Cleansing / Unbinding Ritual**: Place a bound Voodoo Doll or bound Voodoo Ward on the altar and right-click with a **Milk Bucket** or **Water Bottle** (returns the empty container) to sever the link while preserving durability/charges.
 4. **Eternal Nether Star Infusion (All 3 Tiers!)**: Place **any** awakened Voodoo Doll (Straw, Soul, or Abyssal -- bound or unbound) on the altar and right-click with a **Nether Star** to permanently grant **infinite durability**. Irreversible and survives Cleansing/Unbinding (note: Tier I & II dolls are still lost if dropped into the Void; only Tier III returns from Lava and the Void).
 
@@ -85,6 +87,8 @@ The obsidian-and-bone **Voodoo Altar** operates completely in the world -- offer
 
 ### Dropped World-Entity Sympathy
 Press **`Q`** to throw a bound doll (shoving the target with a shared visible cooldown & anti-juggle guard) or **`Sneak + Q`** to place it gently into world hazards:
+- **Fall-Distance Sympathy**: Drop a bound doll from heights above `3.5` blocks to deal proportional vanilla-style fall damage (`(fallHeight - 3.0) * tierMultiplier`) when it lands, with Hay Bale `80%` damage reduction and cushioning on Water, Slime Blocks, Cobwebs, and Powder Snow (`2` Ward charges).
+- **Nether & End Portal Teleportation**: Toss a bound doll into a **Nether Portal** or **End Portal** to teleport the bound Player or Mob across dimensions to the linked destination (respecting `canUsePortal`, `4` Ward charges, and a `3 s` anti-bounce cooldown).
 - **Water & Water Cauldrons**: Smooth per-tick oxygen suppression draining all 10 bubbles over ~`7.5 s` with visible bubble-pop, splash, and water drip particles before drowning.
 - **Fire, Campfires & Magma Blocks**: Continuous scorching ticks.
 - **Lava & Lava Cauldrons**: Heavy fire & lava damage (Tier III pierces Fire Resistance / fire immunity with magic damage and returns to your hands on kill!).
@@ -104,7 +108,7 @@ Sympathetic magic has crisp, fair counterplay for SMP and PvE worlds:
 - **Bound Voodoo Wards (Players & Mobs)**:
   - Unbound Wards are inactive until bound to a specific **Player or Mob**.
   - **Sneak + Right-Click** an unbound Ward in hand to instantly self-bind, or bind it on a **Voodoo Altar** with a **Taglock Needle / Player Head** to protect **friends, pets, villagers, horses, or any mob** (cleanse with Milk/Water on the altar to reassign).
-  - Default `12` charges (`1` charge for light curses, `2` for Anvil/Explosion/Lightning, `4` for Lava).
+  - Default `12` charges (`1` charge for light curses, `2` for Fall/Anvil/Explosion/Lightning, `4` for Lava/Portal).
 - **Voodoo Ward Table (6-Slot 3D Remote Protection)**:
   - Holds and displays up to **6 bound Voodoo Wards** hovering in a 3x2 grid above the gilded obsidian-and-emerald table.
   - A **single Ward Table** can protect you, your teammates, and your favorite mobs simultaneously -- stack multiple tables for even deeper defense!
@@ -117,7 +121,7 @@ Sympathetic magic has crisp, fair counterplay for SMP and PvE worlds:
 
 ## Configuration & Compatibility
 
-- **Full JSON Server Config (`config/voodoocraft.json`)**: Auto-generated on first launch with upgrade-safe key merging. Tune every per-tier durability, range, damage/launch multiplier, cooldown, ritual cost, boss scaling, PvP toggle (`allowPvpPlayers`), Eternal Infusion (`enableNetherStarInfusion`), Ward Table rules (`enableWardTable`, `wardTableCrossDimensional`, `wardTableWorksUnloaded`), and `unbindOnWardShatter`.
+- **Full JSON Server Config (`config/voodoocraft.json`)**: Auto-generated on first launch with upgrade-safe key merging. Tune every per-tier durability, range, damage/launch multiplier, cooldown, ritual cost, boss scaling, PvP toggle (`allowPvpPlayers`), Eternal Infusion (`enableNetherStarInfusion`), Portal Teleportation (`enablePortalTeleport`), Fall Damage Sympathy (`enableFallDamageSympathy`, `minFallDamageBlocks`), Ward Table rules (`enableWardTable`, `wardTableCrossDimensional`, `wardTableWorksUnloaded`), and `unbindOnWardShatter`.
 - **9 Built-In Advancements**: Full English progression tree from crafting your first Voodoo Altar to invoking an Abyssal Void Return.
 - **Zero Third-Party Dependencies**:
   - **Fabric**: Requires only **Fabric Loader `>=0.20.1`** and **Fabric API**.
@@ -127,6 +131,8 @@ Sympathetic magic has crisp, fair counterplay for SMP and PvE worlds:
 
 ## Links & Support
 
+- **Modrinth**: [VoodooCraft on Modrinth](https://modrinth.com/mod/voodoocraft)
+- **CurseForge**: [VoodooCraft on CurseForge](https://www.curseforge.com/minecraft/mc-mods/voodoocraft-rituals-wards)
 - **Full Documentation & Recipes**: [VoodooCraft GitHub Wiki](https://github.com/Textic/VoodooCraft/wiki)
 - **Source Code**: [GitHub Repository](https://github.com/Textic/VoodooCraft)
 - **Bug Reports & Feature Requests**: [GitHub Issue Tracker](https://github.com/Textic/VoodooCraft/issues)

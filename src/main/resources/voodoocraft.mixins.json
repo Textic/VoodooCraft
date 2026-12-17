@@ -8,6 +8,7 @@
     "ItemEntityMixin",
     "LivingEntityDeathMixin",
     "PlayerDropMixin",
+    "PlayerInteractMixin",
     "SplashPotionMixin"
   ],
   "client": [],

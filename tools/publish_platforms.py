@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 MODRINTH_API = "https://api.modrinth.com/v2"
+MODRINTH_API_V3 = "https://api.modrinth.com/v3"
+MODRINTH_ENVIRONMENT = "client_and_server"
 CURSEFORGE_API = "https://minecraft.curseforge.com/api"
 FABRIC_API_MODRINTH_ID = "P7dR8mSH"
 FABRIC_API_CURSEFORGE_SLUG = "fabric-api"
@@ -222,7 +224,7 @@ def publish_modrinth(
             print(
                 f"  - {art.path.name} -> version_number={payload['version_number']}, "
                 f"loaders={payload['loaders']}, game_versions={payload['game_versions']}, "
-                f"deps={len(payload['dependencies'])}"
+                f"deps={len(payload['dependencies'])}, environment={MODRINTH_ENVIRONMENT}"
             )
         return 0
 
@@ -273,9 +275,19 @@ def publish_modrinth(
 
         resp = http_json(f"{MODRINTH_API}/version", headers=post_headers, method="POST", body=body)
         ver_id = resp.get("id", "unknown") if isinstance(resp, dict) else "unknown"
+        if ver_id != "unknown":
+            patch_headers = dict(headers)
+            patch_headers["Content-Type"] = "application/json"
+            patch_body = json.dumps({"environment": MODRINTH_ENVIRONMENT}).encode("utf-8")
+            http_json(
+                f"{MODRINTH_API_V3}/version/{ver_id}",
+                headers=patch_headers,
+                method="PATCH",
+                body=patch_body,
+            )
         print(
             f"  [OK] Uploaded {art.path.name} -> Modrinth version id={ver_id} "
-            f"(game_versions={matched_versions})"
+            f"(game_versions={matched_versions}, environment={MODRINTH_ENVIRONMENT})"
         )
         uploaded += 1
 

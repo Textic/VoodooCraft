@@ -33,6 +33,13 @@ public final class VoodooDamageHelper {
     }
 
     public static boolean hurt(ServerLevel level, LivingEntity target, DamageSource source, float amount) {
+        if (target instanceof EnderDragon dragon) {
+            //? if >=1.21.11 {
+            return dragon.hurt(level, dragon.head, source, amount);
+            //?} else {
+            /*return dragon.hurt(dragon.head, source, amount);
+            *///?}
+        }
         //? if >=1.21.2 {
         return target.hurtServer(level, source, amount);
         //?} else {
