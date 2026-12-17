@@ -11,6 +11,7 @@ import com.voodoocraft.data.SoulLinkSavedData.SoulLinkGroup;
 import com.voodoocraft.data.SoulLinkSavedData.SoulMember;
 import com.voodoocraft.engine.VoodooCurseType;
 import com.voodoocraft.engine.VoodooEffectDispatcher;
+import com.voodoocraft.engine.VoodooWorldEngine;
 import com.voodoocraft.item.VoodooDollItem;
 import com.voodoocraft.util.IdUtil;
 import com.voodoocraft.util.VoodooDamageHelper;
@@ -84,6 +85,149 @@ public final class SoulLinkManager {
     private static final long VESSEL_DRAIN_INTERVAL_TICKS = 100L; // 1 durability every 5s
 
     private SoulLinkManager() {
+    }
+
+    public static boolean isGroupActive(@Nullable MinecraftServer server, @Nullable UUID groupId) {
+        if (server == null || groupId == null) {
+            return false;
+        }
+        SoulLinkSavedData data = SoulLinkSavedData.get(server);
+        for (SoulLinkGroup group : data.getGroups()) {
+            if (groupId.equals(group.groupId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Suppresses per-tick Soul-Link HP mirroring for {@code groupId} while a Soul-Link Voodoo Doll
+     * dispatches a curse across all linked souls simultaneously (preventing N-times damage stacking).
+     */
+    public static void runBatchWithoutMirroring(@Nullable UUID groupId, Runnable action) {
+        if (groupId == null) {
+            action.run();
+            return;
+        }
+        boolean added = PROPAGATING_GROUPS.add(groupId);
+        try {
+            action.run();
+        } finally {
+            if (added) {
+                PROPAGATING_GROUPS.remove(groupId);
+            }
+        }
+    }
+
+    /**
+     * Re-anchors a Soul-Link group's shared HP after a multi-target Soul-Link Doll curse batch,
+     * immediately propagating shared death if any linked member died or syncing to the lowest
+     * surviving HP without multiplying damage.
+     */
+    public static void reanchorGroupAfterBatch(@Nullable MinecraftServer server, @Nullable UUID groupId) {
+        if (server == null || groupId == null) {
+            return;
+        }
+        SoulLinkSavedData data = SoulLinkSavedData.get(server);
+        SoulLinkGroup group = null;
+        for (SoulLinkGroup g : data.getGroups()) {
+            if (groupId.equals(g.groupId)) {
+                group = g;
+                break;
+            }
+        }
+        if (group == null) {
+            return;
+        }
+        List<LivingEntity> loadedAlive = new ArrayList<>();
+        LivingEntity dead = null;
+        for (SoulMember member : group.members) {
+            LivingEntity entity = resolveLivingEntity(server, member.entityUuid());
+            if (entity == null || entity.isRemoved()) {
+                continue;
+            }
+            if (!entity.isAlive() || entity.isDeadOrDying()) {
+                dead = entity;
+                break;
+            }
+            loadedAlive.add(entity);
+        }
+        if (dead != null) {
+            propagateSharedDeath(server, data, group, dead);
+            return;
+        }
+        if (loadedAlive.isEmpty()) {
+            return;
+        }
+        float lowestHp = Float.MAX_VALUE;
+        for (LivingEntity entity : loadedAlive) {
+            lowestHp = Math.min(lowestHp, entity.getHealth());
+        }
+        if (lowestHp <= 0.0f) {
+            propagateSharedDeath(server, data, group, loadedAlive.get(0));
+            return;
+        }
+        group.lastSyncedHealth = lowestHp;
+        data.markDirty();
+        for (LivingEntity entity : loadedAlive) {
+            float clamped = Math.min(entity.getMaxHealth(), lowestHp);
+            if (Math.abs(entity.getHealth() - clamped) > 0.005f) {
+                entity.setHealth(clamped);
+            }
+        }
+    }
+
+    /**
+     * Immediately strips stale Soul-Link {@link RitualDollData} from any matching Voodoo Doll across
+     * online player inventories/cursors, tracked Ward Tables &amp; Altars, and dropped world items.
+     */
+    public static void scrubSoulLinkDolls(@Nullable MinecraftServer server, @Nullable UUID groupId) {
+        if (server == null || groupId == null) {
+            return;
+        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            boolean modified = false;
+            Inventory inv = player.getInventory();
+            int size = inv.getContainerSize();
+            for (int i = 0; i < size; i++) {
+                ItemStack stack = inv.getItem(i);
+                if (matchesSoulLinkDoll(stack, groupId)) {
+                    VoodooDollItem.clearRitualData(stack);
+                    modified = true;
+                }
+            }
+            ItemStack offhand = player.getOffhandItem();
+            if (matchesSoulLinkDoll(offhand, groupId)) {
+                VoodooDollItem.clearRitualData(offhand);
+                modified = true;
+            }
+            if (player.containerMenu != null) {
+                ItemStack carried = player.containerMenu.getCarried();
+                if (matchesSoulLinkDoll(carried, groupId)) {
+                    VoodooDollItem.clearRitualData(carried);
+                    modified = true;
+                }
+            }
+            if (modified) {
+                inv.setChanged();
+                player.inventoryMenu.broadcastChanges();
+            }
+        }
+
+        BlockVesselRef ref = BLOCK_VESSELS.get(groupId);
+        if (ref != null) {
+            ServerLevel vesselLevel = server.getLevel(ref.dimension());
+            if (vesselLevel != null && vesselLevel.isLoaded(ref.pos())) {
+                BlockEntity be = vesselLevel.getBlockEntity(ref.pos());
+                if (be instanceof WardTableBlockEntity table) {
+                    table.clearSoulLinkDoll(groupId);
+                } else if (be instanceof VoodooAltarBlockEntity altar) {
+                    altar.clearPedestalSoulLinkDoll(groupId);
+                }
+            }
+        }
+
+        VoodooWorldEngine.scrubDroppedSoulLinkDolls(groupId);
     }
 
     public static void reportBlockVessel(@Nullable UUID groupId, @Nullable ResourceKey<Level> dimension,
@@ -654,6 +798,7 @@ public final class SoulLinkManager {
         try {
             data.removeGroup(group.groupId);
             DORMANT_UNLOADED_GROUPS.remove(group.groupId);
+            scrubSoulLinkDolls(server, group.groupId);
             BLOCK_VESSELS.remove(group.groupId);
             MISSING_VESSEL_STRIKES.remove(group.groupId);
 
@@ -686,9 +831,9 @@ public final class SoulLinkManager {
                     if (peer instanceof ServerPlayer sp) {
                         VoodooEffectDispatcher.sendOverlay(sp, sharedDeathMsg);
                     }
-                    VoodooDamageHelper.hurt(peerLevel, peer, VoodooDamageHelper.magicDamage(peerLevel), Float.MAX_VALUE);
+                    boolean died = VoodooDamageHelper.killEntityForSoulLink(peerLevel, peer);
 
-                    if (peer.isAlive() && !peer.isDeadOrDying()) {
+                    if (!died && peer.isAlive() && !peer.isDeadOrDying()) {
                         // Survived lethal shared death (e.g., Totem of Undying popped)
                         if (peer.getHealth() > peer.getMaxHealth()) {
                             peer.setHealth(peer.getMaxHealth());
@@ -732,6 +877,7 @@ public final class SoulLinkManager {
                                                 @Nullable ServerPlayer extraRecipient) {
         data.removeGroup(group.groupId);
         DORMANT_UNLOADED_GROUPS.remove(group.groupId);
+        scrubSoulLinkDolls(server, group.groupId);
         BLOCK_VESSELS.remove(group.groupId);
         MISSING_VESSEL_STRIKES.remove(group.groupId);
 
@@ -800,6 +946,12 @@ public final class SoulLinkManager {
                     }
                 }
             }
+        }
+
+        // 3. Check dropped Soul-Link Doll item entities in the world (e.g. tossed into lava/water/air!)
+        VesselCheckResult droppedResult = VoodooWorldEngine.tickDroppedSoulLinkDoll(groupId, group.permanent);
+        if (droppedResult != VesselCheckResult.MISSING) {
+            return droppedResult;
         }
 
         return VesselCheckResult.MISSING;

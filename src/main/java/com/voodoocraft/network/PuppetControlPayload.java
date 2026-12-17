@@ -16,8 +16,11 @@ public record PuppetControlPayload(
         float yRot,
         float xRot,
         boolean attack,
+        boolean attackHeld,
         boolean use,
-        boolean releaseEarly
+        boolean releaseEarly,
+        byte selectedSlot,
+        boolean openInventory
 ) implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<PuppetControlPayload> TYPE =
             new CustomPacketPayload.Type<>(IdUtil.of("puppet_control"));
@@ -32,8 +35,11 @@ public record PuppetControlPayload(
         buf.writeFloat(this.yRot);
         buf.writeFloat(this.xRot);
         buf.writeBoolean(this.attack);
+        buf.writeBoolean(this.attackHeld);
         buf.writeBoolean(this.use);
         buf.writeBoolean(this.releaseEarly);
+        buf.writeByte(this.selectedSlot);
+        buf.writeBoolean(this.openInventory);
     }
 
     private static PuppetControlPayload read(FriendlyByteBuf buf) {
@@ -44,9 +50,15 @@ public record PuppetControlPayload(
         float yRot = buf.readFloat();
         float xRot = buf.readFloat();
         boolean attack = buf.readBoolean();
+        boolean attackHeld = buf.readBoolean();
         boolean use = buf.readBoolean();
         boolean releaseEarly = buf.readBoolean();
-        return new PuppetControlPayload(forward, strafe, jump, sneak, yRot, xRot, attack, use, releaseEarly);
+        byte selectedSlot = buf.readByte();
+        boolean openInventory = buf.readBoolean();
+        return new PuppetControlPayload(
+                forward, strafe, jump, sneak, yRot, xRot,
+                attack, attackHeld, use, releaseEarly, selectedSlot, openInventory
+        );
     }
 
     @Override

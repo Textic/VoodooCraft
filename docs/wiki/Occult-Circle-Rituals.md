@@ -109,7 +109,7 @@ Occult Circle Rituals follow a strict **Blood FIRST -> Unbound Voodoo Doll SECON
 | --- | --- | --- | --- | --- | --- | --- |
 | **Soul Link Doll (Sustained)** | `2` normal / `3-4` normal / any Boss (`2-4`) | Unbound Doll *(Tier III for Boss)* | **Soul Lantern** | Tier I / Tier II / Tier III | `-1` dur / `5s` in **Inventory** or **Ward Table** | `12` (`SOUL_LINK`, full Ward shatter) |
 | **Soul Link Doll (Eternal)** | `2` normal / `3-4` normal / any Boss (`2-4`) | Unbound Doll *(Tier III for Boss)* | **Nether Star** | Tier I / Tier II / Tier III | **Eternal** (permanent until death, Totem, or Milk) | `12` (`SOUL_LINK`, full Ward shatter) |
-| **Puppet Possession Doll** | `1` soul | Unbound Doll *(Tier III for Boss/Cross-Dim)* | **Eye of Ender** | Tier II (same-dim) / Tier III (cross-dim) | Right-click Doll to possess (`-20` dur; Eternal = infinite) | `12` (`POSSESSION`, full Ward shatter) |
+| **Puppet Possession Doll** | `1` soul | Unbound Doll *(Tier III for Cross-Dim)* | **Eye of Ender** | Tier II (same-dim) / Tier III (cross-dim) | Right-click Doll to possess `30s` (`-20` dur; single-use per forge) | `12` (`POSSESSION`, full Ward shatter) |
 | **Soul Swap Doll** | `1` (`self <-> target`) or `2` (`A <-> B`) | Unbound Doll *(Tier III for Cross-Dim)* | **Chorus Fruit** | Tier I (same-dim) / Tier III (cross-dim) | Right-click Doll to swap (`-16` dur; Eternal = infinite) | `3` (`SOUL_SWAP`) |
 | **Hex Transfer Doll** | `1` soul | Unbound Doll | **Fermented Spider Eye** | Tier I | Right-click Doll to dump hexes + drain `6` HP (`-12` dur) | `2` (`HEX_TRANSFER`) |
 | **Ritual of Summoning** *(Direct)* | `1` soul | **Empty** | **Ender Pearl** | Tier II (same-dim) / Tier III (cross-dim) | Direct Altar cast (`5 s` warning -> teleports onto Altar) | `4` (`SUMMON`) |
@@ -130,8 +130,8 @@ Bind `2` to `4` living creatures or players (`soulLinkMaxSouls`) into a single s
 - **Shared Damage, Absorption, Hurt Effects & Death**:
   - Any damage taken, healing received, OR **golden Absorption hearts** (`Attributes.MAX_ABSORPTION`) synchronize across all loaded linked players AND mobs!
   - Mirrored damage triggers real vanilla red hurt flashes, camera hurt-tilt, and hurt sounds on every linked peer.
-  - **Vessel Durability & Ward Table Support**: Keep your forged **Soul Link Voodoo Doll** in your **Inventory** OR place it on a **Voodoo Ward Table** (works even across dimensions and in unloaded chunks!) to sustain the link (`-1` durability every `5 s`, or **infinite/permanent** when forged with or infused with a **Nether Star**!). If the Doll shatters, is cleansed, or is discarded, the Soul Link severs.
-  - If **any** linked member dies, **every** linked member dies with them -- **unless** a linked player holds a **Totem of Undying**, which defies the shared death and severs the Soul Link!
+  - **Full Voodoo Doll Sympathy & Ward Table Support**: A forged **Soul Link Voodoo Doll** works as a **full Voodoo Doll targeting ALL linked souls simultaneously** (Pin, Fire, Lava, Water, Powder Snow, Throws, Fall Damage, Portals, Lightning, etc.)! Keep it in your **Inventory** OR on a **Voodoo Ward Table** to sustain the link (`-1` durability every `5 s`, or **infinite/permanent** with a **Nether Star**). When the Soul Link ends (death, Totem, Milk, or shatter), the enchantment cleanly clears from the Doll across inventories, Ward Tables, Altars, and dropped items.
+  - If **any** linked member dies, **every** linked member dies with them (including the **Ender Dragon**!) -- **unless** a linked player holds a **Totem of Undying**, which defies the shared death and severs the Soul Link!
 - **Anti-Exploit Unloaded Source Suspension**: When `soulLinkRequireSourceLoaded = true` (default) and the highest-HP source contributor is a non-player mob whose chunk becomes unloaded, linked peers temporarily revert to their natural max HP (without deleting the link) until the source mob is loaded again.
 - **Counterplay & Severing**:
   - Any non-initiator target protected by a **bound Voodoo Ward** blocks Soul Link creation (consuming `12` charges -- shattering a full Ward with the Totem pop-up animation!).
@@ -139,9 +139,11 @@ Bind `2` to `4` living creatures or players (`soulLinkMaxSouls`) into a single s
 
 ### 2. Puppet Possession Trance
 
-Forge a **Possession Voodoo Doll** (`1` Blood -> Unbound Doll -> **Eye of Ender**, Tier II same-dimension / Tier III cross-dimension or Bosses; `enablePossessionRitual = true`), then Right-Click the Doll anytime (`-20` durability per cast, or infinite if Eternal):
+Forge a **Possession Voodoo Doll** (`1` Blood -> Unbound Doll -> **Eye of Ender**, Tier II same-dimension / Tier III cross-dimension; `enablePossessionRitual = true`), then Right-Click the Doll anytime (`-20` durability; **single-use per forge**, stripping the Possession spell so you must re-forge it on the Altar):
 
-- **Zero-Lag Real-Time Piloting**: For `400` ticks (`20 seconds`, `possessionDurationTicks`), your client camera attaches directly to the victim with zero server-lag rotation. Controlled players move smoothly on their own client with a hidden HUD (showing only the possession vignette & countdown), while controlled mobs have their vanilla AI completely suppressed!
+- **Zero-Lag Real-Time Piloting (`30 s`)**: For `600` ticks (`30 seconds`, `possessionDurationTicks`), your client camera attaches directly to the victim with zero server-lag rotation. Controlled players move smoothly on their own client with a hidden HUD (showing only the possession vignette & countdown), while controlled mobs have their vanilla AI completely suppressed!
+- **Full Player Inventory, Hotbar & Mining Control**:
+  - When possessing another **Player**, you see and scroll their **real 9-slot Hotbar & Offhand**, press **`E`** to open and organize their **real Inventory** (main, hotbar, armor & offhand), **hold Left-Click** to mine/break blocks right at the victim's position using their tools, and **Right-Click** to place blocks, flip levers, or use their held items!
 - **Combat & Mob Special Abilities**:
   - **WASD / Jump / Sneak / Mouse Look** move and steer (flying mobs like Ender Dragon, Wither, Blaze, Ghast, Phantom, Bee, Bat, Parrot, Allay, and Vex support full 3D flight via Jump/Sneak!).
   - **Left-Click** performs a melee attack as the possessed mob or player.
@@ -157,7 +159,7 @@ Forge a **Possession Voodoo Doll** (`1` Blood -> Unbound Doll -> **Eye of Ender*
 Offer `1` soul (swaps **you** with the target) or `2` souls (swaps **Target A** with **Target B**) and ignite with a **Chorus Fruit** (Tier I same-dimension, Tier III cross-dimension; `enableSoulSwapRitual = true`):
 
 - Instantly dismounts passengers and swaps exact dimension, coordinates, and look rotation between both entities with `ENDERMAN_TELEPORT` and `PORTAL` bursts.
-- Blocked by a bound Voodoo Ward on any non-initiator target (`3` charges). Bosses cannot be swapped by default (`allowBossSwap = false`).
+- Blocked by a bound Voodoo Ward on any non-initiator target (`3` charges). Bosses are enabled by default (`allowBossSwap = true`).
 
 ### 4. Ritual of Summoning
 

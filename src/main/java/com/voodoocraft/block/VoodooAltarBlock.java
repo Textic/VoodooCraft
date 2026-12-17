@@ -855,10 +855,6 @@ public class VoodooAltarBlock extends BaseEntityBlock {
                 return ItemUseOutcome.HANDLED;
             }
             boolean hasBoss = containsBossSoul(serverLevel, souls);
-            if (hasBoss && vesselDoll != null && !vesselDoll.getTier().settings().canBindBosses) {
-                level.playSound((Player) null, pos, SoundEvents.RESPAWN_ANCHOR_AMBIENT, SoundSource.BLOCKS, 0.7f, 0.5f);
-                return ItemUseOutcome.HANDLED;
-            }
             int requiredTier = hasBoss ? 3 : (soulCount >= 3 ? 2 : 1);
             int xpCost = hasBoss ? 15 : (soulCount >= 3 ? 8 : 4);
             float healthCost = hasBoss ? 6.0f : (soulCount >= 3 ? 4.0f : 2.0f);

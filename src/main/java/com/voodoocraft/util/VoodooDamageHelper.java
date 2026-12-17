@@ -9,16 +9,19 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.ElderGuardian;
 import net.minecraft.world.entity.monster.warden.Warden;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 public final class VoodooDamageHelper {
@@ -34,10 +37,15 @@ public final class VoodooDamageHelper {
 
     public static boolean hurt(ServerLevel level, LivingEntity target, DamageSource source, float amount) {
         if (target instanceof EnderDragon dragon) {
+            // Vanilla EnderDragon#hurt ignores non-Player sources unless tagged ALWAYS_HURTS_ENDER_DRAGONS.
+            DamageSource effective = (source.getEntity() instanceof Player
+                    || source.is(DamageTypeTags.ALWAYS_HURTS_ENDER_DRAGONS))
+                    ? source
+                    : level.damageSources().genericKill();
             //? if >=1.21.11 {
-            return dragon.hurt(level, dragon.head, source, amount);
+            return dragon.hurt(level, dragon.head, effective, amount);
             //?} else {
-            /*return dragon.hurt(dragon.head, source, amount);
+            /*return dragon.hurt(dragon.head, effective, amount);
             *///?}
         }
         //? if >=1.21.2 {
@@ -45,6 +53,32 @@ public final class VoodooDamageHelper {
         //?} else {
         /*return target.hurt(source, amount);
         *///?}
+    }
+
+    /**
+     * Inflicts lethal Soul-Link shared death on {@code target}, properly triggering the Ender Dragon's
+     * vanilla death sequence while still allowing Players holding a Totem of Undying to survive.
+     *
+     * @return {@code true} if the target died or entered its unrecoverable death sequence.
+     */
+    public static boolean killEntityForSoulLink(ServerLevel level, LivingEntity target) {
+        if (target instanceof EnderDragon dragon) {
+            dragon.nearestCrystal = null;
+            DamageSource lethal = level.damageSources().genericKill();
+            //? if >=1.21.11 {
+            dragon.hurt(level, dragon.head, lethal, Float.MAX_VALUE);
+            //?} else {
+            /*dragon.hurt(dragon.head, lethal, Float.MAX_VALUE);
+            *///?}
+            if (dragon.isAlive() && !dragon.isDeadOrDying()
+                    && dragon.getPhaseManager().getCurrentPhase().getPhase() != EnderDragonPhase.DYING) {
+                dragon.setHealth(1.0f);
+                dragon.getPhaseManager().setPhase(EnderDragonPhase.DYING);
+            }
+            return true;
+        }
+        hurt(level, target, magicDamage(level), Float.MAX_VALUE);
+        return !target.isAlive() || target.isDeadOrDying();
     }
 
     public static boolean hurtItemEntity(ServerLevel level, ItemEntity entity, DamageSource source, float amount) {

@@ -68,11 +68,11 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
 | `soulLinkRequireSourceLoaded` | `boolean` | `true` | Anti-exploit guard: if the highest-HP source contributor is a non-player mob whose chunk unloads, temporarily suspends the bonus max HP on loaded peers until the mob loads again. |
 | `allowNetherStarPermanentSoulLink` | `boolean` | `true` | Allows using a **Nether Star** catalyst to forge a permanent Soul Link (lasting until death or Milk Bucket severing). |
 | `enablePossessionRitual` | `boolean` | `true` | Enables the **Puppet Possession Trance** ritual (Eye of Ender catalyst). |
-| `possessionDurationTicks` | `int` (`>= 40`) | `400` | Maximum trance duration in ticks (`400` = `20 seconds`) before returning the caster to their body. |
+| `possessionDurationTicks` | `int` (`>= 40`) | `600` | Maximum trance duration in ticks (`600` = `30 seconds`) before returning the caster to their body. |
 | `possessionCooldownTicks` | `int` (`>= 0`) | `2400` | Per-target immunity cooldown in ticks (`2400` = `2 minutes`) after a Puppet Possession Trance ends. |
-| `allowBossPossession` | `boolean` | `true` | Allows possessing recognized Boss entities (Ender Dragon, Wither, Warden, Elder Guardian) using a Tier III Abyssal Possession Doll. Enabled by default. |
+| `allowBossPossession` | `boolean` | `true` | Allows possessing recognized Boss entities (Ender Dragon, Wither, Warden, Elder Guardian). Enabled by default. |
 | `enableSoulSwapRitual` | `boolean` | `true` | Enables the **Soul Swap / Transposition** ritual (Chorus Fruit catalyst). |
-| `allowBossSwap` | `boolean` | `false` | Allows swapping or summoning recognized Boss entities. Disabled by default. |
+| `allowBossSwap` | `boolean` | `true` | Allows swapping or summoning recognized Boss entities. Enabled by default. |
 | `enableSummonRitual` | `boolean` | `true` | Enables the **Ritual of Summoning** (Ender Pearl catalyst). |
 | `summonWarningTicks` | `int` (`>= 20`) | `100` | Warning countdown in ticks (`100` = `5 seconds`) given to the victim before Summoning pulls them to the Voodoo Altar. |
 | `enableHexTransferRitual` | `boolean` | `true` | Enables the **Hex Transfer / Plague Ritual** (Fermented Spider Eye catalyst). |
@@ -157,11 +157,11 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
   "soulLinkRequireSourceLoaded": true,
   "allowNetherStarPermanentSoulLink": true,
   "enablePossessionRitual": true,
-  "possessionDurationTicks": 400,
+  "possessionDurationTicks": 600,
   "possessionCooldownTicks": 2400,
   "allowBossPossession": true,
   "enableSoulSwapRitual": true,
-  "allowBossSwap": false,
+  "allowBossSwap": true,
   "enableSummonRitual": true,
   "summonWarningTicks": 100,
   "enableHexTransferRitual": true,

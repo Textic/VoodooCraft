@@ -213,6 +213,15 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         return SoulLinkManager.VesselCheckResult.ALIVE;
     }
 
+    public boolean clearPedestalSoulLinkDoll(UUID groupId) {
+        if (groupId == null || !SoulLinkManager.matchesSoulLinkDoll(this.pedestalItem, groupId)) {
+            return false;
+        }
+        VoodooDollItem.clearRitualData(this.pedestalItem);
+        syncToClients();
+        return true;
+    }
+
     public ItemStack takePedestalItem() {
         ItemStack taken = this.pedestalItem.copy();
         this.pedestalItem = ItemStack.EMPTY;
@@ -656,11 +665,21 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
-        // Keep SoulLinkManager informed if a Soul-Link Doll is resting on this Altar pedestal
+        // Keep SoulLinkManager informed if a Soul-Link Doll is resting on this Altar pedestal,
+        // and self-clean if its Soul Link group has already ended.
         if (serverLevel.getGameTime() % 20L == 0L && VoodooDollItem.isSoulLinkDoll(altar.pedestalItem)) {
             RitualDollData data = VoodooDollItem.getRitualData(altar.pedestalItem);
             if (data != null && data.linkGroupId().isPresent()) {
-                SoulLinkManager.reportBlockVessel(data.linkGroupId().get(), serverLevel.dimension(), pos);
+                UUID gid = data.linkGroupId().get();
+                if (serverLevel.getServer() != null && !SoulLinkManager.isGroupActive(serverLevel.getServer(), gid)) {
+                    VoodooDollItem.clearRitualData(altar.pedestalItem);
+                    altar.syncToClients();
+                } else {
+                    SoulLinkManager.reportBlockVessel(gid, serverLevel.dimension(), pos);
+                }
+            } else {
+                VoodooDollItem.clearRitualData(altar.pedestalItem);
+                altar.syncToClients();
             }
         }
         // Live Occult Circle tier synchronization (upgrades & downgrades automatically every 0.5s)

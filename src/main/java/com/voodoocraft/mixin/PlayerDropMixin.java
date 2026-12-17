@@ -38,7 +38,13 @@ public abstract class PlayerDropMixin {
     private void voodoocraft$cancelDropWhilePossessing(ItemStack stack, boolean includeThrowerName, Prediction prediction,
                                                        CallbackInfoReturnable<ItemEntity> cir) {
         ServerPlayer self = (ServerPlayer) (Object) this;
-        if (PossessionManager.isCaster(self.getUUID()) || PossessionManager.isVictim(self.getUUID())) {
+        if (PossessionManager.isCaster(self.getUUID())) {
+            if (self.containerMenu != self.inventoryMenu) {
+                cir.setReturnValue(PossessionManager.dropItemAtVictim(self, stack));
+            } else {
+                cir.setReturnValue(null);
+            }
+        } else if (PossessionManager.isVictim(self.getUUID())) {
             cir.setReturnValue(null);
         }
     }
@@ -60,7 +66,13 @@ public abstract class PlayerDropMixin {
     private void voodoocraft$cancelDropWhilePossessing(ItemStack stack, boolean dropAround, boolean includeThrowerName,
                                                        CallbackInfoReturnable<ItemEntity> cir) {
         ServerPlayer self = (ServerPlayer) (Object) this;
-        if (PossessionManager.isCaster(self.getUUID()) || PossessionManager.isVictim(self.getUUID())) {
+        if (PossessionManager.isCaster(self.getUUID())) {
+            if (self.containerMenu != self.inventoryMenu) {
+                cir.setReturnValue(PossessionManager.dropItemAtVictim(self, stack));
+            } else {
+                cir.setReturnValue(null);
+            }
+        } else if (PossessionManager.isVictim(self.getUUID())) {
             cir.setReturnValue(null);
         }
     }

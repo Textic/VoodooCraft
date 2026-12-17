@@ -153,11 +153,11 @@ public final class RitualCircleDetector {
             list.add(new Requirement(c[0], 3, c[1], 3, "Wither Skeleton Skull", () -> Items.WITHER_SKELETON_SKULL, witherSkull));
         }
 
-        // 4 Soul Sand/Soil braziers at (+-4, -1, 0) & (0, -1, +-4) topped with Soul Fire
+        // 4 Soul Sand/Soil braziers at (+-4, -1, 0) & (0, -1, +-4) topped with Soul Fire (lit with Flint & Steel)
         int[][] cardinals = {{-4, 0}, {4, 0}, {0, -4}, {0, 4}};
         for (int[] c : cardinals) {
             list.add(new Requirement(c[0], -1, c[1], 3, "Soul Sand / Soul Soil", () -> Items.SOUL_SAND, soulSoilOrSand));
-            list.add(new Requirement(c[0], 0, c[1], 3, "Soul Fire", () -> Items.SOUL_TORCH, soulFire));
+            list.add(new Requirement(c[0], 0, c[1], 3, "Soul Fire", () -> Items.FLINT_AND_STEEL, soulFire));
         }
         return List.copyOf(list);
     }
@@ -212,7 +212,10 @@ public final class RitualCircleDetector {
             BlockPos targetPos = altarPos.offset(req.dx(), req.dy(), req.dz());
             BlockState state = level.getBlockState(targetPos);
             if (!req.matcher().test(state)) {
-                out.add(resolveMissingBlueprint(level, altarPos, req, state));
+                BlueprintBlock resolved = resolveMissingBlueprint(level, altarPos, req, state);
+                if (resolved != null) {
+                    out.add(resolved);
+                }
             }
         }
     }
@@ -220,6 +223,8 @@ public final class RitualCircleDetector {
     /**
      * When a candle is already placed (just unlit) or Soul Sand/Soil is already beneath a missing
      * Soul Fire spot, show Flint & Steel in the hologram so players immediately see it needs lighting.
+     * Before Soul Sand/Soil is placed, hide the Soul Fire hologram so players place the Soul Sand
+     * first without confusing it for a Soul Torch.
      */
     private static BlueprintBlock resolveMissingBlueprint(Level level, BlockPos altarPos, Requirement req,
                                                           BlockState currentState) {
@@ -237,6 +242,7 @@ public final class RitualCircleDetector {
                         "Ignite Soul Fire (Flint & Steel)", Items.FLINT_AND_STEEL
                 );
             }
+            return null;
         }
         return req.toBlueprintBlock();
     }

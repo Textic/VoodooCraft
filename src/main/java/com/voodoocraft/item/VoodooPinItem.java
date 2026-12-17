@@ -46,7 +46,7 @@ public class VoodooPinItem extends Item {
             return InteractionResult.PASS;
         }
 
-        if (!VoodooDollItem.isBound(otherStack)) {
+        if (!VoodooDollItem.isCurseActiveDoll(otherStack)) {
             if (!level.isClientSide()) {
                 VoodooEffectDispatcher.sendOverlay(player,
                         Component.translatable("message.voodoocraft.curse.unbound")

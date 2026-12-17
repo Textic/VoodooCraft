@@ -3,12 +3,14 @@ package com.voodoocraft.engine;
 import com.voodoocraft.VoodooCraft;
 import com.voodoocraft.config.VoodooConfig;
 import com.voodoocraft.core.BoundTarget;
+import com.voodoocraft.core.RitualDollData;
 import com.voodoocraft.core.VoodooTier;
 import com.voodoocraft.data.WardTableSavedData;
 import com.voodoocraft.item.VoodooDollItem;
 import com.voodoocraft.item.VoodooWardItem;
 import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.registry.ModItems;
+import com.voodoocraft.ritual.SoulLinkManager;
 import com.voodoocraft.util.VoodooDamageHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -58,6 +60,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 /**
  * Central sympathetic voodoo curse pipeline.
@@ -68,6 +71,69 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class VoodooEffectDispatcher {
     private static final Map<UUID, Long> LAST_VELOCITY_PUSH_TICK = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_PORTAL_TELEPORT_TICK = new ConcurrentHashMap<>();
+    private static final ThreadLocal<BoundTarget> TARGET_OVERRIDE = new ThreadLocal<>();
+
+    private static CurseResult dispatchAcrossTargets(ServerLevel sourceLevel, ItemStack dollStack,
+                                                     Supplier<CurseResult> singleAction) {
+        if (TARGET_OVERRIDE.get() != null || !VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return singleAction.get();
+        }
+        RitualDollData ritual = VoodooDollItem.getRitualData(dollStack);
+        if (ritual == null || ritual.souls().isEmpty() || ritual.linkGroupId().isEmpty()) {
+            VoodooDollItem.clearRitualData(dollStack);
+            return CurseResult.FAILED;
+        }
+        UUID groupId = ritual.linkGroupId().get();
+        MinecraftServer server = sourceLevel.getServer();
+        if (!SoulLinkManager.isGroupActive(server, groupId)) {
+            VoodooDollItem.clearRitualData(dollStack);
+            return CurseResult.FAILED;
+        }
+
+        final boolean[] anyTriggered = {false};
+        final boolean[] anyUnblocked = {false};
+        final boolean[] anyDied = {false};
+        final boolean[] anyWardShattered = {false};
+        final LivingEntity[] sampleTarget = {null};
+
+        SoulLinkManager.runBatchWithoutMirroring(groupId, () -> {
+            for (BoundTarget soul : ritual.souls()) {
+                if (!VoodooDollItem.isSoulLinkDoll(dollStack)) {
+                    break;
+                }
+                TARGET_OVERRIDE.set(soul);
+                try {
+                    CurseResult single = singleAction.get();
+                    if (single.triggered()) {
+                        anyTriggered[0] = true;
+                        if (!single.blockedByWard()) {
+                            anyUnblocked[0] = true;
+                        }
+                        if (single.targetDied()) {
+                            anyDied[0] = true;
+                        }
+                        if (single.wardShattered()) {
+                            anyWardShattered[0] = true;
+                        }
+                        if (single.target() != null && sampleTarget[0] == null) {
+                            sampleTarget[0] = single.target();
+                        }
+                    }
+                } finally {
+                    TARGET_OVERRIDE.remove();
+                }
+            }
+        });
+
+        if (anyTriggered[0]) {
+            SoulLinkManager.reanchorGroupAfterBatch(server, groupId);
+        }
+        if (!anyTriggered[0]) {
+            return CurseResult.FAILED;
+        }
+        boolean blockedByWard = !anyUnblocked[0];
+        return new CurseResult(true, blockedByWard, anyDied[0], sampleTarget[0], anyWardShattered[0]);
+    }
 
     private VoodooEffectDispatcher() {
     }
@@ -215,6 +281,9 @@ public final class VoodooEffectDispatcher {
 
     public static CurseResult applyStab(ServerLevel sourceLevel, @Nullable ServerPlayer owner,
                                         ItemStack dollStack, VoodooTier tier) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyStab(sourceLevel, owner, dollStack, tier));
+        }
         Vec3 origin = owner != null ? owner.position() : Vec3.ZERO;
         ResolvedContext ctx = resolveAndValidate(sourceLevel, origin, owner, dollStack, tier, true);
         if (ctx == null) {
@@ -250,6 +319,9 @@ public final class VoodooEffectDispatcher {
 
     public static CurseResult applyLaunch(ServerLevel sourceLevel, ServerPlayer owner,
                                           ItemStack dollStack, VoodooTier tier, float charge) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyLaunch(sourceLevel, owner, dollStack, tier, charge));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, owner.position(), owner, dollStack, tier, true);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -300,6 +372,9 @@ public final class VoodooEffectDispatcher {
 
     public static CurseResult applyVelocityPush(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
                                                 ItemStack dollStack, VoodooTier tier, Vec3 impulse) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyVelocityPush(sourceLevel, originPos, owner, dollStack, tier, impulse));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, false);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -349,6 +424,9 @@ public final class VoodooEffectDispatcher {
 
     public static CurseResult applyBurn(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
                                         ItemStack dollStack, VoodooTier tier, boolean fromHandCombo) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyBurn(sourceLevel, originPos, owner, dollStack, tier, fromHandCombo));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, fromHandCombo);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -380,6 +458,9 @@ public final class VoodooEffectDispatcher {
 
     public static CurseResult applyLava(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
                                         ItemStack dollStack, VoodooTier tier) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyLava(sourceLevel, originPos, owner, dollStack, tier));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, false);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -416,6 +497,9 @@ public final class VoodooEffectDispatcher {
 
     public static CurseResult applyDrown(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
                                          ItemStack dollStack, VoodooTier tier, boolean fromHandCombo) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyDrown(sourceLevel, originPos, owner, dollStack, tier, fromHandCombo));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, fromHandCombo);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -466,6 +550,9 @@ public final class VoodooEffectDispatcher {
      */
     public static CurseResult tickSubmergedDrown(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
                                                  ItemStack dollStack, VoodooTier tier) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> tickSubmergedDrown(sourceLevel, originPos, owner, dollStack, tier));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, false);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -509,6 +596,9 @@ public final class VoodooEffectDispatcher {
 
     public static CurseResult applyVoid(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
                                         ItemStack dollStack, VoodooTier tier) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyVoid(sourceLevel, originPos, owner, dollStack, tier));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, false);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -541,6 +631,9 @@ public final class VoodooEffectDispatcher {
 
     public static CurseResult applyPrick(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
                                          ItemStack dollStack, VoodooTier tier) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyPrick(sourceLevel, originPos, owner, dollStack, tier));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, false);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -565,6 +658,9 @@ public final class VoodooEffectDispatcher {
 
     public static CurseResult applyFreeze(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
                                           ItemStack dollStack, VoodooTier tier, boolean fromHandCombo) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyFreeze(sourceLevel, originPos, owner, dollStack, tier, fromHandCombo));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, fromHandCombo);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -605,6 +701,9 @@ public final class VoodooEffectDispatcher {
 
     public static CurseResult applyAnvil(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
                                          ItemStack dollStack, VoodooTier tier) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyAnvil(sourceLevel, originPos, owner, dollStack, tier));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, false);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -635,6 +734,9 @@ public final class VoodooEffectDispatcher {
 
     public static CurseResult applyExplosion(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
                                              ItemStack dollStack, VoodooTier tier, float sourceDamage) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyExplosion(sourceLevel, originPos, owner, dollStack, tier, sourceDamage));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, false);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -671,6 +773,9 @@ public final class VoodooEffectDispatcher {
 
     public static CurseResult applyLightning(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
                                              ItemStack dollStack, VoodooTier tier) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyLightning(sourceLevel, originPos, owner, dollStack, tier));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, false);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -720,6 +825,9 @@ public final class VoodooEffectDispatcher {
     public static CurseResult applyPotionEffects(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
                                                  ItemStack dollStack, VoodooTier tier,
                                                  Iterable<MobEffectInstance> effects, @Nullable Entity potionSource) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyPotionEffects(sourceLevel, originPos, owner, dollStack, tier, effects, potionSource));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, false);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -804,6 +912,9 @@ public final class VoodooEffectDispatcher {
     public static CurseResult applyFallDamage(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
                                               ItemStack dollStack, VoodooTier tier,
                                               float fallBlocks, float fallMultiplier) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyFallDamage(sourceLevel, originPos, owner, dollStack, tier, fallBlocks, fallMultiplier));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, false);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -848,6 +959,9 @@ public final class VoodooEffectDispatcher {
                                                   @Nullable ServerPlayer owner, ItemStack dollStack,
                                                   VoodooTier tier, Portal portal, BlockPos portalPos,
                                                   boolean isEndPortal) {
+        if (TARGET_OVERRIDE.get() == null && VoodooDollItem.isSoulLinkDoll(dollStack)) {
+            return dispatchAcrossTargets(sourceLevel, dollStack, () -> applyPortalTeleport(sourceLevel, dollEntity, owner, dollStack, tier, portal, portalPos, isEndPortal));
+        }
         ResolvedContext ctx = resolveAndValidate(sourceLevel, dollEntity.position(), owner, dollStack, tier, true);
         if (ctx == null) {
             return CurseResult.FAILED;
@@ -1042,7 +1156,9 @@ public final class VoodooEffectDispatcher {
                                                       @Nullable ServerPlayer explicitOwner,
                                                       ItemStack dollStack, VoodooTier tier,
                                                       boolean notifyErrors) {
-        BoundTarget bound = VoodooDollItem.getBoundTarget(dollStack);
+        BoundTarget override = TARGET_OVERRIDE.get();
+        boolean isSoulLinkOverride = override != null;
+        BoundTarget bound = isSoulLinkOverride ? override : VoodooDollItem.getBoundTarget(dollStack);
         if (bound == null) {
             if (notifyErrors && explicitOwner != null) {
                 sendOverlay(explicitOwner,
@@ -1105,7 +1221,7 @@ public final class VoodooEffectDispatcher {
         }
 
         if (target != null && (!target.isAlive() || target.isDeadOrDying() || target.isRemoved())) {
-            if (tier.settings().unbindOnTargetDeath) {
+            if (!isSoulLinkOverride && tier.settings().unbindOnTargetDeath) {
                 VoodooDollItem.clearBoundTarget(dollStack);
                 if (owner != null) {
                     VoodooWorldEngine.notifyDollAutoUnbound(owner, dollStack);
@@ -1121,7 +1237,7 @@ public final class VoodooEffectDispatcher {
         }
 
         if (target == null || targetLevel == null) {
-            if (explicitOwner != null && tier.settings().unbindOnTargetDeath && !bound.isPlayer()) {
+            if (!isSoulLinkOverride && explicitOwner != null && tier.settings().unbindOnTargetDeath && !bound.isPlayer()) {
                 VoodooDollItem.clearBoundTarget(dollStack);
                 VoodooWorldEngine.notifyDollAutoUnbound(explicitOwner, dollStack);
                 return null;
@@ -1144,7 +1260,7 @@ public final class VoodooEffectDispatcher {
             return null;
         }
 
-        if (VoodooDamageHelper.isBoss(target) && !tier.settings().canBindBosses) {
+        if (!isSoulLinkOverride && VoodooDamageHelper.isBoss(target) && !tier.settings().canBindBosses) {
             if (notifyErrors && owner != null) {
                 sendOverlay(owner,
                         Component.translatable("message.voodoocraft.taglock.invalid_target")
@@ -1326,7 +1442,13 @@ public final class VoodooEffectDispatcher {
         if (!dollStack.isEmpty() && dollStack.getItem() instanceof VoodooDollItem
                 && VoodooCraft.getConfig().unbindOnWardShatter) {
             Component dollName = dollStack.getHoverName().copy();
-            VoodooDollItem.clearBoundTarget(dollStack);
+            RitualDollData ritual = VoodooDollItem.getRitualData(dollStack);
+            if (ritual != null && ritual.isSoulLink()) {
+                ritual.linkGroupId().ifPresent(gid -> SoulLinkManager.severGroupById(ctx.targetLevel().getServer(), gid));
+                VoodooDollItem.clearRitualData(dollStack);
+            } else {
+                VoodooDollItem.clearBoundTarget(dollStack);
+            }
             if (ctx.owner() != null) {
                 if (ctx.owner().level() instanceof ServerLevel ownerLevel) {
                     ownerLevel.playSound(null, ctx.owner().getX(), ctx.owner().getY(), ctx.owner().getZ(),
