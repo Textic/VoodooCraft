@@ -46,7 +46,7 @@ class VoodooConfigTest {
         assertEquals(-1.0, cfg.soul.maxRange);
         assertFalse(cfg.soul.crossDimensional);
         assertEquals(1.35f, cfg.soul.damageMultiplier);
-        assertEquals(1.35f, cfg.soul.launchPower);
+        assertEquals(1.9f, cfg.soul.launchPower);
         assertEquals(25, cfg.soul.cooldownTicks);
         assertFalse(cfg.soul.canBindBosses);
         assertFalse(cfg.soul.returnsFromLavaAndVoid);
@@ -61,7 +61,7 @@ class VoodooConfigTest {
         assertEquals(-1.0, cfg.abyssal.maxRange);
         assertTrue(cfg.abyssal.crossDimensional);
         assertEquals(2.0f, cfg.abyssal.damageMultiplier);
-        assertEquals(1.85f, cfg.abyssal.launchPower);
+        assertEquals(3.25f, cfg.abyssal.launchPower);
         assertEquals(12, cfg.abyssal.cooldownTicks);
         assertTrue(cfg.abyssal.canBindBosses);
         assertTrue(cfg.abyssal.returnsFromLavaAndVoid);

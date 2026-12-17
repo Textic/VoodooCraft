@@ -12,14 +12,14 @@ Craft and consecrate three tiers of hand-pixelled `32x32` voodoo dolls upon an i
 
 Every release builds and verifies **12 dedicated JARs** from a single Stonecutter codebase (with **72 JUnit tests** executed across all targets):
 
-| Minecraft Version | Fabric (`fabricloader >=0.20.1`) | NeoForge | Java | Artifact Filenames (`v1.2.0`) |
+| Minecraft Version | Fabric (`fabricloader >=0.20.1`) | NeoForge | Java | Artifact Filenames (`v1.2.1`) |
 | --- | --- | --- | --- | --- |
-| **1.21.1** | Supported (`1.21.1`) | Supported (`NeoForge 21.1+`) | Java 21 | `voodoocraft-1.2.0+1.21.1-fabric.jar` / `-neoforge.jar` |
-| **1.21.11** | Supported (`1.21.11`) | Supported (`NeoForge 21.11+`) | Java 21 | `voodoocraft-1.2.0+1.21.11-fabric.jar` / `-neoforge.jar` |
-| **26.1.2** | Supported (`>=26.1 <26.2`) | Supported (`NeoForge 26.1+`) | Java 25 | `voodoocraft-1.2.0+26.1.2-fabric.jar` / `-neoforge.jar` |
-| **26.2** | Supported (`>=26.2 <26.3`) | Supported (`NeoForge 26.2+`) | Java 25 | `voodoocraft-1.2.0+26.2-fabric.jar` / `-neoforge.jar` |
-| **26.3** | Supported (`>=26.3 <26.4`) | Supported (`NeoForge 26.3+`) | Java 25 | `voodoocraft-1.2.0+26.3-fabric.jar` / `-neoforge.jar` |
-| **26.4** | Supported (`>=26.4 <26.5`) | Supported (`NeoForge 26.4+`) | Java 25 | `voodoocraft-1.2.0+26.4-fabric.jar` / `-neoforge.jar` |
+| **1.21.1** | Supported (`1.21.1`) | Supported (`NeoForge 21.1+`) | Java 21 | `voodoocraft-1.2.1+1.21.1-fabric.jar` / `-neoforge.jar` |
+| **1.21.11** | Supported (`1.21.11`) | Supported (`NeoForge 21.11+`) | Java 21 | `voodoocraft-1.2.1+1.21.11-fabric.jar` / `-neoforge.jar` |
+| **26.1.2** | Supported (`>=26.1 <26.2`) | Supported (`NeoForge 26.1+`) | Java 25 | `voodoocraft-1.2.1+26.1.2-fabric.jar` / `-neoforge.jar` |
+| **26.2** | Supported (`>=26.2 <26.3`) | Supported (`NeoForge 26.2+`) | Java 25 | `voodoocraft-1.2.1+26.2-fabric.jar` / `-neoforge.jar` |
+| **26.3** | Supported (`>=26.3 <26.4`) | Supported (`NeoForge 26.3+`) | Java 25 | `voodoocraft-1.2.1+26.3-fabric.jar` / `-neoforge.jar` |
+| **26.4** | Supported (`>=26.4 <26.5`) | Supported (`NeoForge 26.4+`) | Java 25 | `voodoocraft-1.2.1+26.4-fabric.jar` / `-neoforge.jar` |
 
 - **Fabric requirements**: Fabric Loader `>=0.20.1` and **Fabric API** matching your Minecraft version.
 - **NeoForge requirements**: NeoForge matching your Minecraft version.
@@ -30,9 +30,9 @@ Every release builds and verifies **12 dedicated JARs** from a single Stonecutte
 ## Feature Highlights
 
 - **3-Tier Classic `#S1` `32x32` Voodoo Dolls**:
-  - **Tier I - Straw Voodoo Doll**: `64` durability, `128`-block same-dimension range, `1.0x` damage/launch, `2.0 s` cooldown.
-  - **Tier II - Soul Voodoo Doll**: `160` durability, unlimited same-dimension range, `1.35x` damage/launch, `1.25 s` cooldown.
-  - **Tier III - Abyssal Voodoo Doll**: `500` durability, **cross-dimensional** reach, `2.0x` damage, `1.85x` launch, `0.6 s` cooldown, **Boss binding** (Ender Dragon, Wither, Warden, Elder Guardian), fire-resistance-piercing lava curses, and **automatic Lava & Void Return** to the owner.
+  - **Tier I - Straw Voodoo Doll**: `64` durability, `128`-block same-dimension range, `1.0x` damage, `1.0x` launch (~`1-1.5`-block `Q`-throw nudge, ~`3`-block charged launch), `2.0 s` cooldown.
+  - **Tier II - Soul Voodoo Doll**: `160` durability, unlimited same-dimension range, `1.35x` damage, `1.9x` launch, `1.25 s` cooldown.
+  - **Tier III - Abyssal Voodoo Doll**: `500` durability, **cross-dimensional** reach, `2.0x` damage, `3.25x` launch (heavy skyward launch), `0.6 s` cooldown, **Boss binding** (Ender Dragon, Wither, Warden, Elder Guardian), fire-resistance-piercing lava curses, and **automatic Lava & Void Return** to the owner.
   - **Universal Auto-Unbind**: All 3 tiers automatically unbind when their bound target dies (`unbindOnTargetDeath = true`) or when a **Voodoo Ward shatters** deflecting a curse (`unbindOnWardShatter = true`).
 - **Pure In-World Voodoo Altar (Zero GUIs)**:
   - Place Raw Effigies, Voodoo Dolls, and **Voodoo Wards** directly on the 3D obsidian-and-bone pedestal where they levitate, spin, and channel particle rituals.

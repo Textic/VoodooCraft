@@ -337,7 +337,7 @@ public class VoodooDollItem extends Item {
                 InteractionHand usedHand = player.getMainHandItem() == stack
                         ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
                 damageDoll(stack, 2, serverPlayer, usedHand);
-                VoodooEffectDispatcher.addCooldown(serverPlayer, stack, Math.max(8, this.tier.settings().cooldownTicks));
+                VoodooEffectDispatcher.addSharedDollCooldown(serverPlayer, Math.max(8, this.tier.settings().cooldownTicks));
                 return true;
             }
         }

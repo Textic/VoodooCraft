@@ -26,7 +26,7 @@ Dual-hand combos work **symmetrically**: you can hold the bound Voodoo Doll in y
 
 | Action | Hand Combination | Target Effect & Base Damage | Doll Wear | Tool Cost | Cooldown | Ward Cost |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Telekinetic Launch** | Bound Doll + *(no combo item in other hand)* -- **Hold Right-Click** (`3` to `20` ticks) and **Release** | Hurls target along caster's look vector. `power = (0.65 + 0.95 * charge) * launchPower`; `vy = max(0.35, look.y * power + 0.35)`. Full charge at `20` ticks (`1.0 s`). | `2` | None | `max(8, tier.cooldownTicks)` | `1` |
+| **Telekinetic Launch** | Bound Doll + *(no combo item in other hand)* -- **Hold Right-Click** (`3` to `20` ticks) and **Release** | Hurls target along caster's look vector. `power = (0.28 + 0.20 * charge) * launchPower`; `minLift = min(0.35, 0.18 + 0.055 * launchPower)`; `vy = max(minLift, look.y * power + minLift)`. Full charge at `20` ticks (`1.0 s`): ~`3` blocks at Tier I (`1.0x`), ~`7-8` blocks at Tier II (`1.9x`), heavy skyward launch at Tier III (`3.25x`). | `2` | None | `max(8, tier.cooldownTicks)` | `1` |
 | **Voodoo Pin Stab** | Bound Doll + **Voodoo Pin** | Deals `3.0 * mult` **indirect magic** damage (`3.0` / `4.05` / `6.0` HP). | `1` | `1` Pin durability | `max(8, tier.cooldownTicks / 2)` on both Doll & Pin | `1` |
 | **Flint & Steel Burn** | Bound Doll + **Flint & Steel** | Ignites target for `5.0 s` + deals `2.5 * mult` fire damage. | `2` | `1` Flint & Steel durability | `max(8, tier.cooldownTicks)` | `1` |
 | **Fire Charge Burn** | Bound Doll + **Fire Charge** | Ignites target for `5.0 s` + deals `2.5 * mult` fire damage. | `2` | Consumes `1` Fire Charge (skipped in Creative) | `max(8, tier.cooldownTicks)` | `1` |
@@ -50,15 +50,15 @@ When a **bound** Voodoo Doll is dropped as an item entity in the world, `ItemEnt
 
 | Drop Method | Behavior |
 | --- | --- |
-| **Normal Drop (`Q`)** | Treated as a **Throw**. After `2` ticks in the world, if velocity squared `> 0.04`, it fires a sympathetic **Velocity Push** (`impulse = (vx * 2.6, max(0.25, vy * 2.0 + 0.2), vz * 2.6)` scaled by `launchPower`), puts velocity pushes on a `15`-tick cooldown, and costs `1` doll durability (`1` Ward charge). |
+| **Normal Drop (`Q`)** | Treated as a **Throw**. After `2` ticks in the world, if airborne (`!onGround`) with horizontal throw speed `> 0.12` (so dropping straight down at your feet never flings the target!), it fires a sympathetic **Velocity Push** (`impulse = (vx * 0.95, max(0.14, vy * 0.65 + 0.06), vz * 0.95)` scaled by `launchPower`: ~`1-1.5`-block nudge at Tier I, ~`3.5-4` blocks at Tier II, scaling further at Tier III), enforces a per-target anti-juggle cooldown (`max(25, tier.cooldownTicks)` ticks across all dolls), and costs `1` doll durability (`1` Ward charge). |
 | **Gentle Drop (`Sneak + Q`)** | Stamped as a **Gentle Drop** (`gentleDrop = true`). Skips the initial throw impulse so you can safely set a doll into a water pool, cauldron, cactus pit, or piston contraption without shoving the target first. |
 
 ### Environmental Movement Impulses
 
-Even after a doll settles in the world, any sudden external velocity spike (from **Pistons**, **Slime Blocks**, **Fast Water Currents**, **Wind Charges**, **Explosions**, or entity knockback) with a horizontal delta `> 0.22` or upward vertical delta `> 0.25` triggers a sympathetic **Velocity Push**:
+Even after a doll settles in the world, any true external **acceleration** away from zero (from **Pistons**, **Slime Blocks**, **Fast Water Currents**, **Wind Charges**, **Explosions**, or entity knockback -- never from ground landings or wall braking!) with horizontal acceleration `currHoriz > lastHoriz + 0.20` (and `currHoriz > 0.24`) or airborne upward acceleration `vy > 0.22` and `vy - lastVy > 0.24` triggers a sympathetic **Velocity Push**:
 
-- **Impulse**: `(deltaX * 2.2, max(0.2, deltaY * 1.8), deltaZ * 2.2)` scaled by `tier.launchPower` (clamped to `[-2.2, 2.2]` horizontal and `[-1.8, 1.8]` vertical; target final speed clamped to `[-2.5, 2.5]` horizontal and `[-2.0, 2.0]` vertical).
-- **Push Cooldown**: `12` ticks (`0.6 s`).
+- **Impulse**: `(vx * 0.95, max(0.14, vy * 0.85), vz * 0.95)` scaled by `tier.launchPower` (clamped to `[-1.65, 1.65]` horizontal and `[-1.4, 1.4]` vertical; target final speed clamped to `[-1.9, 1.9]` horizontal and `min(1.1, max(currentY, vy))` vertical so repeated pushes cannot juggle a victim infinitely into orbit).
+- **Anti-Juggle Cooldown**: Per-target velocity cooldown of `max(25, tier.cooldownTicks)` ticks across all dolls (`max(12, tier.cooldownTicks)` for Right-Click Telekinetic Launch), plus a `12`-tick per-entity push cooldown.
 - **Doll Wear**: `1` durability | **Ward Cost**: `1` charge (`LAUNCH`).
 
 ### Complete World Hazard Reference

@@ -25,7 +25,7 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
 | `maxRange` | `double` | `128.0` | `-1.0` | `-1.0` | Maximum same-dimension curse distance in blocks. Any value `< 0` means **unlimited** range. |
 | `crossDimensional` | `boolean` | `false` | `false` | `true` | Allows curses to reach bound targets in other dimensions (Overworld, Nether, End, etc.). |
 | `damageMultiplier` | `float` (`>= 0.0`) | `1.0` | `1.35` | `2.0` | Scales all curse damage (also scales potion durations up to `min(1.5, damageMultiplier)`). |
-| `launchPower` | `float` (`>= 0.0`) | `1.0` | `1.35` | `1.85` | Scales Telekinetic Launch velocity and dropped-doll Velocity Push impulses. |
+| `launchPower` | `float` (`>= 0.0`) | `1.0` | `1.9` | `3.25` | Scales Telekinetic Launch velocity and dropped-doll Velocity Push impulses (`1.0` = ~`1-1.5`b throw / ~`3`b launch; `1.9` = mid-range; `3.25` = heavy skyward launch). |
 | `cooldownTicks` | `int` (`>= 0`) | `40` | `25` | `12` | Base in-hand curse cooldown in ticks (`20` ticks = `1.0 s`). Voodoo Pin uses `max(8, cooldownTicks / 2)`. |
 | `canBindBosses` | `boolean` | `false` | `false` | `true` | Allows binding and cursing recognized bosses (Ender Dragon, Wither, Warden, Elder Guardian). |
 | `returnsFromLavaAndVoid` | `boolean` | `false` | `false` | `true` | Prevents fire/lava durability wear, keeps the doll bobbing in lava, and teleports the dropped doll back to its owner from lava/void (or on target death). |
@@ -83,7 +83,7 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
     "maxRange": -1.0,
     "crossDimensional": false,
     "damageMultiplier": 1.35,
-    "launchPower": 1.35,
+    "launchPower": 1.9,
     "cooldownTicks": 25,
     "canBindBosses": false,
     "returnsFromLavaAndVoid": false,
@@ -98,7 +98,7 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
     "maxRange": -1.0,
     "crossDimensional": true,
     "damageMultiplier": 2.0,
-    "launchPower": 1.85,
+    "launchPower": 3.25,
     "cooldownTicks": 12,
     "canBindBosses": true,
     "returnsFromLavaAndVoid": true,
@@ -156,7 +156,7 @@ Best for long-running multiplayer servers where PvP voodoo is exciting but fair:
     "maxRange": 512.0,
     "crossDimensional": false,
     "damageMultiplier": 1.15,
-    "launchPower": 1.15,
+    "launchPower": 1.6,
     "cooldownTicks": 35,
     "canBindBosses": false,
     "returnsFromLavaAndVoid": false,
@@ -171,7 +171,7 @@ Best for long-running multiplayer servers where PvP voodoo is exciting but fair:
     "maxRange": -1.0,
     "crossDimensional": true,
     "damageMultiplier": 1.5,
-    "launchPower": 1.45,
+    "launchPower": 2.6,
     "cooldownTicks": 20,
     "canBindBosses": true,
     "returnsFromLavaAndVoid": true,
@@ -225,7 +225,7 @@ Best for cooperative survival worlds or modded PvE packs: disables player-vs-pla
     "maxRange": -1.0,
     "crossDimensional": true,
     "damageMultiplier": 1.75,
-    "launchPower": 1.6,
+    "launchPower": 2.2,
     "cooldownTicks": 15,
     "canBindBosses": true,
     "returnsFromLavaAndVoid": false,
@@ -240,7 +240,7 @@ Best for cooperative survival worlds or modded PvE packs: disables player-vs-pla
     "maxRange": -1.0,
     "crossDimensional": true,
     "damageMultiplier": 2.5,
-    "launchPower": 2.2,
+    "launchPower": 3.75,
     "cooldownTicks": 8,
     "canBindBosses": true,
     "returnsFromLavaAndVoid": true,
