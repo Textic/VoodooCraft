@@ -126,3 +126,16 @@ jobs:
             --title "VoodooCraft $TAG" \
             --notes-file "$RUNNER_TEMP/release_notes.md" \
             --target "$GITHUB_SHA"
+
+      - name: Publish to Modrinth & CurseForge (if secrets configured)
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ secrets.MODRINTH_PROJECT_ID }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT_ID: ${{ secrets.CURSEFORGE_PROJECT_ID }}
+          MOD_VERSION: ${{ steps.version.outputs.mod_version }}
+        run: |
+          python3 tools/publish_platforms.py \
+            --jars-dir build/libs/all \
+            --version "$MOD_VERSION" \
+            --changelog-file "$RUNNER_TEMP/release_notes.md"
