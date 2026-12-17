@@ -5,6 +5,7 @@ import com.voodoocraft.core.VoodooTier;
 import com.voodoocraft.item.RawEffigyItem;
 import com.voodoocraft.item.TaglockNeedleItem;
 import com.voodoocraft.item.VoodooDollItem;
+import com.voodoocraft.item.VoodooGrimoireItem;
 import com.voodoocraft.item.VoodooPinItem;
 import com.voodoocraft.item.VoodooWardItem;
 import com.voodoocraft.util.IdUtil;
@@ -79,6 +80,10 @@ public final class ModItems {
         return new VoodooWardItem(itemProperties("voodoo_ward").stacksTo(1).durability(charges));
     }
 
+    private static VoodooGrimoireItem createVoodooGrimoireItem() {
+        return new VoodooGrimoireItem(itemProperties("voodoo_grimoire").stacksTo(1));
+    }
+
     //? if fabric {
     private static BlockItem voodooAltar;
     private static BlockItem wardTable;
@@ -91,6 +96,7 @@ public final class ModItems {
     private static TaglockNeedleItem taglockNeedle;
     private static VoodooPinItem voodooPin;
     private static VoodooWardItem voodooWard;
+    private static VoodooGrimoireItem voodooGrimoire;
 
     private static <T extends Item> T registerItem(String id, T item) {
         return Registry.register(BuiltInRegistries.ITEM, IdUtil.of(id), item);
@@ -108,6 +114,7 @@ public final class ModItems {
         taglockNeedle = registerItem("taglock_needle", createTaglockNeedleItem());
         voodooPin = registerItem("voodoo_pin", createVoodooPinItem());
         voodooWard = registerItem("voodoo_ward", createVoodooWardItem());
+        voodooGrimoire = registerItem("voodoo_grimoire", createVoodooGrimoireItem());
     }
 
     public static BlockItem voodooAltar() {
@@ -153,6 +160,10 @@ public final class ModItems {
     public static VoodooWardItem voodooWard() {
         return voodooWard;
     }
+
+    public static VoodooGrimoireItem voodooGrimoire() {
+        return voodooGrimoire;
+    }
     //?} else {
     /*public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(Registries.ITEM, VoodooCraft.MOD_ID);
@@ -179,6 +190,8 @@ public final class ModItems {
             ITEMS.register("voodoo_pin", ModItems::createVoodooPinItem);
     public static final DeferredHolder<Item, VoodooWardItem> VOODOO_WARD =
             ITEMS.register("voodoo_ward", ModItems::createVoodooWardItem);
+    public static final DeferredHolder<Item, VoodooGrimoireItem> VOODOO_GRIMOIRE =
+            ITEMS.register("voodoo_grimoire", ModItems::createVoodooGrimoireItem);
 
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
@@ -226,6 +239,10 @@ public final class ModItems {
 
     public static VoodooWardItem voodooWard() {
         return VOODOO_WARD.get();
+    }
+
+    public static VoodooGrimoireItem voodooGrimoire() {
+        return VOODOO_GRIMOIRE.get();
     }
     *///?}
 

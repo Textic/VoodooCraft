@@ -17,7 +17,12 @@ public enum VoodooCurseType {
     LIGHTNING(2, true),
     POTION(1, true),
     FALL(2, true),
-    PORTAL(4, true);
+    PORTAL(4, true),
+    SOUL_LINK(12, false),
+    POSSESSION(12, false),
+    SOUL_SWAP(3, false),
+    SUMMON(4, false),
+    HEX_TRANSFER(2, false);
 
     private final int wardChargeCost;
     private final boolean worldHazard;

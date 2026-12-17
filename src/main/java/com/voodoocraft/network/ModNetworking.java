@@ -1,5 +1,7 @@
 package com.voodoocraft.network;
 
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import net.minecraft.server.level.ServerPlayer;
 //? if fabric {
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -13,6 +15,13 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public final class ModNetworking {
     private static volatile Runnable clientWardActivationHandler = () -> {
     };
+    private static volatile Consumer<PuppetStatePayload> clientPuppetStateHandler = payload -> {
+    };
+    private static volatile Consumer<PuppetControlPayload> clientSendPuppetControl = payload -> {
+    };
+    private static volatile BiConsumer<ServerPlayer, PuppetControlPayload> serverPuppetControlHandler =
+            (player, payload) -> {
+            };
 
     private ModNetworking() {
     }
@@ -24,6 +33,39 @@ public final class ModNetworking {
 
     public static void handleClientWardActivation() {
         clientWardActivationHandler.run();
+    }
+
+    public static void setClientPuppetStateHandler(Consumer<PuppetStatePayload> handler) {
+        clientPuppetStateHandler = handler != null ? handler : payload -> {
+        };
+    }
+
+    public static void handleClientPuppetState(PuppetStatePayload payload) {
+        if (payload != null) {
+            clientPuppetStateHandler.accept(payload);
+        }
+    }
+
+    public static void setClientSendPuppetControl(Consumer<PuppetControlPayload> sender) {
+        clientSendPuppetControl = sender != null ? sender : payload -> {
+        };
+    }
+
+    public static void sendPuppetControlToServer(PuppetControlPayload payload) {
+        if (payload != null) {
+            clientSendPuppetControl.accept(payload);
+        }
+    }
+
+    public static void setServerPuppetControlHandler(BiConsumer<ServerPlayer, PuppetControlPayload> handler) {
+        serverPuppetControlHandler = handler != null ? handler : (player, payload) -> {
+        };
+    }
+
+    public static void handleServerPuppetControl(ServerPlayer player, PuppetControlPayload payload) {
+        if (player != null && payload != null) {
+            serverPuppetControlHandler.accept(player, payload);
+        }
     }
 
     public static void sendWardActivation(ServerPlayer player) {
@@ -39,12 +81,34 @@ public final class ModNetworking {
         *///?}
     }
 
+    public static void sendPuppetState(ServerPlayer player, PuppetStatePayload payload) {
+        if (player == null || payload == null) {
+            return;
+        }
+        //? if fabric {
+        if (ServerPlayNetworking.canSend(player, PuppetStatePayload.TYPE)) {
+            ServerPlayNetworking.send(player, payload);
+        }
+        //?} else {
+        /*PacketDistributor.sendToPlayer(player, payload);
+        *///?}
+    }
+
     //? if fabric && >=26.1 {
     public static void registerPayloads() {
         PayloadTypeRegistry.clientboundPlay().register(
                 WardActivationPayload.TYPE,
                 WardActivationPayload.STREAM_CODEC
         );
+        PayloadTypeRegistry.clientboundPlay().register(
+                PuppetStatePayload.TYPE,
+                PuppetStatePayload.STREAM_CODEC
+        );
+        PayloadTypeRegistry.serverboundPlay().register(
+                PuppetControlPayload.TYPE,
+                PuppetControlPayload.STREAM_CODEC
+        );
+        registerFabricServerReceivers();
     }
     //?} else if fabric {
     /*public static void registerPayloads() {
@@ -52,8 +116,28 @@ public final class ModNetworking {
                 WardActivationPayload.TYPE,
                 WardActivationPayload.STREAM_CODEC
         );
+        PayloadTypeRegistry.playS2C().register(
+                PuppetStatePayload.TYPE,
+                PuppetStatePayload.STREAM_CODEC
+        );
+        PayloadTypeRegistry.playC2S().register(
+                PuppetControlPayload.TYPE,
+                PuppetControlPayload.STREAM_CODEC
+        );
+        registerFabricServerReceivers();
     }
     *///?}
+
+    //? if fabric {
+    private static void registerFabricServerReceivers() {
+        ServerPlayNetworking.registerGlobalReceiver(
+                PuppetControlPayload.TYPE,
+                (payload, context) -> context.server().execute(
+                        () -> handleServerPuppetControl(context.player(), payload)
+                )
+        );
+    }
+    //?}
 
     //? if neoforge {
     /*public static void register(IEventBus modBus) {
@@ -61,10 +145,25 @@ public final class ModNetworking {
     }
 
     private static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(
+        var registrar = event.registrar("1");
+        registrar.playToClient(
                 WardActivationPayload.TYPE,
                 WardActivationPayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(ModNetworking::handleClientWardActivation)
+        );
+        registrar.playToClient(
+                PuppetStatePayload.TYPE,
+                PuppetStatePayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> handleClientPuppetState(payload))
+        );
+        registrar.playToServer(
+                PuppetControlPayload.TYPE,
+                PuppetControlPayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> {
+                    if (ctx.player() instanceof ServerPlayer serverPlayer) {
+                        handleServerPuppetControl(serverPlayer, payload);
+                    }
+                })
         );
     }
     *///?}

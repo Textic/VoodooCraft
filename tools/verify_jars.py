@@ -34,7 +34,13 @@ EXPECTED_MIXINS = {
     "LivingEntityDeathMixin",
     "PlayerDropMixin",
     "PlayerInteractMixin",
+    "PlayerJoinMixin",
+    "ServerTickMixin",
     "SplashPotionMixin",
+}
+
+EXPECTED_CLIENT_MIXINS = {
+    "client.MinecraftClientTickMixin",
 }
 
 EXPECTED_ITEM_PNGS = {
@@ -49,6 +55,7 @@ EXPECTED_ITEM_PNGS = {
     "assets/voodoocraft/textures/item/straw_voodoo_doll_bound.png",
     "assets/voodoocraft/textures/item/taglock_needle.png",
     "assets/voodoocraft/textures/item/taglock_needle_filled.png",
+    "assets/voodoocraft/textures/item/voodoo_grimoire.png",
     "assets/voodoocraft/textures/item/voodoo_pin.png",
     "assets/voodoocraft/textures/item/voodoo_ward.png",
 }
@@ -69,6 +76,7 @@ EXPECTED_RECIPES = {
     "data/voodoocraft/recipe/raw_straw_effigy.json",
     "data/voodoocraft/recipe/taglock_needle.json",
     "data/voodoocraft/recipe/voodoo_altar.json",
+    "data/voodoocraft/recipe/voodoo_grimoire.json",
     "data/voodoocraft/recipe/voodoo_pin.json",
     "data/voodoocraft/recipe/voodoo_ward.json",
     "data/voodoocraft/recipe/ward_table.json",
@@ -222,7 +230,7 @@ def verify_jar(jar_path: Path, mc_version: str, loader: str, expected_major: int
         elif len(zf.read(license_entry).strip()) == 0:
             errors.append(f"empty license file in JAR: {license_entry}")
 
-        # 4. Mixin config & all 5 compiled Mixin classes
+        # 4. Mixin config & all compiled Mixin classes (8 common + 1 client)
         if "voodoocraft.mixins.json" not in name_set:
             errors.append("missing voodoocraft.mixins.json")
         else:
@@ -240,6 +248,10 @@ def verify_jar(jar_path: Path, mc_version: str, loader: str, expected_major: int
                 missing_listed = EXPECTED_MIXINS - listed
                 if missing_listed:
                     errors.append(f"mixins missing from voodoocraft.mixins.json: {sorted(missing_listed)}")
+                listed_client = set(mixin_cfg.get("client", []))
+                missing_client = EXPECTED_CLIENT_MIXINS - listed_client
+                if missing_client:
+                    errors.append(f"client mixins missing from voodoocraft.mixins.json: {sorted(missing_client)}")
             except json.JSONDecodeError as exc:
                 errors.append(f"invalid JSON in voodoocraft.mixins.json: {exc}")
 
@@ -248,7 +260,12 @@ def verify_jar(jar_path: Path, mc_version: str, loader: str, expected_major: int
             if cls_path not in name_set:
                 errors.append(f"missing compiled mixin class: {cls_path}")
 
-        # 5. Textures: 13x 32x32 RGBA item PNGs and 7x 16x16 RGBA block PNGs
+        for mixin_name in sorted(EXPECTED_CLIENT_MIXINS):
+            cls_path = f"com/voodoocraft/mixin/{mixin_name.replace('.', '/')}.class"
+            if cls_path not in name_set:
+                errors.append(f"missing compiled client mixin class: {cls_path}")
+
+        # 5. Textures: 14x 32x32 RGBA item PNGs and 7x 16x16 RGBA block PNGs
         for png in sorted(EXPECTED_ITEM_PNGS):
             if png not in name_set:
                 errors.append(f"missing item texture: {png}")
@@ -265,35 +282,53 @@ def verify_jar(jar_path: Path, mc_version: str, loader: str, expected_major: int
                 if issue:
                     errors.append(f"{png}: {issue}")
 
-        # 5b. Ward Table loot table, blockstate, and block/item models
-        ward_jsons = set(EXPECTED_WARD_TABLE_JSONS)
+        # 5b. Ward Table & Voodoo Grimoire model/resource JSONs
+        extra_jsons = set(EXPECTED_WARD_TABLE_JSONS)
+        extra_jsons.add("assets/voodoocraft/models/item/voodoo_grimoire.json")
         if mc_version != "1.21.1":
-            ward_jsons.add("assets/voodoocraft/items/ward_table.json")
-        for json_path in sorted(ward_jsons):
+            extra_jsons.add("assets/voodoocraft/items/ward_table.json")
+            extra_jsons.add("assets/voodoocraft/items/voodoo_grimoire.json")
+        for json_path in sorted(extra_jsons):
             if json_path not in name_set:
-                errors.append(f"missing ward_table resource: {json_path}")
+                errors.append(f"missing resource JSON: {json_path}")
                 continue
             try:
                 json.loads(zf.read(json_path).decode("utf-8"))
             except json.JSONDecodeError as exc:
                 errors.append(f"{json_path}: invalid JSON: {exc}")
 
-        # 6. Recipes (8 shaped; legacy object keys on 1.21.1, modern string keys on >=1.21.11)
+        # 6. Recipes (8 shaped + 1 shapeless; legacy object ingredients on 1.21.1, modern strings on >=1.21.11)
         for recipe_path in sorted(EXPECTED_RECIPES):
             if recipe_path not in name_set:
                 errors.append(f"missing recipe: {recipe_path}")
                 continue
             try:
                 recipe = json.loads(zf.read(recipe_path).decode("utf-8"))
-                keys = recipe.get("key", {})
-                if not keys:
-                    errors.append(f"{recipe_path}: empty recipe key map")
-                    continue
-                sample_val = next(iter(keys.values()))
-                if mc_version == "1.21.1" and not isinstance(sample_val, dict):
-                    errors.append(f"{recipe_path}: expected legacy 1.21.1 object key, got {type(sample_val).__name__}")
-                elif mc_version != "1.21.1" and not isinstance(sample_val, str):
-                    errors.append(f"{recipe_path}: expected modern string key, got {type(sample_val).__name__}")
+                recipe_type = recipe.get("type", "")
+                if recipe_type == "minecraft:crafting_shapeless":
+                    ingredients = recipe.get("ingredients", [])
+                    if not isinstance(ingredients, list) or not ingredients:
+                        errors.append(f"{recipe_path}: empty shapeless recipe ingredients list")
+                        continue
+                    for idx, ing in enumerate(ingredients):
+                        if mc_version == "1.21.1" and not isinstance(ing, dict):
+                            errors.append(
+                                f"{recipe_path}: ingredient[{idx}] expected legacy 1.21.1 object, got {type(ing).__name__}"
+                            )
+                        elif mc_version != "1.21.1" and not isinstance(ing, str):
+                            errors.append(
+                                f"{recipe_path}: ingredient[{idx}] expected modern string, got {type(ing).__name__}"
+                            )
+                else:
+                    keys = recipe.get("key", {})
+                    if not keys:
+                        errors.append(f"{recipe_path}: empty recipe key map")
+                        continue
+                    sample_val = next(iter(keys.values()))
+                    if mc_version == "1.21.1" and not isinstance(sample_val, dict):
+                        errors.append(f"{recipe_path}: expected legacy 1.21.1 object key, got {type(sample_val).__name__}")
+                    elif mc_version != "1.21.1" and not isinstance(sample_val, str):
+                        errors.append(f"{recipe_path}: expected modern string key, got {type(sample_val).__name__}")
             except json.JSONDecodeError as exc:
                 errors.append(f"{recipe_path}: invalid JSON: {exc}")
 

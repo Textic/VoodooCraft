@@ -18,9 +18,10 @@ Sympathetic magic cuts both ways. This page covers every method for collecting e
 - **Reusable**: Completing a Binding Ritual on a Voodoo Altar **empties and returns** your Taglock Needle rather than consuming it.
 - **Filled Indicator**: Filled needles gain an enchantment glint and display `Essence Collected: <Name>` and `Target: <entity_id>` in their tooltip.
 
-### 1. Direct Mob & Frontal Player Extraction
+### 1. Direct Mob, Player & Self-Taglock Extraction
 
-Right-click any living entity with an empty **Taglock Needle**:
+- **Self-Taglock**: Hold an empty **Taglock Needle** and **Sneak + Right-Click** in the air to draw your own essence (`0.5` HP non-lethal sting when health `> 1.0`, bee-sting sound, crit particles) -- handy for **Soul Link** or self-targeted **Soul Swap**!
+- **Living Entities**: Right-click any living entity with an empty **Taglock Needle**:
 
 - Extracts that entity's UUID, display name, and entity type ID.
 - **Ender Dragon Multi-Part Support**: Right-clicking **any part of an Ender Dragon** (`EnderDragonPart` -- head, neck, body, wings, or tail) cleanly extracts the dragon's taglock via `PlayerInteractMixin`!
@@ -155,8 +156,10 @@ Not all curses drain the ward equally (`VoodooCurseType`):
 | Ward Charges Consumed | Curse Types Deflected |
 | --- | --- |
 | **`1` charge** | Voodoo Pin Stab (`STAB`), Telekinetic Launch & Velocity Push (`LAUNCH`), Fire/Burn (`BURN`), Water/Drown (`DROWN`), Cactus/Berry/Dripstone (`PRICK`), Freeze (`FREEZE`), Splash & Lingering Potions (`POTION`) |
-| **`2` charges** | Fall-Distance Sympathy (`FALL`), Falling Anvil (`ANVIL`), Explosions (`EXPLOSION`), Lightning Bolt (`LIGHTNING`) |
-| **`4` charges** | Lava / Lava Cauldron (`LAVA`), Nether & End Portal Teleportation (`PORTAL`) |
+| **`2` charges** | Fall-Distance Sympathy (`FALL`), Falling Anvil (`ANVIL`), Explosions (`EXPLOSION`), Lightning Bolt (`LIGHTNING`), Hex Transfer (`HEX_TRANSFER`) |
+| **`3` charges** | Soul Swap / Transposition (`SOUL_SWAP`) |
+| **`4` charges** | Lava / Lava Cauldron (`LAVA`), Nether & End Portal Teleportation (`PORTAL`), Ritual of Summoning (`SUMMON`) |
+| **`12` charges** *(full default Ward)* | **Soul Link (`SOUL_LINK`)**, **Puppet Possession Trance (`POSSESSION`)** -- shatters a full `12`-charge Ward with the Totem pop-up animation! |
 | **`1` whole Ward (max `1` Ward!)** | **Void Curse (`VOID`)** -- shatters that single Ward (never draining a 2nd Ward!), triggers the full-screen Totem-style pop-up animation, unbinds the attacker's doll (`unbindOnWardShatter = true`), and immediately ends the Void curse (returning Tier III unbound, discarding Tier I & II). |
 
 > **Defense Tip**: A fresh `12`-charge Voodoo Ward blocks up to **12** standard curses, **6** heavy world curses (Anvil/Explosion/Lightning), **3** ticks of Lava, or **1 full Void drop** (capped at 1 Ward!) -- and shattering it severs the caster's bond immediately!

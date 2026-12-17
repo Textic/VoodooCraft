@@ -4,6 +4,8 @@ import com.voodoocraft.core.BoundTarget;
 import com.voodoocraft.engine.VoodooItemEntityAccess;
 import com.voodoocraft.engine.VoodooWorldEngine;
 import com.voodoocraft.item.VoodooDollItem;
+import com.voodoocraft.ritual.PossessionManager;
+import com.voodoocraft.ritual.SoulLinkManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 //? if >=26.3 {
@@ -79,6 +81,8 @@ public abstract class PlayerDropMixin {
         ServerPlayer self = (ServerPlayer) (Object) this;
         if (self.level() instanceof ServerLevel serverLevel) {
             VoodooWorldEngine.onLivingEntityDeath(serverLevel, self);
+            SoulLinkManager.onLivingEntityDeath(serverLevel, self);
+            PossessionManager.onEntityDeath(self);
         }
     }
 }

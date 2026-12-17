@@ -9,9 +9,13 @@
     "LivingEntityDeathMixin",
     "PlayerDropMixin",
     "PlayerInteractMixin",
+    "PlayerJoinMixin",
+    "ServerTickMixin",
     "SplashPotionMixin"
   ],
-  "client": [],
+  "client": [
+    "client.MinecraftClientTickMixin"
+  ],
   "server": [],
   "injectors": {
     "defaultRequire": 1

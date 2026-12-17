@@ -7,6 +7,7 @@ import com.voodoocraft.block.WardTableBlockEntity;
 import com.voodoocraft.client.VoodooAltarRenderer;
 import com.voodoocraft.client.VoodooCraftClient;
 import com.voodoocraft.client.WardTableRenderer;
+import com.voodoocraft.item.VoodooGrimoireItem;
 import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.util.IdUtil;
 import net.minecraft.client.core.registries.ClientRegistries;
@@ -14,12 +15,16 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 @Mod(value = VoodooCraft.MOD_ID, dist = Dist.CLIENT)
 public final class VoodooCraftNeoForgeClient {
     public VoodooCraftNeoForgeClient(IEventBus modBus) {
         ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
+        ModNetworking.setClientPuppetStateHandler(VoodooCraftClient::handlePuppetState);
+        VoodooGrimoireItem.setClientOpenHandler(VoodooCraftClient::openGrimoireScreen);
+        ModNetworking.setClientSendPuppetControl(payload -> ClientPacketDistributor.sendToServer(payload));
         modBus.addListener(VoodooCraftNeoForgeClient::onRegisterClientRegistries);
     }
 
@@ -43,17 +48,22 @@ import com.voodoocraft.VoodooCraft;
 import com.voodoocraft.client.VoodooAltarRenderer;
 import com.voodoocraft.client.VoodooCraftClient;
 import com.voodoocraft.client.WardTableRenderer;
+import com.voodoocraft.item.VoodooGrimoireItem;
 import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.registry.ModBlockEntities;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 @Mod(value = VoodooCraft.MOD_ID, dist = Dist.CLIENT)
 public final class VoodooCraftNeoForgeClient {
     public VoodooCraftNeoForgeClient(IEventBus modBus) {
         ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
+        ModNetworking.setClientPuppetStateHandler(VoodooCraftClient::handlePuppetState);
+        VoodooGrimoireItem.setClientOpenHandler(VoodooCraftClient::openGrimoireScreen);
+        ModNetworking.setClientSendPuppetControl(payload -> ClientPacketDistributor.sendToServer(payload));
         modBus.addListener(VoodooCraftNeoForgeClient::onRegisterRenderers);
     }
 
@@ -69,6 +79,7 @@ import com.voodoocraft.VoodooCraft;
 import com.voodoocraft.client.VoodooAltarRenderer;
 import com.voodoocraft.client.VoodooCraftClient;
 import com.voodoocraft.client.WardTableRenderer;
+import com.voodoocraft.item.VoodooGrimoireItem;
 import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.registry.ModBlockEntities;
 import net.neoforged.api.distmarker.Dist;
@@ -76,11 +87,15 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 @Mod(value = VoodooCraft.MOD_ID, dist = Dist.CLIENT)
 public final class VoodooCraftNeoForgeClient {
     public VoodooCraftNeoForgeClient(IEventBus modBus) {
         ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
+        ModNetworking.setClientPuppetStateHandler(VoodooCraftClient::handlePuppetState);
+        VoodooGrimoireItem.setClientOpenHandler(VoodooCraftClient::openGrimoireScreen);
+        ModNetworking.setClientSendPuppetControl(payload -> PacketDistributor.sendToServer(payload));
         modBus.addListener(VoodooCraftNeoForgeClient::onRegisterRenderers);
         modBus.addListener(VoodooCraftNeoForgeClient::onClientSetup);
     }

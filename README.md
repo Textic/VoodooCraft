@@ -12,18 +12,18 @@ Craft and consecrate three tiers of hand-pixelled `32x32` voodoo dolls upon an i
 
 Every release builds and verifies **12 dedicated JARs** from a single Stonecutter codebase (with **72 JUnit tests** executed across all targets):
 
-| Minecraft Version | Fabric (`fabricloader >=0.20.1`) | NeoForge | Java | Artifact Filenames (`v1.3.0`) |
+| Minecraft Version | Fabric (`fabricloader >=0.20.1`) | NeoForge | Java | Artifact Filenames (`v2.0.0`) |
 | --- | --- | --- | --- | --- |
-| **1.21.1** | Supported (`1.21.1`) | Supported (`NeoForge 21.1+`) | Java 21 | `voodoocraft-1.3.0+1.21.1-fabric.jar` / `-neoforge.jar` |
-| **1.21.11** | Supported (`1.21.11`) | Supported (`NeoForge 21.11+`) | Java 21 | `voodoocraft-1.3.0+1.21.11-fabric.jar` / `-neoforge.jar` |
-| **26.1.2** | Supported (`>=26.1 <26.2`) | Supported (`NeoForge 26.1+`) | Java 25 | `voodoocraft-1.3.0+26.1.2-fabric.jar` / `-neoforge.jar` |
-| **26.2** | Supported (`>=26.2 <26.3`) | Supported (`NeoForge 26.2+`) | Java 25 | `voodoocraft-1.3.0+26.2-fabric.jar` / `-neoforge.jar` |
-| **26.3** | Supported (`>=26.3 <26.4`) | Supported (`NeoForge 26.3+`) | Java 25 | `voodoocraft-1.3.0+26.3-fabric.jar` / `-neoforge.jar` |
-| **26.4** | Supported (`>=26.4 <26.5`) | Supported (`NeoForge 26.4+`) | Java 25 | `voodoocraft-1.3.0+26.4-fabric.jar` / `-neoforge.jar` |
+| **1.21.1** | Supported (`1.21.1`) | Supported (`NeoForge 21.1+`) | Java 21 | `voodoocraft-2.0.0+1.21.1-fabric.jar` / `-neoforge.jar` |
+| **1.21.11** | Supported (`1.21.11`) | Supported (`NeoForge 21.11+`) | Java 21 | `voodoocraft-2.0.0+1.21.11-fabric.jar` / `-neoforge.jar` |
+| **26.1.2** | Supported (`>=26.1 <26.2`) | Supported (`NeoForge 26.1+`) | Java 25 | `voodoocraft-2.0.0+26.1.2-fabric.jar` / `-neoforge.jar` |
+| **26.2** | Supported (`>=26.2 <26.3`) | Supported (`NeoForge 26.2+`) | Java 25 | `voodoocraft-2.0.0+26.2-fabric.jar` / `-neoforge.jar` |
+| **26.3** | Supported (`>=26.3 <26.4`) | Supported (`NeoForge 26.3+`) | Java 25 | `voodoocraft-2.0.0+26.3-fabric.jar` / `-neoforge.jar` |
+| **26.4** | Supported (`>=26.4 <26.5`) | Supported (`NeoForge 26.4+`) | Java 25 | `voodoocraft-2.0.0+26.4-fabric.jar` / `-neoforge.jar` |
 
 - **Fabric requirements**: Fabric Loader `>=0.20.1` and **Fabric API** matching your Minecraft version.
 - **NeoForge requirements**: NeoForge matching your Minecraft version.
-- **No external library mods required**: Pure vanilla-aligned registries, data components, and 6 targeted mixins.
+- **No external library mods required**: Pure vanilla-aligned registries, data components, built-in 3D Grimoire UI, and 9 targeted mixins (8 common + 1 client).
 
 ---
 
@@ -42,8 +42,17 @@ Every release builds and verifies **12 dedicated JARs** from a single Stonecutte
   - Fuse any awakened Voodoo Doll (Straw, Soul, or Abyssal -- bound or unbound) with a **Nether Star** on the Voodoo Altar for permanent **infinite durability**.
   - Irreversible: the Nether Star cannot be recovered, and Eternal status survives Cleansing and Unbinding rituals.
   - **Void safety remains Tier III exclusive**: Eternal Tier I and Tier II dolls are still permanently lost if thrown into the Void; only Tier III (Abyssal) returns to its owner from lava and the Void.
-- **Taglock Needle & Persistent Bed DNA**:
-  - Prick any living mob or player directly (including **any Ender Dragon body part** -- head, neck, body, wings, or tail!), sneak within a **120-degree rear cone** for silent zero-damage stealth extraction, or right-click either half of a bed to extract lingering essence from the last player who slept in it (stored persistently via `BedOwnerSavedData`).
+- **Interactive 3D Voodoo Grimoire & In-World 3D Circle Holograms (Zero Patchouli Required)**:
+  - Automatically granted once on first world join (`giveGrimoireOnFirstJoin = true`) or crafted shapelessly from **`1x Book + 1x Bone + 1x Redstone Dust`**.
+  - Right-click in air to open a **7-chapter interactive 3D multiblock book** -- drag to orbit 360 degrees yaw/pitch, toggle auto-spin, slice layers (`All / Y=-1..+3`), hover any block for exact `(X, Y, Z)` coordinates, and browse item-icon checklists & ritual catalysts.
+  - Right-click any **Voodoo Altar** with the Grimoire to project a live pulsing **in-world 3D ghost-block hologram** (`Tier I 5x5 -> Tier II 7x7 -> Tier III 9x9 -> Off`) showing every missing block in-place (blocks auto-hide as you place them and celebrate when complete; empty-hand `Sneak + Right-Click` on an empty altar also activates the next tier's hologram!).
+- **3-Tier In-World Occult Ritual Circles (`5x5`, `7x7`, `9x9`)**:
+  - Build Lesser (Tier I), Greater (Tier II), and Abyssal (Tier III) multiblock ritual circles around an empty Voodoo Altar (Sneak + Right-Click with empty hand to scan tier & highlight missing blocks with guide particles).
+  - **Soul Link**: Link `2-4` souls (`Soul Lantern` timed or `Nether Star` permanent) into a single shared HP pool adopting the **highest base max HP** (uncapped by default -- full `200` HP Ender Dragon, `300` HP Wither, `500` HP Warden!), with shared damage/healing/death (Totem of Undying defies death & severs the link) and Milk Bucket severing.
+  - **Puppet Possession Trance** (`Eye of Ender`): Attach your camera to a victim for `20 s` and pilot their movement/look in real time while your body stays vulnerable at the altar.
+  - **Soul Swap** (`Chorus Fruit`), **Ritual of Summoning** (`Ender Pearl`, `5 s` dramatic warning countdown), and **Hex Transfer** (`Fermented Spider Eye`, dumps harmful effects + vampiric drain).
+- **Taglock Needle, Self-Taglock & Persistent Bed DNA**:
+  - Prick any living mob or player directly (including **any Ender Dragon body part** -- head, neck, body, wings, or tail!), **Sneak + Right-Click in the air** to draw your own essence for self-rituals, sneak within a **120-degree rear cone** for silent zero-damage stealth extraction, or right-click either half of a bed to extract lingering essence from the last player who slept in it (`BedOwnerSavedData`).
 - **In-Hand Combos & Full World-Entity Sympathy**:
   - **In-Hand**: Hold-and-release Telekinetic Launch, plus dual-hand combos with **Voodoo Pin**, **Flint & Steel**, **Fire Charge**, **Water Bucket**, **Snowball**, and **Powder Snow Bucket**.
   - **In-World**: Throw (`Q`) vs gentle drop (`Sneak + Q`), pistons, fast water, wind charges, explosions, **Height-Based Fall Damage Sympathy** (drops above `3.5` blocks with Hay Bale `80%` reduction & Water/Slime/Cobweb/Powder Snow cushioning), **Nether & End Portal Teleportation** (banish bound victims across dimensions!), water/cauldron drowning, fire/campfires/magma, lava & lava cauldrons, void suspension, cactus/sweet berry bushes/pointed dripstone, powder snow gradual freezing, falling anvils, lightning bolts, and splash & lingering potions.
@@ -53,7 +62,7 @@ Every release builds and verifies **12 dedicated JARs** from a single Stonecutte
   - Whenever a bound Voodoo Ward **shatters** (from inventory or a Ward Table), a protected player sees a full-screen **Totem-of-Undying style Voodoo Ward pop-up animation** with Totem sound & particles, and the attacker's doll immediately unbinds (**Void throws shatter at most 1 Ward**, returning Tier III unbound while Tier I & II are lost in the Void).
   - Atmospheric particle, sound, and actionbar alerts let victims sense active curses.
 - **Zero-Boilerplate Server Configuration**:
-  - Clean auto-generated `config/voodoocraft.json` controlling every per-tier stat (`unbindOnTargetDeath`, `unbindOnVoidReturnKill`), Ward shatter unbinding (`unbindOnWardShatter`), Eternal Infusion (`enableNetherStarInfusion`), Voodoo Ward Table settings (`enableWardTable`, `wardTableCrossDimensional`, `wardTableWorksUnloaded`), Portal Teleportation (`enablePortalTeleport`), Fall Damage Sympathy (`enableFallDamageSympathy`, `minFallDamageBlocks`), PvP toggles, boss scaling, ward charges, and hazard tick intervals.
+  - Clean auto-generated `config/voodoocraft.json` controlling every per-tier stat (`unbindOnTargetDeath`, `unbindOnVoidReturnKill`), Ward shatter unbinding (`unbindOnWardShatter`), starter Grimoire delivery (`giveGrimoireOnFirstJoin`), Eternal Infusion (`enableNetherStarInfusion`), Voodoo Ward Table settings (`enableWardTable`, `wardTableCrossDimensional`, `wardTableWorksUnloaded`), Portal Teleportation (`enablePortalTeleport`), Fall Damage Sympathy (`enableFallDamageSympathy`, `minFallDamageBlocks`), all **Occult Circle Rituals** (`enableOccultRituals`, `enableSoulLink`, `maxSoulLinkHealthCap`, `enablePossessionRitual`, `enableSoulSwapRitual`, `enableSummonRitual`, `enableHexTransferRitual`), PvP toggles, boss scaling, ward charges, and hazard tick intervals.
 - **9 Progression Advancements**:
   - Full English advancement tree from crafting the Voodoo Altar (`VoodooCraft`) to triggering an Abyssal Void Return (`Back from the Brink`).
 
@@ -61,7 +70,7 @@ Every release builds and verifies **12 dedicated JARs** from a single Stonecutte
 
 ## Quick Start
 
-1. **Craft a Voodoo Altar** using Candles, Crying Obsidian, Bone Blocks, Soul Sand, and Polished Blackstone.
+1. **Open your starter Voodoo Grimoire** (granted on first join, or shapeless craft `Book + Bone + Redstone Dust`) to browse interactive 3D altar blueprints, and **craft a Voodoo Altar** using Candles, Crying Obsidian, Bone Blocks, Soul Sand, and Polished Blackstone.
 2. **Craft a Raw Straw Effigy** and right-click it onto the Voodoo Altar.
 3. **Awaken the Doll**: Right-click the altar with an empty hand (requires `2` XP levels and more than `1` heart of health for Tier I; lit Candles nearby speed up the ritual).
 4. **Collect a Taglock**: Craft a **Taglock Needle** and right-click a mob, sneak behind a player, or right-click a slept-in bed.
@@ -90,6 +99,7 @@ Full documentation is maintained both in the repository under [`docs/wiki/`](doc
 - [Getting Started](docs/wiki/Getting-Started.md) -- Altar crafting, candle speedup, first ritual, and all 9 advancements
 - [Voodoo Dolls & Tiers](docs/wiki/Voodoo-Dolls-and-Tiers.md) -- Complete Straw, Soul, and Abyssal recipes, stats, and Tier III perks
 - [Curses & Mechanics](docs/wiki/Curses-and-Mechanics.md) -- Every in-hand combo and dropped world-entity sympathy hazard
+- [Occult Circle Rituals](docs/wiki/Occult-Circle-Rituals.md) -- 3-tier multiblock circles (`5x5`/`7x7`/`9x9`), Soul Link, Puppet Possession, Soul Swap, Summoning, and Hex Transfer
 - [Binding, Unbinding & Counterplay](docs/wiki/Binding-Unbinding-and-Counterplay.md) -- Taglock Needle, stealth cone, bed DNA, cleansing, bosses, Voodoo Ward, and Voodoo Ward Table
 - [Configuration](docs/wiki/Configuration.md) -- Every `config/voodoocraft.json` key, defaults, and SMP/PvE presets
 - [Building & Contributing](docs/wiki/Building-and-Contributing.md) -- Stonecutter build setup, Gradle commands, and Git workflow

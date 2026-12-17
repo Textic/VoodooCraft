@@ -1,6 +1,15 @@
 # Getting Started
 
-This guide walks you through crafting your first **Voodoo Altar**, awakening a **Straw Voodoo Doll**, extracting a **Taglock**, binding your first target, and unlocking all **9 VoodooCraft Advancements**.
+This guide walks you through opening your **Voodoo Grimoire**, crafting your first **Voodoo Altar**, awakening a **Straw Voodoo Doll**, extracting a **Taglock**, binding your first target, and unlocking all **9 VoodooCraft Advancements**.
+
+---
+
+## Step 0: Open Your Voodoo Grimoire
+
+On your first join, you automatically receive a starter **Voodoo Grimoire** (`voodoocraft:voodoo_grimoire`, configurable via `giveGrimoireOnFirstJoin = true`). You can also craft one anytime using a **shapeless recipe**: **`1x Book + 1x Bone + 1x Redstone Dust`**.
+
+- **Right-click in the air** to open the **7-chapter Interactive 3D Ritual Guide** (drag to orbit 3D multiblock blueprints, slice `Y=-1..+3` layers, hover blocks for `(X, Y, Z)` coordinates, and view exact materials and catalysts with real Minecraft item icons!).
+- **Right-click any Voodoo Altar** with the Grimoire to cycle a live **In-World 3D Ghost-Block Hologram** (`Tier I 5x5 -> Tier II 7x7 -> Tier III 9x9 -> Off`) showing every missing block in place!
 
 ---
 
@@ -86,6 +95,7 @@ Craft a **Taglock Needle** (`voodoocraft:taglock_needle`) to collect a target's 
 | Iron Nugget | *(empty)* | *(empty)* |
 
 **Ways to fill a Taglock Needle**:
+- **Self-Taglock (Your Own Blood)**: Hold an empty Taglock Needle and **Sneak + Right-Click** in the air (`0.5` HP non-lethal sting) to collect your own essence for **Soul Link** or self-targeted **Soul Swap** rituals.
 - **Any Mob or Player**: Right-click the living target directly (inflicts a tiny `0.5` HP prick + sting sound). This includes right-clicking **any part of an Ender Dragon** (head, neck, body, wings, or tail)!
 - **Stealth Behind a Player**: Hold **Sneak** behind a player's back (within a 120-degree rear cone) and right-click for **silent, zero-damage** extraction.
 - **From a Bed**: Right-click (or **Sneak + Right-click** so you do not sleep) either half of a bed that a player has slept in to collect their lingering essence.
@@ -112,6 +122,7 @@ The Voodoo Altar supports **four in-world rituals**:
 2. **Ritual 2: Binding** -- Place an unbound Voodoo Doll **or Voodoo Ward** and right-click with a filled Taglock Needle or Player Head (`40` ticks).
 3. **Ritual 3: Cleansing** -- Place a bound Voodoo Doll **or Voodoo Ward** and right-click with a Milk Bucket or Water Bottle (`40` ticks; returns empty Bucket / Glass Bottle).
 4. **Ritual 4: Eternal Infusion** -- Permanently infuse any Voodoo Doll with a **Nether Star** for infinite durability.
+5. **Occult Circle Rituals (`5x5` / `7x7` / `9x9`)** -- Build a 3-tier ritual circle around an empty Voodoo Altar (**Sneak + Right-Click** empty-handed to inspect tier & see missing block guide particles), offer `1-4` Taglock Needles or Player Heads, and ignite with a catalyst for **Soul Link**, **Puppet Possession Trance**, **Soul Swap**, **Ritual of Summoning**, or **Hex Transfer**! See [[Occult Circle Rituals|Occult-Circle-Rituals]] for complete blueprints and costs.
 
 ### Ritual 4: Eternal Infusion (Nether Star)
 
