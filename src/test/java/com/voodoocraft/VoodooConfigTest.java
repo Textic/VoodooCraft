@@ -101,11 +101,11 @@ class VoodooConfigTest {
         assertTrue(cfg.soulLinkRequireSourceLoaded);
         assertTrue(cfg.allowNetherStarPermanentSoulLink);
         assertTrue(cfg.enablePossessionRitual);
-        assertEquals(400, cfg.possessionDurationTicks);
+        assertEquals(600, cfg.possessionDurationTicks);
         assertEquals(2400, cfg.possessionCooldownTicks);
         assertTrue(cfg.allowBossPossession);
         assertTrue(cfg.enableSoulSwapRitual);
-        assertFalse(cfg.allowBossSwap);
+        assertTrue(cfg.allowBossSwap);
         assertTrue(cfg.enableSummonRitual);
         assertEquals(100, cfg.summonWarningTicks);
         assertTrue(cfg.enableHexTransferRitual);
@@ -144,11 +144,11 @@ class VoodooConfigTest {
         original.soulLinkRequireSourceLoaded = false;
         original.allowNetherStarPermanentSoulLink = false;
         original.enablePossessionRitual = false;
-        original.possessionDurationTicks = 600;
+        original.possessionDurationTicks = 800;
         original.possessionCooldownTicks = 1200;
         original.allowBossPossession = false;
         original.enableSoulSwapRitual = false;
-        original.allowBossSwap = true;
+        original.allowBossSwap = false;
         original.enableSummonRitual = false;
         original.summonWarningTicks = 160;
         original.enableHexTransferRitual = false;
@@ -171,7 +171,7 @@ class VoodooConfigTest {
         assertEquals(6, copied.soulLinkMaxSouls);
         assertEquals(120.0f, copied.maxSoulLinkHealthCap, 1e-5f);
         assertFalse(copied.allowBossPossession);
-        assertTrue(copied.allowBossSwap);
+        assertFalse(copied.allowBossSwap);
         assertEquals(8.5f, copied.hexTransferDrainDamage, 1e-5f);
         assertFalse(copied.giveGrimoireOnFirstJoin);
         copied.enableNetherStarInfusion = true;
@@ -186,7 +186,7 @@ class VoodooConfigTest {
         copied.soulLinkMaxSouls = 2;
         copied.maxSoulLinkHealthCap = -1.0f;
         copied.allowBossPossession = true;
-        copied.allowBossSwap = false;
+        copied.allowBossSwap = true;
         copied.hexTransferDrainDamage = 2.0f;
         copied.giveGrimoireOnFirstJoin = true;
         assertFalse(original.enableNetherStarInfusion);
@@ -201,7 +201,7 @@ class VoodooConfigTest {
         assertEquals(6, original.soulLinkMaxSouls);
         assertEquals(120.0f, original.maxSoulLinkHealthCap, 1e-5f);
         assertFalse(original.allowBossPossession);
-        assertTrue(original.allowBossSwap);
+        assertFalse(original.allowBossSwap);
         assertEquals(8.5f, original.hexTransferDrainDamage, 1e-5f);
         assertFalse(original.giveGrimoireOnFirstJoin);
 
@@ -237,11 +237,11 @@ class VoodooConfigTest {
         assertFalse(reloaded.soulLinkRequireSourceLoaded);
         assertFalse(reloaded.allowNetherStarPermanentSoulLink);
         assertFalse(reloaded.enablePossessionRitual);
-        assertEquals(600, reloaded.possessionDurationTicks);
+        assertEquals(800, reloaded.possessionDurationTicks);
         assertEquals(1200, reloaded.possessionCooldownTicks);
         assertFalse(reloaded.allowBossPossession);
         assertFalse(reloaded.enableSoulSwapRitual);
-        assertTrue(reloaded.allowBossSwap);
+        assertFalse(reloaded.allowBossSwap);
         assertFalse(reloaded.enableSummonRitual);
         assertEquals(160, reloaded.summonWarningTicks);
         assertFalse(reloaded.enableHexTransferRitual);
@@ -301,11 +301,11 @@ class VoodooConfigTest {
         assertTrue(merged.soulLinkRequireSourceLoaded);
         assertTrue(merged.allowNetherStarPermanentSoulLink);
         assertTrue(merged.enablePossessionRitual);
-        assertEquals(400, merged.possessionDurationTicks);
+        assertEquals(600, merged.possessionDurationTicks);
         assertEquals(2400, merged.possessionCooldownTicks);
         assertTrue(merged.allowBossPossession);
         assertTrue(merged.enableSoulSwapRitual);
-        assertFalse(merged.allowBossSwap);
+        assertTrue(merged.allowBossSwap);
         assertTrue(merged.enableSummonRitual);
         assertEquals(100, merged.summonWarningTicks);
         assertTrue(merged.enableHexTransferRitual);
@@ -344,7 +344,7 @@ class VoodooConfigTest {
         assertEquals(6000, sanitized.soulLinkDurationTicks);
         assertEquals(3600, sanitized.soulLinkBossDurationTicks);
         assertEquals(0.0f, sanitized.maxSoulLinkHealthCap, 1e-5f);
-        assertEquals(400, sanitized.possessionDurationTicks);
+        assertEquals(600, sanitized.possessionDurationTicks);
         assertEquals(2400, sanitized.possessionCooldownTicks);
         assertEquals(100, sanitized.summonWarningTicks);
         assertEquals(6.0f, sanitized.hexTransferDrainDamage, 1e-5f);

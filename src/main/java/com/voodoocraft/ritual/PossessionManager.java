@@ -7,6 +7,7 @@ import com.voodoocraft.engine.VoodooCurseType;
 import com.voodoocraft.engine.VoodooEffectDispatcher;
 import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.network.PuppetControlPayload;
+import com.voodoocraft.network.PuppetHotbarPayload;
 import com.voodoocraft.network.PuppetStatePayload;
 import com.voodoocraft.network.PuppetVictimControlPayload;
 import com.voodoocraft.registry.ModBlocks;
@@ -16,22 +17,37 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+//? if >=1.21.11 {
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+//?} else {
+/*import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
+*///?}
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.entity.projectile.EvokerFangs;
 //? if >=1.21.11 {
 import net.minecraft.world.entity.projectile.arrow.Arrow;
@@ -57,6 +73,7 @@ import net.minecraft.world.item.component.SwingAnimation;
 //?}
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -116,6 +133,11 @@ public final class PossessionManager {
         int tickCounter;
         int attackCooldown;
         int abilityCooldown;
+        @Nullable
+        BlockPos miningPos;
+        float miningProgress;
+        int miningCooldown;
+        int miningSwingTicks;
 
         PossessionSession(UUID casterUuid, String casterName, UUID targetUuid, String targetName,
                           ResourceKey<Level> altarDimension, @Nullable BlockPos altarPos,
@@ -149,6 +171,45 @@ public final class PossessionManager {
 
     public static boolean isVictim(@Nullable UUID playerUuid) {
         return playerUuid != null && ACTIVE_BY_TARGET.containsKey(playerUuid);
+    }
+
+    public static boolean isPossessing(@Nullable UUID casterUuid, @Nullable UUID targetUuid) {
+        if (casterUuid == null || targetUuid == null) {
+            return false;
+        }
+        PossessionSession session = ACTIVE_BY_CASTER.get(casterUuid);
+        return session != null && targetUuid.equals(session.targetUuid);
+    }
+
+    /**
+     * Spawns an item dropped by the caster while browsing a controlled victim player's inventory
+     * directly at the victim's position instead of the caster's body at the Altar.
+     */
+    @Nullable
+    public static ItemEntity dropItemAtVictim(ServerPlayer caster, ItemStack stack) {
+        if (caster == null || stack == null || stack.isEmpty()) {
+            return null;
+        }
+        PossessionSession session = ACTIVE_BY_CASTER.get(caster.getUUID());
+        if (session == null || caster.level().getServer() == null) {
+            return null;
+        }
+        LivingEntity target = SoulLinkManager.resolveLivingEntity(caster.level().getServer(), session.targetUuid);
+        if (target == null || !(target.level() instanceof ServerLevel targetLevel)) {
+            return null;
+        }
+        Vec3 look = target.getLookAngle();
+        ItemEntity drop = new ItemEntity(
+                targetLevel,
+                target.getX() + look.x * 0.4,
+                target.getEyeY() - 0.3,
+                target.getZ() + look.z * 0.4,
+                stack.copy()
+        );
+        drop.setDeltaMovement(look.x * 0.3, 0.15, look.z * 0.3);
+        drop.setPickUpDelay(40);
+        targetLevel.addFreshEntity(drop);
+        return drop;
     }
 
     /**
@@ -195,6 +256,12 @@ public final class PossessionManager {
         long now = server.overworld().getGameTime();
         Long cooldownUntil = TARGET_COOLDOWN_UNTIL.get(target.getUUID());
         if (cooldownUntil != null && now < cooldownUntil) {
+            int secLeft = (int) Math.max(1L, (cooldownUntil - now + 19L) / 20L);
+            VoodooEffectDispatcher.sendPriorityOverlay(caster,
+                    Component.translatable("message.voodoocraft.ritual.possession.cooldown", secLeft)
+                            .withStyle(ChatFormatting.YELLOW));
+            altarLevel.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
+                    SoundEvents.RESPAWN_ANCHOR_AMBIENT, SoundSource.PLAYERS, 0.7f, 0.55f);
             return false;
         }
 
@@ -234,6 +301,7 @@ public final class PossessionManager {
             ModNetworking.sendPuppetState(victimPlayer, new PuppetStatePayload(
                     victimPlayer.getId(), PuppetStatePayload.MODE_VICTIM, durationTicks, casterName
             ));
+            sendVictimHotbarToCaster(caster, victimPlayer);
         }
 
         altarLevel.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
@@ -292,6 +360,27 @@ public final class PossessionManager {
 
         // Controlled player: forward inputs straight to victim's client for native lag-free movement!
         if (target instanceof ServerPlayer victimPlayer) {
+            if (input.selectedSlot() >= 0 && input.selectedSlot() < 9) {
+                int currentVictimSlot = getSelectedHotbarSlot(victimPlayer);
+                if (currentVictimSlot != input.selectedSlot()) {
+                    setSelectedHotbarSlot(victimPlayer, input.selectedSlot());
+                    if (victimPlayer.connection != null) {
+                        //? if >=1.21.11 {
+                        victimPlayer.connection.send(new ClientboundSetHeldSlotPacket(input.selectedSlot()));
+                        //?} else {
+                        /*victimPlayer.connection.send(new ClientboundSetCarriedItemPacket(input.selectedSlot()));
+                        *///?}
+                    }
+                    sendVictimHotbarToCaster(caster, victimPlayer);
+                }
+            }
+
+            if (input.openInventory()) {
+                clearMiningProgress(victimPlayer, session);
+                openVictimInventoryMenu(caster, victimPlayer);
+                return;
+            }
+
             ModNetworking.sendPuppetVictimControl(victimPlayer, new PuppetVictimControlPayload(
                     forward,
                     strafe,
@@ -304,13 +393,27 @@ public final class PossessionManager {
                     session.remainingTicks
             ));
 
+            victimPlayer.setYRot(yRot);
+            victimPlayer.setXRot(xRot);
+
+            boolean attackedEntity = false;
             if (input.attack() && session.attackCooldown <= 0) {
-                session.attackCooldown = 10;
-                performPlayerPuppetAttack(victimPlayer, yRot, xRot);
+                attackedEntity = tryPlayerPuppetEntityAttack(victimPlayer, yRot, xRot);
+                if (attackedEntity) {
+                    session.attackCooldown = 8;
+                    clearMiningProgress(victimPlayer, session);
+                }
             }
+
+            if (!attackedEntity && input.attackHeld()) {
+                tickPlayerPuppetMining(caster, victimPlayer, session, yRot, xRot);
+            } else {
+                clearMiningProgress(victimPlayer, session);
+            }
+
             if (input.use() && session.abilityCooldown <= 0) {
-                session.abilityCooldown = 14;
-                performPlayerPuppetUse(victimPlayer, yRot, xRot);
+                session.abilityCooldown = 8;
+                performPlayerPuppetUse(caster, victimPlayer, yRot, xRot);
             }
             return;
         }
@@ -373,7 +476,7 @@ public final class PossessionManager {
             mob.getNavigation().stop();
 
             if (mob.level() instanceof ServerLevel mobLevel) {
-                if (input.attack() && session.attackCooldown <= 0) {
+                if ((input.attack() || input.attackHeld()) && session.attackCooldown <= 0) {
                     session.attackCooldown = 10;
                     performMobMeleeAttack(mobLevel, mob, yRot, xRot, entityId);
                 }
@@ -387,18 +490,87 @@ public final class PossessionManager {
         }
     }
 
-    private static void performPlayerPuppetAttack(ServerPlayer victim, float yRot, float xRot) {
-        swingMainHand(victim);
+    private static boolean tryPlayerPuppetEntityAttack(ServerPlayer victim, float yRot, float xRot) {
         if (!(victim.level() instanceof ServerLevel level)) {
-            return;
+            return false;
         }
         LivingEntity hit = findAimedLivingTarget(level, victim, yRot, xRot, 3.3);
         if (hit != null) {
+            swingMainHand(victim);
             victim.attack(hit);
+            return true;
+        }
+        return false;
+    }
+
+    private static void tickPlayerPuppetMining(ServerPlayer caster, ServerPlayer victim,
+                                               PossessionSession session, float yRot, float xRot) {
+        if (!(victim.level() instanceof ServerLevel level)) {
+            return;
+        }
+        Vec3 eye = victim.getEyePosition();
+        Vec3 end = eye.add(directionFromRot(yRot, xRot).scale(4.5));
+        BlockHitResult hit = level.clip(new ClipContext(
+                eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, victim
+        ));
+        if (hit.getType() != HitResult.Type.BLOCK) {
+            clearMiningProgress(victim, session);
+            if (session.attackCooldown <= 0) {
+                session.attackCooldown = 8;
+                swingMainHand(victim);
+            }
+            return;
+        }
+        BlockPos targetPos = hit.getBlockPos();
+        BlockState state = level.getBlockState(targetPos);
+        if (state.isAir() || (!victim.hasInfiniteMaterials() && state.getDestroySpeed(level, targetPos) < 0.0f)) {
+            clearMiningProgress(victim, session);
+            return;
+        }
+        if (session.miningCooldown > 0) {
+            return;
+        }
+        if (!targetPos.equals(session.miningPos)) {
+            clearMiningProgress(victim, session);
+            session.miningPos = targetPos.immutable();
+            session.miningProgress = 0.0f;
+            session.miningSwingTicks = 0;
+        }
+        if (session.miningSwingTicks % 6 == 0) {
+            swingMainHand(victim);
+        }
+        session.miningSwingTicks++;
+
+        float delta = victim.hasInfiniteMaterials() ? 1.0f : state.getDestroyProgress(victim, level, targetPos);
+        if (delta <= 0.0f) {
+            return;
+        }
+        session.miningProgress += delta;
+        if (session.miningProgress >= 1.0f) {
+            level.destroyBlockProgress(victim.getId(), targetPos, -1);
+            victim.gameMode.destroyBlock(targetPos);
+            session.miningPos = null;
+            session.miningProgress = 0.0f;
+            session.miningCooldown = 4;
+            sendVictimHotbarToCaster(caster, victim);
+        } else {
+            int stage = Math.min(9, Math.max(0, (int) (session.miningProgress * 10.0f)));
+            level.destroyBlockProgress(victim.getId(), targetPos, stage);
         }
     }
 
-    private static void performPlayerPuppetUse(ServerPlayer victim, float yRot, float xRot) {
+    private static void clearMiningProgress(@Nullable LivingEntity target, PossessionSession session) {
+        if (session.miningPos != null) {
+            if (target != null && target.level() instanceof ServerLevel level) {
+                level.destroyBlockProgress(target.getId(), session.miningPos, -1);
+            }
+            session.miningPos = null;
+            session.miningProgress = 0.0f;
+            session.miningSwingTicks = 0;
+        }
+    }
+
+    private static void performPlayerPuppetUse(ServerPlayer caster, ServerPlayer victim, float yRot, float xRot) {
         if (!(victim.level() instanceof ServerLevel level)) {
             return;
         }
@@ -406,6 +578,281 @@ public final class PossessionManager {
         if (main.getItem() instanceof BowItem || main.getItem() instanceof CrossbowItem) {
             shootArrowFrom(level, victim, yRot, xRot, main, "minecraft:player");
             swingMainHand(victim);
+            return;
+        }
+        Vec3 eye = victim.getEyePosition();
+        Vec3 end = eye.add(directionFromRot(yRot, xRot).scale(4.5));
+        BlockHitResult hit = level.clip(new ClipContext(
+                eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, victim
+        ));
+        boolean acted = false;
+        if (hit.getType() == HitResult.Type.BLOCK) {
+            InteractionResult res = victim.gameMode.useItemOn(victim, level, main, InteractionHand.MAIN_HAND, hit);
+            if (res.consumesAction()) {
+                acted = true;
+            } else {
+                ItemStack off = victim.getOffhandItem();
+                if (!off.isEmpty()) {
+                    InteractionResult offRes = victim.gameMode.useItemOn(victim, level, off, InteractionHand.OFF_HAND, hit);
+                    acted = offRes.consumesAction();
+                }
+            }
+        }
+        if (!acted && !main.isEmpty()) {
+            InteractionResult res = victim.gameMode.useItem(victim, level, main, InteractionHand.MAIN_HAND);
+            acted = res.consumesAction();
+        }
+        if (!acted) {
+            ItemStack off = victim.getOffhandItem();
+            if (!off.isEmpty()) {
+                InteractionResult offRes = victim.gameMode.useItem(victim, level, off, InteractionHand.OFF_HAND);
+                acted = offRes.consumesAction();
+            }
+        }
+        if (acted) {
+            swingMainHand(victim);
+            sendVictimHotbarToCaster(caster, victim);
+        }
+    }
+
+    private static void sendVictimHotbarToCaster(ServerPlayer caster, ServerPlayer victim) {
+        List<ItemStack> hotbar = new ArrayList<>(9);
+        Inventory inv = victim.getInventory();
+        for (int i = 0; i < 9; i++) {
+            hotbar.add(inv.getItem(i).copy());
+        }
+        ModNetworking.sendPuppetHotbar(caster, new PuppetHotbarPayload(
+                victim.getId(),
+                getSelectedHotbarSlot(victim),
+                hotbar,
+                victim.getOffhandItem().copy()
+        ));
+    }
+
+    private static void openVictimInventoryMenu(ServerPlayer caster, ServerPlayer victim) {
+        caster.openMenu(new SimpleMenuProvider(
+                (syncId, casterInv, player) -> new PuppetVictimInventoryMenu(
+                        syncId, casterInv, new VictimInventoryContainer(caster, victim), caster, victim
+                ),
+                Component.translatable("screen.voodoocraft.puppet_inventory", victim.getName())
+        ));
+    }
+
+    private static int getSelectedHotbarSlot(Player player) {
+        //? if >=1.21.11 {
+        return player.getInventory().getSelectedSlot();
+        //?} else {
+        /*return player.getInventory().selected;
+        *///?}
+    }
+
+    private static void setSelectedHotbarSlot(Player player, int slot) {
+        int clamped = Math.max(0, Math.min(8, slot));
+        //? if >=1.21.11 {
+        player.getInventory().setSelectedSlot(clamped);
+        //?} else {
+        /*player.getInventory().selected = clamped;
+        *///?}
+    }
+
+    /**
+     * Live 45-slot container backed directly by a possessed player's real inventory:
+     * slots 0-26 = main inventory, 27-35 = hotbar, 36-39 = armor (Head..Feet), 40 = offhand.
+     */
+    private static final class VictimInventoryContainer implements Container {
+        private static final EquipmentSlot[] ARMOR_SLOTS = {
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+        };
+
+        private final ServerPlayer caster;
+        private final ServerPlayer victim;
+
+        VictimInventoryContainer(ServerPlayer caster, ServerPlayer victim) {
+            this.caster = caster;
+            this.victim = victim;
+        }
+
+        @Override
+        public int getContainerSize() {
+            return 45;
+        }
+
+        @Override
+        public boolean isEmpty() {
+            for (int i = 0; i < 41; i++) {
+                if (!getItem(i).isEmpty()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public ItemStack getItem(int slot) {
+            if (slot >= 0 && slot < 27) {
+                return this.victim.getInventory().getItem(slot + 9);
+            }
+            if (slot >= 27 && slot < 36) {
+                return this.victim.getInventory().getItem(slot - 27);
+            }
+            if (slot >= 36 && slot < 40) {
+                return this.victim.getItemBySlot(ARMOR_SLOTS[slot - 36]);
+            }
+            if (slot == 40) {
+                return this.victim.getItemBySlot(EquipmentSlot.OFFHAND);
+            }
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public ItemStack removeItem(int slot, int amount) {
+            ItemStack current = getItem(slot);
+            if (current.isEmpty() || amount <= 0) {
+                return ItemStack.EMPTY;
+            }
+            ItemStack taken = current.split(amount);
+            setItem(slot, current.isEmpty() ? ItemStack.EMPTY : current);
+            return taken;
+        }
+
+        @Override
+        public ItemStack removeItemNoUpdate(int slot) {
+            ItemStack current = getItem(slot);
+            if (current.isEmpty()) {
+                return ItemStack.EMPTY;
+            }
+            setItem(slot, ItemStack.EMPTY);
+            return current;
+        }
+
+        @Override
+        public void setItem(int slot, ItemStack stack) {
+            if (slot >= 0 && slot < 27) {
+                this.victim.getInventory().setItem(slot + 9, stack);
+            } else if (slot >= 27 && slot < 36) {
+                this.victim.getInventory().setItem(slot - 27, stack);
+            } else if (slot >= 36 && slot < 40) {
+                this.victim.setItemSlot(ARMOR_SLOTS[slot - 36], stack);
+            } else if (slot == 40) {
+                this.victim.setItemSlot(EquipmentSlot.OFFHAND, stack);
+            }
+            setChanged();
+        }
+
+        @Override
+        public boolean canPlaceItem(int slot, ItemStack stack) {
+            return slot >= 0 && slot <= 40;
+        }
+
+        @Override
+        public void setChanged() {
+            this.victim.getInventory().setChanged();
+            this.victim.inventoryMenu.broadcastChanges();
+            if (isPossessing(this.caster.getUUID(), this.victim.getUUID())) {
+                sendVictimHotbarToCaster(this.caster, this.victim);
+            }
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return !this.victim.isRemoved()
+                    && this.victim.isAlive()
+                    && isPossessing(player.getUUID(), this.victim.getUUID());
+        }
+
+        @Override
+        public void clearContent() {
+            // Never wipe a victim's real inventory via clearContent
+        }
+    }
+
+    /**
+     * 5-row chest menu exposing ONLY the controlled victim's inventory in the top 45 slots while
+     * hiding and locking the bottom 36 caster-inventory slots so the caster cannot view or move
+     * items from their own body at the Altar.
+     */
+    private static final class PuppetVictimInventoryMenu extends ChestMenu {
+        private final ServerPlayer caster;
+        private final ServerPlayer victim;
+
+        PuppetVictimInventoryMenu(int syncId, Inventory casterInv, Container victimContainer,
+                                  ServerPlayer caster, ServerPlayer victim) {
+            super(MenuType.GENERIC_9x5, syncId, casterInv, victimContainer, 5);
+            this.caster = caster;
+            this.victim = victim;
+
+            SimpleContainer dummyEmpty = new SimpleContainer(36);
+            for (int i = 45; i < this.slots.size(); i++) {
+                Slot old = this.slots.get(i);
+                int dummyIndex = i - 45;
+                //? if >=26.4 {
+                Slot locked = new Slot(dummyEmpty, dummyIndex, old.x, old.y, old.getSection()) {
+                //?} else {
+                /*Slot locked = new Slot(dummyEmpty, dummyIndex, old.x, old.y) {
+                *///?}
+                    @Override
+                    public boolean mayPlace(ItemStack stack) {
+                        return false;
+                    }
+
+                    @Override
+                    public boolean mayPickup(Player player) {
+                        return false;
+                    }
+                };
+                locked.index = old.index;
+                this.slots.set(i, locked);
+            }
+        }
+
+        @Override
+        public ItemStack quickMoveStack(Player player, int index) {
+            if (index < 0 || index >= 41) {
+                return ItemStack.EMPTY;
+            }
+            Slot slot = this.slots.get(index);
+            if (!slot.hasItem()) {
+                return ItemStack.EMPTY;
+            }
+            ItemStack stack = slot.getItem();
+            ItemStack copy = stack.copy();
+            boolean moved;
+            if (index < 27) {
+                // Main inventory -> Victim hotbar (27..35)
+                moved = this.moveItemStackTo(stack, 27, 36, false);
+            } else {
+                // Hotbar / Armor / Offhand -> Victim main inventory (0..26)
+                moved = this.moveItemStackTo(stack, 0, 27, false);
+            }
+            if (!moved) {
+                return ItemStack.EMPTY;
+            }
+            if (stack.isEmpty()) {
+                slot.setByPlayer(ItemStack.EMPTY);
+            } else {
+                slot.setChanged();
+            }
+            return copy;
+        }
+
+        @Override
+        public void removed(Player player) {
+            // Return any item held on cursor back to the VICTIM (never into the caster's inventory!)
+            ItemStack carried = this.getCarried();
+            if (!carried.isEmpty()) {
+                this.setCarried(ItemStack.EMPTY);
+                if (!this.victim.getInventory().add(carried)) {
+                    dropItemAtVictim(this.caster, carried);
+                }
+                this.victim.getInventory().setChanged();
+                this.victim.inventoryMenu.broadcastChanges();
+            }
+            super.removed(player);
+            // Restore the caster's real untouched client inventory cache right after closing
+            this.caster.inventoryMenu.sendAllDataToRemote();
+            if (isPossessing(this.caster.getUUID(), this.victim.getUUID())) {
+                sendVictimHotbarToCaster(this.caster, this.victim);
+            }
         }
     }
 
@@ -740,6 +1187,12 @@ public final class PossessionManager {
             if (session.abilityCooldown > 0) {
                 session.abilityCooldown--;
             }
+            if (session.miningCooldown > 0) {
+                session.miningCooldown--;
+            }
+            if (session.tickCounter % 5 == 0 && target instanceof ServerPlayer victimPlayer) {
+                sendVictimHotbarToCaster(caster, victimPlayer);
+            }
 
             if (session.remainingTicks <= 0) {
                 endSession(server, session, EndReason.NORMAL);
@@ -824,6 +1277,7 @@ public final class PossessionManager {
             }
 
             LivingEntity target = SoulLinkManager.resolveLivingEntity(server, session.targetUuid);
+            clearMiningProgress(target, session);
             if (target instanceof ServerPlayer victimPlayer) {
                 ModNetworking.sendPuppetState(victimPlayer, new PuppetStatePayload(
                         -1, PuppetStatePayload.MODE_OFF, 0, ""
@@ -834,6 +1288,9 @@ public final class PossessionManager {
 
             ServerPlayer caster = server.getPlayerList().getPlayer(session.casterUuid);
             if (caster != null) {
+                if (caster.containerMenu instanceof PuppetVictimInventoryMenu) {
+                    caster.closeContainer();
+                }
                 ModNetworking.sendPuppetState(caster, new PuppetStatePayload(
                         -1, PuppetStatePayload.MODE_OFF, 0, ""
                 ));

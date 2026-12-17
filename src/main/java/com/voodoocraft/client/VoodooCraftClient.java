@@ -2,6 +2,7 @@ package com.voodoocraft.client;
 
 import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.network.PuppetControlPayload;
+import com.voodoocraft.network.PuppetHotbarPayload;
 import com.voodoocraft.network.PuppetStatePayload;
 import com.voodoocraft.network.PuppetVictimControlPayload;
 import com.voodoocraft.registry.ModItems;
@@ -21,7 +22,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 *///?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -40,6 +43,9 @@ public final class VoodooCraftClient {
     private static boolean cameraAttachedByVoodoo = false;
     private static boolean pendingAttackPulse = false;
     private static boolean pendingUsePulse = false;
+    private static boolean pendingOpenInventory = false;
+    private static int savedCasterHotbarSlot = -1;
+    private static boolean initializedVictimSlot = false;
 
     // Victim-side live control inputs received from server
     private static volatile float victimForward = 0.0f;
@@ -97,6 +103,38 @@ public final class VoodooCraftClient {
         pendingUsePulse = true;
     }
 
+    public static void queueOpenVictimInventory() {
+        pendingOpenInventory = true;
+    }
+
+    public static boolean hasOpenScreen(Minecraft mc) {
+        if (mc == null) {
+            return false;
+        }
+        //? if >=26.2 {
+        return mc.gui != null && mc.gui.screen() != null;
+        //?} else {
+        /*return mc.screen != null;
+        *///?}
+    }
+
+    private static int getSelectedHotbarSlot(Player player) {
+        //? if >=1.21.11 {
+        return player.getInventory().getSelectedSlot();
+        //?} else {
+        /*return player.getInventory().selected;
+        *///?}
+    }
+
+    private static void setSelectedHotbarSlot(Player player, int slot) {
+        int clamped = Math.max(0, Math.min(8, slot));
+        //? if >=1.21.11 {
+        player.getInventory().setSelectedSlot(clamped);
+        //?} else {
+        /*player.getInventory().selected = clamped;
+        *///?}
+    }
+
     private static void resetAllPuppetState() {
         puppetMode = PuppetStatePayload.MODE_OFF;
         puppetTargetEntityId = -1;
@@ -104,6 +142,8 @@ public final class VoodooCraftClient {
         puppetRemainingTicks = 0;
         pendingAttackPulse = false;
         pendingUsePulse = false;
+        pendingOpenInventory = false;
+        initializedVictimSlot = false;
         victimForward = 0.0f;
         victimStrafe = 0.0f;
         victimJump = false;
@@ -115,8 +155,14 @@ public final class VoodooCraftClient {
         Minecraft mc = Minecraft.getInstance();
         if (payload == null || !payload.active()) {
             resetAllPuppetState();
-            if (mc != null && mc.player != null && cameraAttachedByVoodoo) {
-                mc.setCameraEntity(mc.player);
+            if (mc != null && mc.player != null) {
+                if (cameraAttachedByVoodoo) {
+                    mc.setCameraEntity(mc.player);
+                }
+                if (savedCasterHotbarSlot >= 0) {
+                    setSelectedHotbarSlot(mc.player, savedCasterHotbarSlot);
+                    savedCasterHotbarSlot = -1;
+                }
             }
             cameraAttachedByVoodoo = false;
             return;
@@ -127,8 +173,11 @@ public final class VoodooCraftClient {
         puppetRemainingTicks = Math.max(0, payload.remainingTicks());
         pendingAttackPulse = false;
         pendingUsePulse = false;
+        pendingOpenInventory = false;
+        initializedVictimSlot = false;
 
         if (payload.isCaster() && mc != null && mc.player != null && mc.level != null) {
+            savedCasterHotbarSlot = getSelectedHotbarSlot(mc.player);
             Entity target = mc.level.getEntity(puppetTargetEntityId);
             if (target != null && target.isAlive()) {
                 // Start caster look aligned with puppet's current facing so camera doesn't snap awkwardly
@@ -145,6 +194,28 @@ public final class VoodooCraftClient {
             victimYRot = mc.player.getYRot();
             victimXRot = mc.player.getXRot();
             victimHasControl = true;
+        }
+    }
+
+    public static void handlePuppetHotbar(PuppetHotbarPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        if (payload == null || mc == null || mc.level == null || puppetMode != PuppetStatePayload.MODE_CASTER) {
+            return;
+        }
+        Entity target = mc.level.getEntity(payload.targetEntityId());
+        if (!(target instanceof Player remoteVictim)) {
+            return;
+        }
+        int limit = Math.min(9, payload.hotbarItems().size());
+        for (int i = 0; i < limit; i++) {
+            remoteVictim.getInventory().setItem(i, payload.hotbarItems().get(i).copy());
+        }
+        remoteVictim.setItemSlot(EquipmentSlot.OFFHAND, payload.offhandItem().copy());
+        int slot = Math.max(0, Math.min(8, payload.selectedSlot()));
+        setSelectedHotbarSlot(remoteVictim, slot);
+        if (!initializedVictimSlot && mc.player != null) {
+            initializedVictimSlot = true;
+            setSelectedHotbarSlot(mc.player, slot);
         }
     }
 
@@ -228,23 +299,35 @@ public final class VoodooCraftClient {
 
         // MODE_CASTER
         Entity target = mc.level.getEntity(puppetTargetEntityId);
+        byte selectedSlot = -1;
         if (target != null && target.isAlive()) {
             if (mc.getCameraEntity() != target) {
                 mc.setCameraEntity(target);
             }
             cameraAttachedByVoodoo = true;
             applyInstantRotation(target, mc.player.getYRot(), mc.player.getXRot());
+            if (target instanceof Player remoteVictim && initializedVictimSlot) {
+                int slot = getSelectedHotbarSlot(mc.player);
+                setSelectedHotbarSlot(remoteVictim, slot);
+                selectedSlot = (byte) slot;
+            }
         }
 
-        float forward = (mc.options.keyUp.isDown() ? 1.0f : 0.0f) - (mc.options.keyDown.isDown() ? 1.0f : 0.0f);
-        float strafe = (mc.options.keyLeft.isDown() ? 1.0f : 0.0f) - (mc.options.keyRight.isDown() ? 1.0f : 0.0f);
-        boolean jump = mc.options.keyJump.isDown();
-        boolean sneak = mc.options.keyShift.isDown();
-        boolean attack = pendingAttackPulse || mc.options.keyAttack.isDown();
-        boolean use = pendingUsePulse || mc.options.keyUse.isDown();
-        boolean releaseEarly = mc.options.keyDrop.isDown();
+        boolean screenOpen = hasOpenScreen(mc);
+        float forward = screenOpen ? 0.0f
+                : ((mc.options.keyUp.isDown() ? 1.0f : 0.0f) - (mc.options.keyDown.isDown() ? 1.0f : 0.0f));
+        float strafe = screenOpen ? 0.0f
+                : ((mc.options.keyLeft.isDown() ? 1.0f : 0.0f) - (mc.options.keyRight.isDown() ? 1.0f : 0.0f));
+        boolean jump = !screenOpen && mc.options.keyJump.isDown();
+        boolean sneak = !screenOpen && mc.options.keyShift.isDown();
+        boolean attack = !screenOpen && pendingAttackPulse;
+        boolean attackHeld = !screenOpen && (pendingAttackPulse || mc.options.keyAttack.isDown());
+        boolean use = !screenOpen && (pendingUsePulse || mc.options.keyUse.isDown());
+        boolean releaseEarly = !screenOpen && mc.options.keyDrop.isDown();
+        boolean openInventory = !screenOpen && pendingOpenInventory;
         pendingAttackPulse = false;
         pendingUsePulse = false;
+        pendingOpenInventory = false;
 
         float yRot = mc.player.getYRot();
         float xRot = mc.player.getXRot();
@@ -252,7 +335,10 @@ public final class VoodooCraftClient {
         mc.player.setDeltaMovement(0.0, mc.player.getDeltaMovement().y, 0.0);
 
         ModNetworking.sendPuppetControlToServer(
-                new PuppetControlPayload(forward, strafe, jump, sneak, yRot, xRot, attack, use, releaseEarly)
+                new PuppetControlPayload(
+                        forward, strafe, jump, sneak, yRot, xRot,
+                        attack, attackHeld, use, releaseEarly, selectedSlot, openInventory
+                )
         );
     }
 

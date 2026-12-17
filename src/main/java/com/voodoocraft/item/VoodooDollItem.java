@@ -25,6 +25,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.UseAnim;
 import java.util.List;
 *///?}
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -104,6 +105,14 @@ public class VoodooDollItem extends Item {
     public static boolean isSoulLinkDoll(ItemStack stack) {
         RitualDollData data = getRitualData(stack);
         return data != null && data.isSoulLink();
+    }
+
+    /**
+     * Returns {@code true} if the doll can channel standard voodoo curses (either single-bound
+     * or an active Soul-Link Voodoo Doll channeling curses across all linked souls).
+     */
+    public static boolean isCurseActiveDoll(ItemStack stack) {
+        return isBound(stack) || isSoulLinkDoll(stack);
     }
 
     public static boolean isBoundOrRitual(ItemStack stack) {
@@ -212,16 +221,54 @@ public class VoodooDollItem extends Item {
     }
     *///?}
 
+    private static void cleanupStaleSoulLink(ItemStack stack, ServerLevel level) {
+        RitualDollData data = getRitualData(stack);
+        if (data != null && data.isSoulLink()) {
+            if (data.linkGroupId().isEmpty()
+                    || !SoulLinkManager.isGroupActive(level.getServer(), data.linkGroupId().get())) {
+                clearRitualData(stack);
+            }
+        }
+    }
+
+    //? if >=1.21.11 {
+    @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
+        super.inventoryTick(stack, level, entity, slot);
+        if (level.getGameTime() % 20L == 0L) {
+            cleanupStaleSoulLink(stack, level);
+        }
+    }
+    //?} else {
+    /*@Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+        super.inventoryTick(stack, level, entity, slotId, isSelected);
+        if (level instanceof ServerLevel serverLevel && serverLevel.getGameTime() % 20L == 0L) {
+            cleanupStaleSoulLink(stack, serverLevel);
+        }
+    }
+    *///?}
+
     private InteractionResult handleUse(Level level, Player player, InteractionHand hand) {
         ItemStack dollStack = player.getItemInHand(hand);
         syncMaxDurability(dollStack);
 
         RitualDollData ritualData = getRitualData(dollStack);
         if (ritualData != null) {
-            return handleRitualDollUse(level, player, hand, dollStack, ritualData);
+            if (ritualData.isSoulLink()) {
+                if (level instanceof ServerLevel serverLevel) {
+                    cleanupStaleSoulLink(dollStack, serverLevel);
+                    if (!isSoulLinkDoll(dollStack)) {
+                        return InteractionResult.PASS;
+                    }
+                }
+                // Soul-Link Voodoo Dolls work as full Voodoo Dolls across ALL linked souls!
+            } else {
+                return handleRitualDollUse(level, player, hand, dollStack, ritualData);
+            }
         }
 
-        if (!isBound(dollStack)) {
+        if (!isCurseActiveDoll(dollStack)) {
             return InteractionResult.PASS;
         }
 
@@ -242,18 +289,6 @@ public class VoodooDollItem extends Item {
 
     private InteractionResult handleRitualDollUse(Level level, Player player, InteractionHand hand,
                                                   ItemStack dollStack, RitualDollData ritual) {
-        if (ritual.isSoulLink()) {
-            // Soul-Link dolls stay passively active in Inventory or on a Ward Table
-            if (level instanceof ServerLevel serverLevel) {
-                serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
-                        SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.55f, 1.25f);
-                serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                        player.getX(), player.getY() + 1.1, player.getZ(),
-                        6, 0.25, 0.25, 0.25, 0.02);
-            }
-            return InteractionResult.SUCCESS;
-        }
-
         if (VoodooEffectDispatcher.isOnCooldown(player, dollStack)) {
             return InteractionResult.FAIL;
         }
@@ -275,6 +310,8 @@ public class VoodooDollItem extends Item {
             if (!started) {
                 return InteractionResult.FAIL;
             }
+            // Strip the Possession spell once used so the player must re-forge it on the Altar
+            clearRitualData(dollStack);
             damageDoll(dollStack, 20, serverPlayer, hand);
             VoodooEffectDispatcher.addCooldown(serverPlayer, dollStack, 40);
             return InteractionResult.SUCCESS;
@@ -417,7 +454,7 @@ public class VoodooDollItem extends Item {
         if (!(livingEntity instanceof Player player)) {
             return false;
         }
-        if (!isBound(stack)) {
+        if (!isCurseActiveDoll(stack)) {
             return false;
         }
 

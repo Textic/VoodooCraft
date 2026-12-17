@@ -817,7 +817,7 @@ public class VoodooGrimoireScreen extends Screen {
             y = drawIconBullet(c, Items.SOUL_LANTERN, "Step 3: Catalyst",
                     "Click the Altar with a Catalyst to forge a Ritual Voodoo Doll! Empty needles return to you.", bx, y, bw);
             y = drawIconBullet(c, Items.SOUL_LANTERN, "Soul Link Doll",
-                    "2-4 Blood + Unbound Doll + Soul Lantern (or Nether Star = Eternal!). Keep in Inventory or Ward Table to sustain!", bx, y, bw);
+                    "2-4 Blood + Unbound Doll + Soul Lantern (or Nether Star = Eternal!). Works as a FULL Voodoo Doll on all linked souls & on Ward Tables!", bx, y, bw);
             y = drawIconBullet(c, Items.NETHER_STAR, "Eternal Infusion",
                     "Fuse any Ritual Doll with a Nether Star on an Altar for infinite durability & permanent Soul Links!", bx, y, bw);
             return y + 2;
@@ -830,7 +830,7 @@ public class VoodooGrimoireScreen extends Screen {
         renderScrollablePage(c, false, rightX, pageY + 18, pageY + PAGE_HEIGHT - 4, mouseX, mouseY, (bx, by, bw) -> {
             int y = by;
             y = drawIconBullet(c, Items.ENDER_EYE, "Possession Doll",
-                    "1 Blood + Doll + Eye of Ender (Tier II/III). Right-click Doll to possess target for 20s (-20 dur)!", bx, y, bw);
+                    "1 Blood + Doll + Eye of Ender (Tier II/III). Right-click Doll to possess target for 30s (single-use per forge)!", bx, y, bw);
             y = drawIconBullet(c, Items.CHORUS_FRUIT, "Soul Swap Doll",
                     "1-2 Blood + Doll + Chorus Fruit (Tier I/III). Right-click Doll to swap positions (-16 dur)!", bx, y, bw);
             y = drawIconBullet(c, Items.FERMENTED_SPIDER_EYE, "Hex Transfer Doll",
@@ -870,8 +870,8 @@ public class VoodooGrimoireScreen extends Screen {
             int y = by;
             y = drawIconBullet(c, Items.ENDER_EYE, "How to Possess",
                     "Forge a Possession Doll (1 Blood + Doll + Eye of Ender on Tier II/III Altar), then right-click it anytime! Works on mobs, players & Bosses!", bx, y, bw);
-            y = drawIconBullet(c, Items.BOW, "Controls & Abilities",
-                    "WASD/Jump/Sneak/Look to move. Left-Click attacks! Right-Click triggers mob powers: Bow, Enderman teleport, Creeper fuse, Fireballs, Sonic Boom!", bx, y, bw);
+            y = drawIconBullet(c, Items.BOW, "Controls, Mining & E",
+                    "WASD/Look/Jump/Sneak. Scroll hotbar, press E for victim's Inventory, hold Left-Click to mine/attack, Right-Click to use items or mob powers!", bx, y, bw);
             y = drawIconBullet(c, ModItems.voodooAltar(), "Vulnerable Body",
                     "Your real body stays visible where you cast. Any damage breaks the trance with Nausea!", bx, y, bw);
             y = drawIconBullet(c, Items.ENDER_PEARL, "Exit & Cooldown",

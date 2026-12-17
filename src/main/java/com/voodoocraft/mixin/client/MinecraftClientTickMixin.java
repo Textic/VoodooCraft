@@ -9,9 +9,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Hooks the client tick and left/right click handlers to drive Puppet Possession cleanly:
- * prevents the caster's body from swinging/breaking blocks at the Altar while routing clicks
- * into puppet attacks & mob abilities, and blocks a possessed victim from manually clicking.
+ * Hooks the client tick, keybinds, and left/right click handlers to drive Puppet Possession cleanly:
+ * prevents the caster's body from swinging or mining blocks at the Altar while routing clicks,
+ * held-mining, hotbar scrolling, and inventory ('E') into the controlled puppet, and locks out
+ * a possessed victim from opening menus or interacting manually.
  */
 @Mixin(Minecraft.class)
 public class MinecraftClientTickMixin {
@@ -21,6 +22,35 @@ public class MinecraftClientTickMixin {
         VoodooCraftClient.onClientTick((Minecraft) (Object) this);
     }
 
+    @Inject(method = "handleKeybinds", at = @At("HEAD"))
+    private void voodoocraft$onHandleKeybinds(CallbackInfo ci) {
+        Minecraft mc = (Minecraft) (Object) this;
+        if (VoodooCraftClient.isBeingPossessed()) {
+            while (mc.options.keyInventory.consumeClick()) {
+                // Swallow victim inventory open while possessed
+            }
+            while (mc.options.keyDrop.consumeClick()) {
+                // Swallow victim item drops while possessed
+            }
+            while (mc.options.keySwapOffhand.consumeClick()) {
+                // Swallow victim offhand swaps while possessed
+            }
+        } else if (VoodooCraftClient.isPuppetCaster()) {
+            if (!VoodooCraftClient.hasOpenScreen(mc)) {
+                boolean pressedInventory = false;
+                while (mc.options.keyInventory.consumeClick()) {
+                    pressedInventory = true;
+                }
+                if (pressedInventory) {
+                    VoodooCraftClient.queueOpenVictimInventory();
+                }
+            }
+            while (mc.options.keySwapOffhand.consumeClick()) {
+                // Prevent swapping the caster's own offhand at the Altar
+            }
+        }
+    }
+
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void voodoocraft$onStartAttack(CallbackInfoReturnable<Boolean> cir) {
         if (VoodooCraftClient.isPuppetCaster()) {
@@ -28,6 +58,13 @@ public class MinecraftClientTickMixin {
             cir.setReturnValue(false);
         } else if (VoodooCraftClient.isBeingPossessed()) {
             cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
+    private void voodoocraft$onContinueAttack(boolean leftClick, CallbackInfo ci) {
+        if (VoodooCraftClient.isPuppetCaster() || VoodooCraftClient.isBeingPossessed()) {
+            ci.cancel();
         }
     }
 

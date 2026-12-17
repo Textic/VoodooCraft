@@ -24,6 +24,7 @@ public final class VoodooCraftNeoForgeClient {
         ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
         ModNetworking.setClientPuppetStateHandler(VoodooCraftClient::handlePuppetState);
         ModNetworking.setClientPuppetVictimControlHandler(VoodooCraftClient::handlePuppetVictimControl);
+        ModNetworking.setClientPuppetHotbarHandler(VoodooCraftClient::handlePuppetHotbar);
         VoodooGrimoireItem.setClientOpenHandler(VoodooCraftClient::openGrimoireScreen);
         ModNetworking.setClientSendPuppetControl(payload -> ClientPacketDistributor.sendToServer(payload));
         modBus.addListener(VoodooCraftNeoForgeClient::onRegisterClientRegistries);
@@ -64,6 +65,7 @@ public final class VoodooCraftNeoForgeClient {
         ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
         ModNetworking.setClientPuppetStateHandler(VoodooCraftClient::handlePuppetState);
         ModNetworking.setClientPuppetVictimControlHandler(VoodooCraftClient::handlePuppetVictimControl);
+        ModNetworking.setClientPuppetHotbarHandler(VoodooCraftClient::handlePuppetHotbar);
         VoodooGrimoireItem.setClientOpenHandler(VoodooCraftClient::openGrimoireScreen);
         ModNetworking.setClientSendPuppetControl(payload -> ClientPacketDistributor.sendToServer(payload));
         modBus.addListener(VoodooCraftNeoForgeClient::onRegisterRenderers);
@@ -97,6 +99,7 @@ public final class VoodooCraftNeoForgeClient {
         ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
         ModNetworking.setClientPuppetStateHandler(VoodooCraftClient::handlePuppetState);
         ModNetworking.setClientPuppetVictimControlHandler(VoodooCraftClient::handlePuppetVictimControl);
+        ModNetworking.setClientPuppetHotbarHandler(VoodooCraftClient::handlePuppetHotbar);
         VoodooGrimoireItem.setClientOpenHandler(VoodooCraftClient::openGrimoireScreen);
         ModNetworking.setClientSendPuppetControl(payload -> PacketDistributor.sendToServer(payload));
         modBus.addListener(VoodooCraftNeoForgeClient::onRegisterRenderers);

@@ -173,11 +173,11 @@ public class VoodooConfig {
     public boolean soulLinkRequireSourceLoaded = true;
     public boolean allowNetherStarPermanentSoulLink = true;
     public boolean enablePossessionRitual = true;
-    public int possessionDurationTicks = 400;
+    public int possessionDurationTicks = 600;
     public int possessionCooldownTicks = 2400;
     public boolean allowBossPossession = true;
     public boolean enableSoulSwapRitual = true;
-    public boolean allowBossSwap = false;
+    public boolean allowBossSwap = true;
     public boolean enableSummonRitual = true;
     public int summonWarningTicks = 100;
     public boolean enableHexTransferRitual = true;

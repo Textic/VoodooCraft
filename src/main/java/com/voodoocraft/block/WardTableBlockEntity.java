@@ -207,6 +207,24 @@ public class WardTableBlockEntity extends BlockEntity {
         return SoulLinkManager.VesselCheckResult.MISSING;
     }
 
+    public boolean clearSoulLinkDoll(UUID groupId) {
+        if (groupId == null) {
+            return false;
+        }
+        boolean cleared = false;
+        for (int i = 0; i < MAX_WARDS; i++) {
+            ItemStack stack = this.wards.get(i);
+            if (SoulLinkManager.matchesSoulLinkDoll(stack, groupId)) {
+                VoodooDollItem.clearRitualData(stack);
+                cleared = true;
+            }
+        }
+        if (cleared) {
+            syncToClients();
+        }
+        return cleared;
+    }
+
     public ItemStack removeLastWard() {
         for (int i = MAX_WARDS - 1; i >= 0; i--) {
             ItemStack stack = this.wards.get(i);
@@ -376,14 +394,28 @@ public class WardTableBlockEntity extends BlockEntity {
         }
         table.serverTickCounter++;
         if (table.serverTickCounter % 20 == 0) {
+            MinecraftServer srv = serverLevel.getServer();
+            boolean cleanedAny = false;
             for (int i = 0; i < MAX_WARDS; i++) {
                 ItemStack slotStack = table.wards.get(i);
                 if (VoodooDollItem.isSoulLinkDoll(slotStack)) {
                     RitualDollData data = VoodooDollItem.getRitualData(slotStack);
                     if (data != null && data.linkGroupId().isPresent()) {
-                        SoulLinkManager.reportBlockVessel(data.linkGroupId().get(), serverLevel.dimension(), pos);
+                        UUID gid = data.linkGroupId().get();
+                        if (srv != null && !SoulLinkManager.isGroupActive(srv, gid)) {
+                            VoodooDollItem.clearRitualData(slotStack);
+                            cleanedAny = true;
+                        } else {
+                            SoulLinkManager.reportBlockVessel(gid, serverLevel.dimension(), pos);
+                        }
+                    } else {
+                        VoodooDollItem.clearRitualData(slotStack);
+                        cleanedAny = true;
                     }
                 }
+            }
+            if (cleanedAny) {
+                table.syncToClients();
             }
         }
         if (table.syncedWithSavedData && table.serverTickCounter % 20 != 0) {

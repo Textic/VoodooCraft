@@ -3,8 +3,10 @@ package com.voodoocraft.engine;
 import com.voodoocraft.VoodooCraft;
 import com.voodoocraft.config.VoodooConfig;
 import com.voodoocraft.core.BoundTarget;
+import com.voodoocraft.core.RitualDollData;
 import com.voodoocraft.core.VoodooTier;
 import com.voodoocraft.item.VoodooDollItem;
+import com.voodoocraft.ritual.SoulLinkManager;
 import com.voodoocraft.util.VoodooDamageHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -72,7 +74,67 @@ public final class VoodooWorldEngine {
     }
 
     public static boolean isBoundDoll(ItemStack stack) {
-        return stack.getItem() instanceof VoodooDollItem && VoodooDollItem.isBound(stack);
+        return stack.getItem() instanceof VoodooDollItem && VoodooDollItem.isCurseActiveDoll(stack);
+    }
+
+    /**
+     * Checks whether a Soul-Link Voodoo Doll for {@code groupId} is currently dropped as an active
+     * world {@link ItemEntity} (e.g., thrown into lava/water/air) and applies 5s vessel durability wear.
+     */
+    public static SoulLinkManager.VesselCheckResult tickDroppedSoulLinkDoll(UUID groupId, boolean permanent) {
+        if (groupId == null) {
+            return SoulLinkManager.VesselCheckResult.MISSING;
+        }
+        for (ItemEntity tracked : new ArrayList<>(TRACKED_DROPPED_DOLLS)) {
+            if (tracked == null || tracked.isRemoved()) {
+                TRACKED_DROPPED_DOLLS.remove(tracked);
+                continue;
+            }
+            ItemStack stack = tracked.getItem();
+            if (!SoulLinkManager.matchesSoulLinkDoll(stack, groupId)) {
+                continue;
+            }
+            if (permanent || VoodooDollItem.isEternal(stack)) {
+                return SoulLinkManager.VesselCheckResult.ALIVE;
+            }
+            if (tracked.level() instanceof ServerLevel level) {
+                VoodooItemEntityAccess access = (VoodooItemEntityAccess) tracked;
+                ServerPlayer owner = VoodooEffectDispatcher.findOwnerPlayer(
+                        level, access.voodoocraft$getOwnerUuid(), VoodooDollItem.getBoundTarget(stack));
+                VoodooDollItem.syncMaxDurability(stack);
+                int max = Math.max(1, stack.getMaxDamage());
+                if (stack.getDamageValue() + 1 >= max) {
+                    shatterDroppedDoll(level, tracked, owner, stack);
+                    return SoulLinkManager.VesselCheckResult.SHATTERED;
+                }
+                stack.setDamageValue(stack.getDamageValue() + 1);
+                tracked.setItem(stack);
+            }
+            return SoulLinkManager.VesselCheckResult.ALIVE;
+        }
+        return SoulLinkManager.VesselCheckResult.MISSING;
+    }
+
+    /**
+     * Strips stale Soul-Link {@link RitualDollData} from any tracked dropped {@link ItemEntity}
+     * matching {@code groupId} when that Soul Link ends.
+     */
+    public static void scrubDroppedSoulLinkDolls(UUID groupId) {
+        if (groupId == null) {
+            return;
+        }
+        for (ItemEntity tracked : new ArrayList<>(TRACKED_DROPPED_DOLLS)) {
+            if (tracked == null || tracked.isRemoved()) {
+                TRACKED_DROPPED_DOLLS.remove(tracked);
+                continue;
+            }
+            ItemStack stack = tracked.getItem();
+            if (SoulLinkManager.matchesSoulLinkDoll(stack, groupId)) {
+                VoodooDollItem.clearRitualData(stack);
+                tracked.setItem(stack);
+                TRACKED_DROPPED_DOLLS.remove(tracked);
+            }
+        }
     }
 
     /**
@@ -92,7 +154,7 @@ public final class VoodooWorldEngine {
     public static void onDollDropped(ServerPlayer player, ItemEntity entity, boolean gentleDrop) {
         trackDroppedDoll(entity);
         ItemStack stack = entity.getItem();
-        if (gentleDrop || !(stack.getItem() instanceof VoodooDollItem doll) || !VoodooDollItem.isBound(stack)) {
+        if (gentleDrop || !(stack.getItem() instanceof VoodooDollItem doll) || !VoodooDollItem.isCurseActiveDoll(stack)) {
             return;
         }
         VoodooItemEntityAccess access = (VoodooItemEntityAccess) entity;
@@ -440,6 +502,16 @@ public final class VoodooWorldEngine {
         ItemStack stack = entity.getItem();
         if (!isBoundDoll(stack)) {
             return;
+        }
+        if (VoodooDollItem.isSoulLinkDoll(stack)) {
+            RitualDollData ritual = VoodooDollItem.getRitualData(stack);
+            if (ritual == null || ritual.linkGroupId().isEmpty()
+                    || !SoulLinkManager.isGroupActive(level.getServer(), ritual.linkGroupId().get())) {
+                VoodooDollItem.clearRitualData(stack);
+                entity.setItem(stack);
+                TRACKED_DROPPED_DOLLS.remove(entity);
+                return;
+            }
         }
         trackDroppedDoll(entity);
 
@@ -841,7 +913,7 @@ public final class VoodooWorldEngine {
                                                           @Nullable ServerPlayer owner, ItemStack stack,
                                                           VoodooTier tier, VoodooEffectDispatcher.CurseResult result,
                                                           boolean inLavaOrVoid) {
-        if (!result.blockedByWard() || VoodooDollItem.isBound(stack)) {
+        if (!result.blockedByWard() || VoodooDollItem.isCurseActiveDoll(stack)) {
             return false;
         }
         entity.setItem(stack);
@@ -871,6 +943,13 @@ public final class VoodooWorldEngine {
         };
         if (shouldUnbind) {
             VoodooDollItem.clearBoundTarget(returned);
+            if (VoodooDollItem.isSoulLinkDoll(returned)) {
+                RitualDollData ritual = VoodooDollItem.getRitualData(returned);
+                if (ritual != null && ritual.linkGroupId().isPresent()) {
+                    SoulLinkManager.severGroupById(sourceLevel.getServer(), ritual.linkGroupId().get());
+                }
+                VoodooDollItem.clearRitualData(returned);
+            }
         }
 
         sourceLevel.sendParticles(ParticleTypes.REVERSE_PORTAL,
