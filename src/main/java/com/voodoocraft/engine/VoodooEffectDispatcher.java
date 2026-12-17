@@ -11,10 +11,12 @@ import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.registry.ModItems;
 import com.voodoocraft.util.VoodooDamageHelper;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,9 +38,18 @@ import net.minecraft.world.entity.EntityTypes;
 *///?}
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Portal;
+import net.minecraft.world.level.portal.PortalShape;
+//? if >=1.21.11 {
+import net.minecraft.world.level.portal.TeleportTransition;
+//?} else {
+/*import net.minecraft.world.level.portal.DimensionTransition;
+*///?}
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -55,6 +66,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class VoodooEffectDispatcher {
     private static final Map<UUID, Long> LAST_VELOCITY_PUSH_TICK = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_PORTAL_TELEPORT_TICK = new ConcurrentHashMap<>();
 
     private VoodooEffectDispatcher() {
     }
@@ -69,6 +81,31 @@ public final class VoodooEffectDispatcher {
             LAST_VELOCITY_PUSH_TICK.entrySet().removeIf(e -> now < e.getValue() || (now - e.getValue()) > 1200L);
         }
         LAST_VELOCITY_PUSH_TICK.put(targetUuid, now);
+    }
+
+    private static boolean isOnTargetPortalCooldown(UUID targetUuid, long now, long minTicks) {
+        Long lastTick = LAST_PORTAL_TELEPORT_TICK.get(targetUuid);
+        return lastTick != null && now >= lastTick && (now - lastTick) < minTicks;
+    }
+
+    private static void recordTargetPortal(UUID targetUuid, long now) {
+        if (LAST_PORTAL_TELEPORT_TICK.size() > 512) {
+            LAST_PORTAL_TELEPORT_TICK.entrySet().removeIf(e -> now < e.getValue() || (now - e.getValue()) > 1200L);
+        }
+        LAST_PORTAL_TELEPORT_TICK.put(targetUuid, now);
+    }
+
+    /**
+     * Pure fall-damage calculation matching vanilla Minecraft's {@code (blocks - 3.0) * multiplier}
+     * curve above the configured minimum drop threshold. Kept free of Minecraft bootstrap lookups
+     * so unit tests can verify thresholds and Hay Bale attenuation directly.
+     */
+    public static float calculateRawFallDamage(double fallBlocks, float fallMultiplier, double minFallBlocks) {
+        if (!Double.isFinite(fallBlocks) || !Double.isFinite(minFallBlocks)
+                || !Float.isFinite(fallMultiplier) || fallBlocks <= minFallBlocks || fallMultiplier <= 0.0f) {
+            return 0.0f;
+        }
+        return Math.max(1.0f, (float) ((fallBlocks - 3.0) * fallMultiplier));
     }
 
     public record CurseResult(boolean triggered, boolean blockedByWard, boolean targetDied,
@@ -745,6 +782,214 @@ public final class VoodooEffectDispatcher {
 
         finalizeCurse(ctx, dollStack, tier, true);
         return CurseResult.success(target);
+    }
+
+    public static CurseResult applyFallDamage(ServerLevel sourceLevel, Vec3 originPos, @Nullable ServerPlayer owner,
+                                              ItemStack dollStack, VoodooTier tier,
+                                              float fallBlocks, float fallMultiplier) {
+        ResolvedContext ctx = resolveAndValidate(sourceLevel, originPos, owner, dollStack, tier, false);
+        if (ctx == null) {
+            return CurseResult.FAILED;
+        }
+        float rawFall = calculateRawFallDamage(fallBlocks, fallMultiplier, VoodooCraft.getConfig().minFallDamageBlocks);
+        if (rawFall <= 0.0f) {
+            return CurseResult.FAILED;
+        }
+
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.FALL, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
+        }
+
+        LivingEntity target = ctx.target();
+        ServerLevel targetLevel = ctx.targetLevel();
+        float damage = scaleDamage(rawFall, tier, target);
+
+        VoodooDamageHelper.hurt(targetLevel, target, targetLevel.damageSources().fall(), damage);
+        targetLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
+                fallBlocks >= 8.0f ? SoundEvents.PLAYER_BIG_FALL : SoundEvents.PLAYER_SMALL_FALL,
+                SoundSource.PLAYERS, 1.0f, 1.0f);
+        targetLevel.sendParticles(ParticleTypes.CLOUD,
+                target.getX(), target.getY() + 0.1, target.getZ(),
+                12, 0.35, 0.1, 0.35, 0.04);
+        targetLevel.sendParticles(ParticleTypes.DAMAGE_INDICATOR,
+                target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                Math.min(12, Math.max(3, (int) Math.ceil(damage / 2.0f))), 0.25, 0.25, 0.25, 0.05);
+
+        if (ctx.owner() != null && VoodooDollItem.isBound(dollStack)) {
+            String formattedBlocks = String.format(Locale.ROOT, "%.1f", fallBlocks);
+            sendOverlay(ctx.owner(),
+                    Component.translatable("message.voodoocraft.curse.fall", formattedBlocks, ctx.bound().targetName())
+                            .withStyle(ChatFormatting.GOLD));
+        }
+
+        finalizeCurse(ctx, dollStack, tier, true);
+        return CurseResult.success(target);
+    }
+
+    public static CurseResult applyPortalTeleport(ServerLevel sourceLevel, ItemEntity dollEntity,
+                                                  @Nullable ServerPlayer owner, ItemStack dollStack,
+                                                  VoodooTier tier, Portal portal, BlockPos portalPos,
+                                                  boolean isEndPortal) {
+        ResolvedContext ctx = resolveAndValidate(sourceLevel, dollEntity.position(), owner, dollStack, tier, true);
+        if (ctx == null) {
+            return CurseResult.FAILED;
+        }
+
+        LivingEntity target = ctx.target();
+        ServerLevel targetLevel = ctx.targetLevel();
+        long now = sourceLevel.getServer().overworld().getGameTime();
+        if (isOnTargetPortalCooldown(target.getUUID(), now, 60L)) {
+            return CurseResult.FAILED;
+        }
+
+        if (!target.canUsePortal(false)) {
+            if (ctx.owner() != null) {
+                sendOverlay(ctx.owner(),
+                        Component.translatable("message.voodoocraft.curse.portal_immune", ctx.bound().targetName())
+                                .withStyle(ChatFormatting.RED));
+            }
+            return CurseResult.FAILED;
+        }
+
+        ResourceKey<Level> expectedDest;
+        if (isEndPortal) {
+            expectedDest = sourceLevel.dimension().equals(Level.END) ? Level.OVERWORLD : Level.END;
+        } else {
+            expectedDest = sourceLevel.dimension().equals(Level.NETHER) ? Level.OVERWORLD : Level.NETHER;
+        }
+        if (sourceLevel.getServer().getLevel(expectedDest) == null) {
+            return CurseResult.FAILED;
+        }
+        if (expectedDest.equals(targetLevel.dimension())) {
+            if (ctx.owner() != null) {
+                sendOverlay(ctx.owner(),
+                        Component.translatable("message.voodoocraft.curse.portal_same_dimension", ctx.bound().targetName())
+                                .withStyle(ChatFormatting.YELLOW));
+            }
+            return CurseResult.FAILED;
+        }
+
+        CurseResult wardBlock = checkAndConsumeWard(ctx, VoodooCurseType.PORTAL, dollStack, tier);
+        if (wardBlock != null) {
+            return wardBlock;
+        }
+
+        //? if >=1.21.11 {
+        TeleportTransition rawTransition = portal.getPortalDestination(
+                sourceLevel, isEndPortal ? target : dollEntity, portalPos);
+        if (rawTransition == null || rawTransition.newLevel() == null) {
+            return CurseResult.FAILED;
+        }
+        ServerLevel destLevel = rawTransition.newLevel();
+        if (destLevel.dimension().equals(targetLevel.dimension())) {
+            if (ctx.owner() != null) {
+                sendOverlay(ctx.owner(),
+                        Component.translatable("message.voodoocraft.curse.portal_same_dimension", ctx.bound().targetName())
+                                .withStyle(ChatFormatting.YELLOW));
+            }
+            return CurseResult.FAILED;
+        }
+        TeleportTransition transition = rawTransition;
+        if (!isEndPortal) {
+            Vec3 safePos = PortalShape.findCollisionFreePosition(
+                    rawTransition.position(), destLevel, target, target.getDimensions(target.getPose()));
+            transition = new TeleportTransition(
+                    destLevel,
+                    safePos,
+                    Vec3.ZERO,
+                    target.getYRot(),
+                    target.getXRot(),
+                    TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET)
+            );
+        }
+        //?} else {
+        /*DimensionTransition rawTransition = portal.getPortalDestination(
+                sourceLevel, isEndPortal ? target : dollEntity, portalPos);
+        if (rawTransition == null || rawTransition.newLevel() == null) {
+            return CurseResult.FAILED;
+        }
+        ServerLevel destLevel = rawTransition.newLevel();
+        if (destLevel.dimension().equals(targetLevel.dimension())) {
+            if (ctx.owner() != null) {
+                sendOverlay(ctx.owner(),
+                        Component.translatable("message.voodoocraft.curse.portal_same_dimension", ctx.bound().targetName())
+                                .withStyle(ChatFormatting.YELLOW));
+            }
+            return CurseResult.FAILED;
+        }
+        DimensionTransition transition = rawTransition;
+        if (!isEndPortal) {
+            Vec3 safePos = PortalShape.findCollisionFreePosition(
+                    rawTransition.pos(), destLevel, target, target.getDimensions(target.getPose()));
+            transition = new DimensionTransition(
+                    destLevel,
+                    safePos,
+                    Vec3.ZERO,
+                    target.getYRot(),
+                    target.getXRot(),
+                    DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET)
+            );
+        }
+        *///?}
+
+        if (target.isPassenger()) {
+            target.stopRiding();
+        }
+
+        targetLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.75f, 1.0f);
+        targetLevel.sendParticles(ParticleTypes.PORTAL,
+                target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                24, 0.4, 0.5, 0.4, 0.25);
+        targetLevel.sendParticles(ParticleTypes.REVERSE_PORTAL,
+                target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                16, 0.35, 0.45, 0.35, 0.15);
+
+        //? if >=1.21.11 {
+        Entity moved = target.teleport(transition);
+        //?} else {
+        /*Entity moved = target.changeDimension(transition);
+        *///?}
+        if (moved == null) {
+            return CurseResult.FAILED;
+        }
+
+        moved.setPortalCooldown();
+        recordTargetPortal(target.getUUID(), now);
+
+        ServerLevel arrivedLevel = moved.level() instanceof ServerLevel sl ? sl : destLevel;
+        arrivedLevel.playSound(null, moved.getX(), moved.getY(), moved.getZ(),
+                SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.75f, 1.0f);
+        arrivedLevel.sendParticles(ParticleTypes.PORTAL,
+                moved.getX(), moved.getY() + moved.getBbHeight() * 0.5, moved.getZ(),
+                24, 0.4, 0.5, 0.4, 0.25);
+        arrivedLevel.sendParticles(ParticleTypes.REVERSE_PORTAL,
+                moved.getX(), moved.getY() + moved.getBbHeight() * 0.5, moved.getZ(),
+                16, 0.35, 0.45, 0.35, 0.15);
+
+        if (ctx.owner() != null && VoodooDollItem.isBound(dollStack)) {
+            ResourceKey<Level> arrivedDim = arrivedLevel.dimension();
+            String msgKey;
+            ChatFormatting color;
+            if (arrivedDim.equals(Level.NETHER)) {
+                msgKey = "message.voodoocraft.curse.portal_nether";
+                color = ChatFormatting.GOLD;
+            } else if (arrivedDim.equals(Level.END)) {
+                msgKey = "message.voodoocraft.curse.portal_end";
+                color = ChatFormatting.DARK_PURPLE;
+            } else {
+                msgKey = "message.voodoocraft.curse.portal_overworld";
+                color = ChatFormatting.AQUA;
+            }
+            sendOverlay(ctx.owner(),
+                    Component.translatable(msgKey, ctx.bound().targetName()).withStyle(color));
+        }
+
+        LivingEntity finalTarget = moved instanceof LivingEntity movedLiving ? movedLiving : target;
+        ResolvedContext postCtx = new ResolvedContext(arrivedLevel, finalTarget, ctx.owner(), ctx.bound());
+        finalizeCurse(postCtx, dollStack, tier, true);
+        return CurseResult.success(finalTarget);
     }
 
     // -------------------------------------------------------------------------

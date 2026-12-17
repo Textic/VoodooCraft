@@ -6,7 +6,7 @@
 
 ## Zero-Dependency Design
 
-VoodooCraft is built directly on vanilla Minecraft registries, data components, `SavedData`, and 5 lightweight mixins. It requires **no third-party library mods**:
+VoodooCraft is built directly on vanilla Minecraft registries, data components, `SavedData`, and 6 lightweight mixins. It requires **no third-party library mods**:
 
 - **Fabric**: Fabric Loader `>=0.20.1` + **Fabric API**
 - **NeoForge**: Matching **NeoForge** version
@@ -49,3 +49,12 @@ All items appear under the **VoodooCraft** creative tab (`itemGroup.voodoocraft.
 - **Raw Effigies**: `raw_straw_effigy`, `raw_soul_effigy`, `raw_abyssal_effigy`
 - **Awakened Voodoo Dolls**: `straw_voodoo_doll`, `soul_voodoo_doll`, `abyssal_voodoo_doll`
 - **Ritual Tools & Defense**: `taglock_needle`, `voodoo_pin`, `voodoo_ward`
+
+---
+
+## Downloads & Links
+
+- **Modrinth**: [modrinth.com/mod/voodoocraft](https://modrinth.com/mod/voodoocraft)
+- **CurseForge**: [curseforge.com/minecraft/mc-mods/voodoocraft-rituals-wards](https://www.curseforge.com/minecraft/mc-mods/voodoocraft-rituals-wards)
+- **GitHub Releases**: [github.com/Textic/VoodooCraft/releases](https://github.com/Textic/VoodooCraft/releases)
+- **Issue Tracker**: [github.com/Textic/VoodooCraft/issues](https://github.com/Textic/VoodooCraft/issues)

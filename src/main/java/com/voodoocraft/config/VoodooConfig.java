@@ -161,6 +161,9 @@ public class VoodooConfig {
     public boolean wardTableCrossDimensional = true;
     public boolean wardTableWorksUnloaded = true;
     public boolean unbindOnWardShatter = true;
+    public boolean enablePortalTeleport = true;
+    public boolean enableFallDamageSympathy = true;
+    public float minFallDamageBlocks = 3.5f;
     public int worldHazardTickInterval = 10;
     public int voidCurseMaxTicks = 100;
 
@@ -185,6 +188,9 @@ public class VoodooConfig {
         copy.wardTableCrossDimensional = this.wardTableCrossDimensional;
         copy.wardTableWorksUnloaded = this.wardTableWorksUnloaded;
         copy.unbindOnWardShatter = this.unbindOnWardShatter;
+        copy.enablePortalTeleport = this.enablePortalTeleport;
+        copy.enableFallDamageSympathy = this.enableFallDamageSympathy;
+        copy.minFallDamageBlocks = this.minFallDamageBlocks;
         copy.worldHazardTickInterval = this.worldHazardTickInterval;
         copy.voidCurseMaxTicks = this.voidCurseMaxTicks;
         return copy;
@@ -314,6 +320,9 @@ public class VoodooConfig {
         }
         if (this.voodooWardCharges < 1) {
             this.voodooWardCharges = fallback.voodooWardCharges;
+        }
+        if (Float.isNaN(this.minFallDamageBlocks) || Float.isInfinite(this.minFallDamageBlocks) || this.minFallDamageBlocks < 1.0f) {
+            this.minFallDamageBlocks = fallback.minFallDamageBlocks;
         }
         if (this.worldHazardTickInterval < 1) {
             this.worldHazardTickInterval = fallback.worldHazardTickInterval;

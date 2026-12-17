@@ -86,7 +86,7 @@ Craft a **Taglock Needle** (`voodoocraft:taglock_needle`) to collect a target's 
 | Iron Nugget | *(empty)* | *(empty)* |
 
 **Ways to fill a Taglock Needle**:
-- **Any Mob or Player**: Right-click the living target directly (inflicts a tiny `0.5` HP prick + sting sound).
+- **Any Mob or Player**: Right-click the living target directly (inflicts a tiny `0.5` HP prick + sting sound). This includes right-clicking **any part of an Ender Dragon** (head, neck, body, wings, or tail)!
 - **Stealth Behind a Player**: Hold **Sneak** behind a player's back (within a 120-degree rear cone) and right-click for **silent, zero-damage** extraction.
 - **From a Bed**: Right-click (or **Sneak + Right-click** so you do not sleep) either half of a bed that a player has slept in to collect their lingering essence.
 
@@ -132,7 +132,7 @@ With a bound Voodoo Doll in hand, try any of these right away:
 
 - **Telekinetic Launch**: Hold Right-click for up to `1.0` second and release to hurl your bound target in the direction you are looking.
 - **Voodoo Pin Stab**: Craft a **Voodoo Pin**, hold it in one hand and the bound doll in the other, and Right-click to pierce your target from afar.
-- **Environmental Curses**: Press `Q` to throw the bound doll (shoving the target!) or `Sneak + Q` to gently place it into fire, water, cactus, powder snow, or under a falling anvil.
+- **Environmental Curses**: Press `Q` to throw the bound doll (shoving the target!) or `Sneak + Q` to gently place it into fire, water, cactus, powder snow, under a falling anvil, off a tall ledge (**Fall-Distance Sympathy**), or into a **Nether Portal / End Portal** to banish the bound victim across dimensions!
 
 See [[Curses & Mechanics|Curses-and-Mechanics]] for every single in-hand and world-entity curse!
 

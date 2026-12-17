@@ -33,6 +33,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Portal;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -48,9 +49,10 @@ import java.util.WeakHashMap;
 
 /**
  * Drives all in-world environmental interactions for dropped bound {@link VoodooDollItem} entities:
- * thrown/impulsed velocity sympathy, water/cauldron drowning, fire/lava scorching, void suspension
- * and Abyssal Void Return, cactus/dripstone/berry pricking, powder snow freezing, falling anvil
- * crushing, lingering potion clouds, and splash potion impact transfer.
+ * thrown/impulsed velocity sympathy, height-based fall damage sympathy, Nether and End portal
+ * teleportation, water/cauldron drowning, fire/lava scorching, void suspension and Abyssal Void
+ * Return, cactus/dripstone/berry pricking, powder snow freezing, falling anvil crushing, lingering
+ * potion clouds, and splash potion impact transfer.
  */
 public final class VoodooWorldEngine {
     private static final int NON_ABYSSAL_VOID_MAX_TICKS = 60;
@@ -361,18 +363,29 @@ public final class VoodooWorldEngine {
 
     /**
      * Pre-tick guard called at HEAD of {@code ItemEntity.tick()} to keep void-suspended dolls safely
-     * above Minecraft's {@code minY - 64} automatic discard threshold.
+     * above Minecraft's {@code minY - 64} automatic discard threshold, and to intercept Nether/End
+     * portal entry before vanilla {@code Entity.handlePortal()} teleports the item away.
      */
     public static void preTickDollEntity(ItemEntity entity) {
         if (!(entity.level() instanceof ServerLevel level)) {
             return;
         }
-        if (!isBoundDoll(entity.getItem())) {
+        if (!entity.isAlive() || entity.isRemoved()) {
+            return;
+        }
+        ItemStack stack = entity.getItem();
+        if (!isBoundDoll(stack)) {
             return;
         }
 
         int minY = VoodooDamageHelper.getMinY(level);
         VoodooItemEntityAccess access = (VoodooItemEntityAccess) entity;
+
+        int portalCd = access.voodoocraft$getPortalCurseCooldown();
+        if (portalCd > 0) {
+            access.voodoocraft$setPortalCurseCooldown(portalCd - 1);
+        }
+
         if (access.voodoocraft$isInVoidCurse() || entity.getY() < minY - 2.0) {
             access.voodoocraft$setInVoidCurse(true);
             entity.setNoGravity(true);
@@ -382,6 +395,35 @@ public final class VoodooWorldEngine {
             }
             Vec3 vel = entity.getDeltaMovement();
             entity.setDeltaMovement(vel.x * 0.5, 0.0, vel.z * 0.5);
+            return;
+        }
+
+        if (VoodooCraft.getConfig().enablePortalTeleport
+                && !entity.isOnPortalCooldown()
+                && access.voodoocraft$getPortalCurseCooldown() <= 0) {
+            BlockPos portalPos = findIntersectingPortal(level, entity);
+            if (portalPos != null) {
+                BlockState portalState = level.getBlockState(portalPos);
+                if (portalState.getBlock() instanceof Portal portal) {
+                    VoodooDollItem doll = (VoodooDollItem) stack.getItem();
+                    VoodooTier tier = doll.getTier();
+                    BoundTarget bound = VoodooDollItem.getBoundTarget(stack);
+                    ServerPlayer owner = VoodooEffectDispatcher.findOwnerPlayer(
+                            level, access.voodoocraft$getOwnerUuid(), bound);
+
+                    access.voodoocraft$setPortalCurseCooldown(40);
+                    access.voodoocraft$setAirborne(false);
+                    access.voodoocraft$setAirPeakY(entity.getY());
+                    access.voodoocraft$setProcessedThrow(true);
+
+                    VoodooEffectDispatcher.CurseResult result = VoodooEffectDispatcher.applyPortalTeleport(
+                            level, entity, owner, stack, tier, portal, portalPos, portalState.is(Blocks.END_PORTAL));
+                    handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, false);
+                    if (result.triggered() && !result.blockedByWard() && !entity.isRemoved()) {
+                        damageDroppedDoll(level, entity, owner, stack, 4);
+                    }
+                }
+            }
         }
     }
 
@@ -428,6 +470,12 @@ public final class VoodooWorldEngine {
         int minY = VoodooDamageHelper.getMinY(level);
         if (access.voodoocraft$isInVoidCurse() || entity.getY() < minY - 2.0) {
             tickVoidCurse(level, entity, access, owner, stack, tier, config, interval);
+            return;
+        }
+
+        // 1b. Height-based fall damage sympathy
+        tickFallSympathy(level, entity, access, owner, stack, tier, config);
+        if (entity.isRemoved()) {
             return;
         }
 
@@ -616,6 +664,82 @@ public final class VoodooWorldEngine {
     // -------------------------------------------------------------------------
     // Internal Simulation Helpers
     // -------------------------------------------------------------------------
+
+    @Nullable
+    private static BlockPos findIntersectingPortal(ServerLevel level, ItemEntity entity) {
+        BlockPos center = entity.blockPosition();
+        BlockState centerState = level.getBlockState(center);
+        if (centerState.is(Blocks.NETHER_PORTAL) || centerState.is(Blocks.END_PORTAL)) {
+            return center;
+        }
+        AABB box = entity.getBoundingBox().inflate(0.05);
+        BlockPos minPos = BlockPos.containing(box.minX, box.minY, box.minZ);
+        BlockPos maxPos = BlockPos.containing(box.maxX, box.maxY, box.maxZ);
+        for (BlockPos cursor : BlockPos.betweenClosed(minPos, maxPos)) {
+            BlockState state = level.getBlockState(cursor);
+            if (state.is(Blocks.NETHER_PORTAL) || state.is(Blocks.END_PORTAL)) {
+                return cursor.immutable();
+            }
+        }
+        return null;
+    }
+
+    private static void tickFallSympathy(ServerLevel level, ItemEntity entity, VoodooItemEntityAccess access,
+                                         @Nullable ServerPlayer owner, ItemStack stack, VoodooTier tier,
+                                         VoodooConfig config) {
+        BlockPos pos = entity.blockPosition();
+        BlockState atState = level.getBlockState(pos);
+        BlockState belowState = level.getBlockState(pos.below());
+
+        if (entity.isInWater() || entity.isInLava() || entity.isInPowderSnow
+                || atState.is(Blocks.COBWEB)
+                || atState.is(Blocks.WATER_CAULDRON) || atState.is(Blocks.LAVA_CAULDRON)
+                || atState.is(Blocks.POWDER_SNOW) || atState.is(Blocks.POWDER_SNOW_CAULDRON)
+                || atState.is(Blocks.NETHER_PORTAL) || atState.is(Blocks.END_PORTAL)) {
+            access.voodoocraft$setAirborne(false);
+            access.voodoocraft$setAirPeakY(entity.getY());
+            return;
+        }
+
+        if (!entity.onGround()) {
+            if (!access.voodoocraft$isAirborne()) {
+                access.voodoocraft$setAirborne(true);
+                access.voodoocraft$setAirPeakY(entity.getY());
+            } else if (entity.getY() > access.voodoocraft$getAirPeakY()) {
+                access.voodoocraft$setAirPeakY(entity.getY());
+            }
+            return;
+        }
+
+        if (!access.voodoocraft$isAirborne()) {
+            return;
+        }
+
+        double fallHeight = access.voodoocraft$getAirPeakY() - entity.getY();
+        access.voodoocraft$setAirborne(false);
+        access.voodoocraft$setAirPeakY(entity.getY());
+
+        if (atState.is(Blocks.SLIME_BLOCK) || belowState.is(Blocks.SLIME_BLOCK)
+                || belowState.is(Blocks.WATER_CAULDRON) || belowState.is(Blocks.LAVA_CAULDRON)
+                || belowState.is(Blocks.POWDER_SNOW_CAULDRON) || belowState.is(Blocks.COBWEB)) {
+            return;
+        }
+
+        if (!config.enableFallDamageSympathy || fallHeight <= config.minFallDamageBlocks) {
+            return;
+        }
+
+        float fallMultiplier = (atState.is(Blocks.HAY_BLOCK) || belowState.is(Blocks.HAY_BLOCK)) ? 0.2f : 1.0f;
+        VoodooEffectDispatcher.CurseResult result = VoodooEffectDispatcher.applyFallDamage(
+                level, entity.position(), owner, stack, tier, (float) fallHeight, fallMultiplier);
+        if (result.triggered() && !entity.isRemoved()) {
+            handleWardShatterOnDroppedDoll(level, entity, owner, stack, tier, result, false);
+            if (!entity.isRemoved()) {
+                int durabilityCost = fallHeight >= 20.0 ? 3 : (fallHeight >= 10.0 ? 2 : 1);
+                damageDroppedDoll(level, entity, owner, stack, durabilityCost);
+            }
+        }
+    }
 
     private static void tickVoidCurse(ServerLevel level, ItemEntity entity, VoodooItemEntityAccess access,
                                       @Nullable ServerPlayer owner, ItemStack stack, VoodooTier tier,

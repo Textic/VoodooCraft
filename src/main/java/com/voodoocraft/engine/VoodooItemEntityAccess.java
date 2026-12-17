@@ -47,4 +47,16 @@ public interface VoodooItemEntityAccess {
     int voodoocraft$getTicksAliveInWorld();
 
     void voodoocraft$setTicksAliveInWorld(int ticks);
+
+    boolean voodoocraft$isAirborne();
+
+    void voodoocraft$setAirborne(boolean airborne);
+
+    double voodoocraft$getAirPeakY();
+
+    void voodoocraft$setAirPeakY(double peakY);
+
+    int voodoocraft$getPortalCurseCooldown();
+
+    void voodoocraft$setPortalCurseCooldown(int ticks);
 }

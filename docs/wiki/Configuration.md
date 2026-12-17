@@ -10,7 +10,7 @@ config/voodoocraft.json
 
 - **Auto-Creation**: If `config/voodoocraft.json` does not exist, it is created automatically with default values.
 - **Upgrade-Safe Merging**: If a newer mod version adds new keys (such as `enableNetherStarInfusion` or `enableWardTable`), missing keys are automatically backfilled into your existing JSON without overwriting your custom settings.
-- **Input Sanitization**: Invalid values (`NaN`, `Infinity`, `durability < 1`, `voodooWardCharges < 1`, `worldHazardTickInterval < 1`, `voidCurseMaxTicks < 1`, or negative multipliers/costs/cooldowns) automatically revert to their safe defaults. Malformed JSON falls back to defaults without crashing the server.
+- **Input Sanitization**: Invalid values (`NaN`, `Infinity`, `durability < 1`, `voodooWardCharges < 1`, `worldHazardTickInterval < 1`, `voidCurseMaxTicks < 1`, `minFallDamageBlocks < 1.0`, or negative multipliers/costs/cooldowns) automatically revert to their safe defaults. Malformed JSON falls back to defaults without crashing the server.
 - **Applying Changes**: Restart Minecraft / the dedicated server after editing `config/voodoocraft.json`. Existing doll and ward items automatically sync their `MAX_DAMAGE` component when used.
 
 ---
@@ -52,10 +52,13 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
 | `enableWardTable` | `boolean` | `true` | Enables remote curse deflection from **Voodoo Ward Tables** (`voodoocraft:ward_table`) holding bound Wards for a targeted Player or Mob once inventory Wards are depleted. |
 | `wardTableCrossDimensional` | `boolean` | `true` | Allows bound Wards stored on **Voodoo Ward Tables** (and in other players' inventories) to protect a bound Player or Mob across different dimensions. |
 | `wardTableWorksUnloaded` | `boolean` | `true` | Allows **Voodoo Ward Tables** to absorb curses for bound Players and Mobs even while the table's chunk is unloaded (tracked per-target in `WardTableSavedData` and applied to the real stored Ward items on chunk load). |
-| `voodooWardCharges` | `int` (`>= 1`) | `12` | Maximum charge capacity of each Voodoo Ward (`1` charge for light curses, `2` for Anvil/Explosion/Lightning, `4` for Lava, or `1` whole Ward max for Void). |
+| `voodooWardCharges` | `int` (`>= 1`) | `12` | Maximum charge capacity of each Voodoo Ward (`1` charge for light curses, `2` for Fall/Anvil/Explosion/Lightning, `4` for Lava/Portal, or `1` whole Ward max for Void). |
 | `tier3LavaPiercesFireResistance` | `boolean` | `true` | Allows Tier III Abyssal dolls in Lava/Lava Cauldrons to deal `3.5 * damageMultiplier` indirect magic damage against targets that are fire-immune or have Fire Resistance. |
 | `worldHazardTickInterval` | `int` (`>= 1`) | `10` | Tick interval between periodic world-hazard applications (fire, lava, water, void, cactus, powder snow). Lingering clouds tick every `max(20, worldHazardTickInterval * 2)`. |
 | `voidCurseMaxTicks` | `int` (`>= 1`) | `100` | Maximum ticks (`5.0 s` default; clamped internally to at least `20`) a `returnsFromLavaAndVoid` doll stays suspended in the void before returning to its owner. |
+| `enablePortalTeleport` | `boolean` | `true` | Enables teleporting bound targets across dimensions when a dropped Voodoo Doll touches a Nether Portal or End Portal (`4` Ward charges, `3 s` per-target anti-bounce cooldown). |
+| `enableFallDamageSympathy` | `boolean` | `true` | Enables height-based fall damage sympathy when a dropped Voodoo Doll lands from a height exceeding `minFallDamageBlocks` (`2` Ward charges, Hay Bale `80%` reduction, fluid/slime/cobweb cushioning). |
+| `minFallDamageBlocks` | `float` (`>= 1.0`) | `3.5` | Minimum fall distance in blocks before a dropped Voodoo Doll inflicts sympathetic fall damage on landing (`(fallHeight - 3.0) * fallMult * tierMultiplier`). |
 
 ---
 
@@ -122,7 +125,10 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
   "voodooWardCharges": 12,
   "tier3LavaPiercesFireResistance": true,
   "worldHazardTickInterval": 10,
-  "voidCurseMaxTicks": 100
+  "voidCurseMaxTicks": 100,
+  "enablePortalTeleport": true,
+  "enableFallDamageSympathy": true,
+  "minFallDamageBlocks": 3.5
 }
 ```
 
@@ -195,7 +201,10 @@ Best for long-running multiplayer servers where PvP voodoo is exciting but fair:
   "voodooWardCharges": 18,
   "tier3LavaPiercesFireResistance": false,
   "worldHazardTickInterval": 15,
-  "voidCurseMaxTicks": 80
+  "voidCurseMaxTicks": 80,
+  "enablePortalTeleport": true,
+  "enableFallDamageSympathy": true,
+  "minFallDamageBlocks": 4.0
 }
 ```
 
@@ -264,6 +273,9 @@ Best for cooperative survival worlds or modded PvE packs: disables player-vs-pla
   "voodooWardCharges": 12,
   "tier3LavaPiercesFireResistance": true,
   "worldHazardTickInterval": 8,
-  "voidCurseMaxTicks": 120
+  "voidCurseMaxTicks": 120,
+  "enablePortalTeleport": true,
+  "enableFallDamageSympathy": true,
+  "minFallDamageBlocks": 3.5
 }
 ```

@@ -9,6 +9,8 @@ import com.mojang.serialization.JsonOps;
 import com.voodoocraft.config.VoodooConfig;
 import com.voodoocraft.core.BoundTarget;
 import com.voodoocraft.core.VoodooTier;
+import com.voodoocraft.engine.VoodooCurseType;
+import com.voodoocraft.engine.VoodooEffectDispatcher;
 import com.voodoocraft.util.VoodooDamageHelper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -85,6 +87,9 @@ class VoodooConfigTest {
         assertTrue(cfg.wardTableCrossDimensional);
         assertTrue(cfg.wardTableWorksUnloaded);
         assertTrue(cfg.unbindOnWardShatter);
+        assertTrue(cfg.enablePortalTeleport);
+        assertTrue(cfg.enableFallDamageSympathy);
+        assertEquals(3.5f, cfg.minFallDamageBlocks, 1e-5f);
         assertEquals(10, cfg.worldHazardTickInterval);
         assertEquals(100, cfg.voidCurseMaxTicks);
     }
@@ -106,6 +111,9 @@ class VoodooConfigTest {
         original.wardTableCrossDimensional = false;
         original.wardTableWorksUnloaded = false;
         original.unbindOnWardShatter = false;
+        original.enablePortalTeleport = false;
+        original.enableFallDamageSympathy = false;
+        original.minFallDamageBlocks = 5.0f;
         original.voodooWardCharges = 20;
         original.bossDamageMultiplier = 0.75f;
         original.voidCurseMaxTicks = 140;
@@ -116,16 +124,25 @@ class VoodooConfigTest {
         assertFalse(copied.wardTableCrossDimensional);
         assertFalse(copied.wardTableWorksUnloaded);
         assertFalse(copied.unbindOnWardShatter);
+        assertFalse(copied.enablePortalTeleport);
+        assertFalse(copied.enableFallDamageSympathy);
+        assertEquals(5.0f, copied.minFallDamageBlocks, 1e-5f);
         copied.enableNetherStarInfusion = true;
         copied.enableWardTable = true;
         copied.wardTableCrossDimensional = true;
         copied.wardTableWorksUnloaded = true;
         copied.unbindOnWardShatter = true;
+        copied.enablePortalTeleport = true;
+        copied.enableFallDamageSympathy = true;
+        copied.minFallDamageBlocks = 8.0f;
         assertFalse(original.enableNetherStarInfusion);
         assertFalse(original.enableWardTable);
         assertFalse(original.wardTableCrossDimensional);
         assertFalse(original.wardTableWorksUnloaded);
         assertFalse(original.unbindOnWardShatter);
+        assertFalse(original.enablePortalTeleport);
+        assertFalse(original.enableFallDamageSympathy);
+        assertEquals(5.0f, original.minFallDamageBlocks, 1e-5f);
 
         original.save(nestedDir);
 
@@ -147,6 +164,9 @@ class VoodooConfigTest {
         assertFalse(reloaded.wardTableCrossDimensional);
         assertFalse(reloaded.wardTableWorksUnloaded);
         assertFalse(reloaded.unbindOnWardShatter);
+        assertFalse(reloaded.enablePortalTeleport);
+        assertFalse(reloaded.enableFallDamageSympathy);
+        assertEquals(5.0f, reloaded.minFallDamageBlocks, 1e-5f);
         assertEquals(20, reloaded.voodooWardCharges);
         assertEquals(0.75f, reloaded.bossDamageMultiplier);
         assertEquals(140, reloaded.voidCurseMaxTicks);
@@ -189,6 +209,9 @@ class VoodooConfigTest {
         assertTrue(merged.wardTableCrossDimensional);
         assertTrue(merged.wardTableWorksUnloaded);
         assertTrue(merged.unbindOnWardShatter);
+        assertTrue(merged.enablePortalTeleport);
+        assertTrue(merged.enableFallDamageSympathy);
+        assertEquals(3.5f, merged.minFallDamageBlocks, 1e-5f);
         // Verify merged file on disk was backfilled with new keys
         String rewritten = Files.readString(partialDir.resolve(VoodooConfig.FILE_NAME), StandardCharsets.UTF_8);
         assertTrue(rewritten.contains("\"unbindOnTargetDeath\""));
@@ -197,6 +220,20 @@ class VoodooConfigTest {
         assertTrue(rewritten.contains("\"wardTableCrossDimensional\""));
         assertTrue(rewritten.contains("\"wardTableWorksUnloaded\""));
         assertTrue(rewritten.contains("\"unbindOnWardShatter\""));
+        assertTrue(rewritten.contains("\"enablePortalTeleport\""));
+        assertTrue(rewritten.contains("\"enableFallDamageSympathy\""));
+        assertTrue(rewritten.contains("\"minFallDamageBlocks\""));
+
+        // Invalid minFallDamageBlocks (< 1.0) safely falls back to default 3.5f
+        Path invalidMinFallDir = tempDir.resolve("invalid-min-fall");
+        Files.createDirectories(invalidMinFallDir);
+        Files.writeString(
+                invalidMinFallDir.resolve(VoodooConfig.FILE_NAME),
+                "{\"minFallDamageBlocks\": 0.25}",
+                StandardCharsets.UTF_8
+        );
+        VoodooConfig sanitized = VoodooConfig.loadOrCreate(invalidMinFallDir);
+        assertEquals(3.5f, sanitized.minFallDamageBlocks, 1e-5f);
 
         // Malformed JSON safely falls back to defaults
         Path corruptDir = tempDir.resolve("corrupt");
@@ -305,5 +342,30 @@ class VoodooConfigTest {
         var encoded = BoundTarget.CODEC.encodeStart(JsonOps.INSTANCE, withOwner).getOrThrow();
         BoundTarget decoded = BoundTarget.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow();
         assertEquals(withOwner, decoded);
+    }
+
+    @Test
+    void fallAndPortalCurseMetadataAndFallDamageCurve() {
+        // Curse enum metadata
+        assertEquals(2, VoodooCurseType.FALL.wardChargeCost());
+        assertTrue(VoodooCurseType.FALL.isWorldHazard());
+        assertEquals(4, VoodooCurseType.PORTAL.wardChargeCost());
+        assertTrue(VoodooCurseType.PORTAL.isWorldHazard());
+
+        // Below or equal to minimum drop threshold produces zero damage
+        assertEquals(0.0f, VoodooEffectDispatcher.calculateRawFallDamage(0.0, 1.0f, 3.5), 1e-5f);
+        assertEquals(0.0f, VoodooEffectDispatcher.calculateRawFallDamage(2.5, 1.0f, 3.5), 1e-5f);
+        assertEquals(0.0f, VoodooEffectDispatcher.calculateRawFallDamage(3.5, 1.0f, 3.5), 1e-5f);
+        assertEquals(0.0f, VoodooEffectDispatcher.calculateRawFallDamage(Double.NaN, 1.0f, 3.5), 1e-5f);
+        assertEquals(0.0f, VoodooEffectDispatcher.calculateRawFallDamage(12.0, 0.0f, 3.5), 1e-5f);
+
+        // Vanilla fall damage curve above threshold: max(1.0, (blocks - 3.0) * multiplier)
+        assertEquals(1.0f, VoodooEffectDispatcher.calculateRawFallDamage(3.6, 1.0f, 3.5), 1e-5f);
+        assertEquals(7.0f, VoodooEffectDispatcher.calculateRawFallDamage(10.0, 1.0f, 3.5), 1e-5f);
+        assertEquals(20.0f, VoodooEffectDispatcher.calculateRawFallDamage(23.0, 1.0f, 3.5), 1e-5f);
+
+        // Hay Bale 80% reduction (0.2f multiplier) + minimum 1.0f floor
+        assertEquals(4.0f, VoodooEffectDispatcher.calculateRawFallDamage(23.0, 0.2f, 3.5), 1e-5f);
+        assertEquals(1.0f, VoodooEffectDispatcher.calculateRawFallDamage(5.0, 0.2f, 3.5), 1e-5f);
     }
 }

@@ -93,7 +93,7 @@ Only tiers with `canBindBosses = true` (Tier III Abyssal by default) can bind or
 - **Warden** (`minecraft:warden`)
 - **Elder Guardian** (`minecraft:elder_guardian`)
 
-Attempting to bind a boss taglock to a Straw or Soul doll on the Voodoo Altar is blocked with an actionbar warning. Against bosses, curse damage is multiplied by `bossDamageMultiplier` (`0.5x` by default), meaning an Abyssal Doll (`2.0x` tier multiplier) deals `2.0 * 0.5 = 1.0x` base curse damage to bosses.
+Attempting to bind a boss taglock to a Straw or Soul doll on the Voodoo Altar is blocked with an actionbar warning. Against bosses, curse damage is multiplied by `bossDamageMultiplier` (`0.5x` by default), meaning an Abyssal Doll (`2.0x` tier multiplier) deals `2.0 * 0.5 = 1.0x` base curse damage to bosses. For the **Ender Dragon**, right-clicking any body part (`EnderDragonPart` -- head, neck, body, wings, or tail) with a Taglock Needle extracts its essence, and Tier III curses route damage cleanly through the dragon's head hitbox.
 
 ### Tier III Exclusive Perks
 
