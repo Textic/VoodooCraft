@@ -8,7 +8,12 @@
     "${mod_authors}"
   ],
   "license": "${mod_license}",
-  "icon": "assets/voodoocraft/textures/item/straw_voodoo_doll.png",
+  "icon": "assets/voodoocraft/icon.png",
+  "contact": {
+    "homepage": "https://github.com/Textic/VoodooCraft",
+    "sources": "https://github.com/Textic/VoodooCraft",
+    "issues": "https://github.com/Textic/VoodooCraft/issues"
+  },
   "environment": "*",
   "entrypoints": {
     "main": [

@@ -77,6 +77,12 @@ tasks.processResources {
     }
 }
 
+tasks.jar {
+    from(rootProject.file("LICENSE")) {
+        rename { "${it}_$modId" }
+    }
+}
+
 val collectJar = tasks.register<Copy>("collectJar") {
     group = "build"
     description = "Copies the final unobfuscated Fabric mod JAR into root build/libs/all/."

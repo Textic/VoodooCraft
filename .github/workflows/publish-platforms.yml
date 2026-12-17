@@ -1,0 +1,80 @@
+name: Publish to Modrinth & CurseForge
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'GitHub Release tag to publish (e.g. v1.2.2 or latest)'
+        required: true
+        default: 'latest'
+        type: string
+      dry_run:
+        description: 'Validate JARs and payloads without uploading'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-platforms
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Upload Existing GitHub Release to Modrinth & CurseForge
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download release JARs and release notes
+        id: download
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [ "$REQUESTED_TAG" = "latest" ]; then
+            TAG=$(gh release view --json tagName --jq '.tagName')
+          else
+            TAG="$REQUESTED_TAG"
+          fi
+
+          if [ -z "$TAG" ]; then
+            echo "ERROR: Could not resolve GitHub Release tag." >&2
+            exit 1
+          fi
+
+          MOD_VERSION="${TAG#v}"
+          MOD_VERSION="${MOD_VERSION%%-build.*}"
+
+          mkdir -p "$RUNNER_TEMP/release-jars"
+          gh release download "$TAG" --pattern '*.jar' --dir "$RUNNER_TEMP/release-jars"
+          gh release view "$TAG" --json body --jq '.body' > "$RUNNER_TEMP/release_notes.md"
+
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "mod_version=${MOD_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Downloaded JARs for release ${TAG} (mod_version=${MOD_VERSION}):"
+          ls -la "$RUNNER_TEMP/release-jars"
+
+      - name: Publish to Modrinth & CurseForge
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ secrets.MODRINTH_PROJECT_ID }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT_ID: ${{ secrets.CURSEFORGE_PROJECT_ID }}
+          MOD_VERSION: ${{ steps.download.outputs.mod_version }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          ARGS=(
+            --jars-dir "$RUNNER_TEMP/release-jars"
+            --version "$MOD_VERSION"
+            --changelog-file "$RUNNER_TEMP/release_notes.md"
+          )
+          if [ "$DRY_RUN" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          python3 tools/publish_platforms.py "${ARGS[@]}"
