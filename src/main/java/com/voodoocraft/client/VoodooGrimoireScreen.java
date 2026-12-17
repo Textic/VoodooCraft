@@ -439,7 +439,7 @@ public class VoodooGrimoireScreen extends Screen {
 
     private boolean handleMouseDrag(double dx, double dy, boolean primaryClick) {
         if (primaryClick && this.dragging && is3dChapter()) {
-            this.yawDeg = (this.yawDeg + (float) dx * 0.95f) % 360.0f;
+            this.yawDeg = (this.yawDeg - (float) dx * 0.95f) % 360.0f;
             if (this.yawDeg < 0.0f) {
                 this.yawDeg += 360.0f;
             }
