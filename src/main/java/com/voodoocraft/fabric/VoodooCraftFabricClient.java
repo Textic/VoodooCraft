@@ -10,6 +10,7 @@ import com.voodoocraft.item.VoodooGrimoireItem;
 import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.network.PuppetControlPayload;
 import com.voodoocraft.network.PuppetStatePayload;
+import com.voodoocraft.network.PuppetVictimControlPayload;
 import com.voodoocraft.network.WardActivationPayload;
 import com.voodoocraft.util.IdUtil;
 import net.fabricmc.api.ClientModInitializer;
@@ -33,6 +34,7 @@ public final class VoodooCraftFabricClient implements ClientModInitializer {
         );
         ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
         ModNetworking.setClientPuppetStateHandler(VoodooCraftClient::handlePuppetState);
+        ModNetworking.setClientPuppetVictimControlHandler(VoodooCraftClient::handlePuppetVictimControl);
         VoodooGrimoireItem.setClientOpenHandler(VoodooCraftClient::openGrimoireScreen);
         ModNetworking.setClientSendPuppetControl(payload -> {
             if (ClientPlayNetworking.canSend(PuppetControlPayload.TYPE)) {
@@ -46,6 +48,10 @@ public final class VoodooCraftFabricClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(
                 PuppetStatePayload.TYPE,
                 (payload, context) -> context.client().execute(() -> ModNetworking.handleClientPuppetState(payload))
+        );
+        ClientPlayNetworking.registerGlobalReceiver(
+                PuppetVictimControlPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> ModNetworking.handleClientPuppetVictimControl(payload))
         );
     }
 }
@@ -59,6 +65,7 @@ import com.voodoocraft.item.VoodooGrimoireItem;
 import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.network.PuppetControlPayload;
 import com.voodoocraft.network.PuppetStatePayload;
+import com.voodoocraft.network.PuppetVictimControlPayload;
 import com.voodoocraft.network.WardActivationPayload;
 import com.voodoocraft.registry.ModBlockEntities;
 import net.fabricmc.api.ClientModInitializer;
@@ -72,6 +79,7 @@ public final class VoodooCraftFabricClient implements ClientModInitializer {
         BlockEntityRenderers.register(ModBlockEntities.wardTable(), WardTableRenderer::new);
         ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
         ModNetworking.setClientPuppetStateHandler(VoodooCraftClient::handlePuppetState);
+        ModNetworking.setClientPuppetVictimControlHandler(VoodooCraftClient::handlePuppetVictimControl);
         VoodooGrimoireItem.setClientOpenHandler(VoodooCraftClient::openGrimoireScreen);
         ModNetworking.setClientSendPuppetControl(payload -> {
             if (ClientPlayNetworking.canSend(PuppetControlPayload.TYPE)) {
@@ -86,6 +94,10 @@ public final class VoodooCraftFabricClient implements ClientModInitializer {
                 PuppetStatePayload.TYPE,
                 (payload, context) -> context.client().execute(() -> ModNetworking.handleClientPuppetState(payload))
         );
+        ClientPlayNetworking.registerGlobalReceiver(
+                PuppetVictimControlPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> ModNetworking.handleClientPuppetVictimControl(payload))
+        );
     }
 }
 *///?} else if fabric {
@@ -98,6 +110,7 @@ import com.voodoocraft.item.VoodooGrimoireItem;
 import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.network.PuppetControlPayload;
 import com.voodoocraft.network.PuppetStatePayload;
+import com.voodoocraft.network.PuppetVictimControlPayload;
 import com.voodoocraft.network.WardActivationPayload;
 import com.voodoocraft.registry.ModBlockEntities;
 import net.fabricmc.api.ClientModInitializer;
@@ -112,6 +125,7 @@ public final class VoodooCraftFabricClient implements ClientModInitializer {
         VoodooCraftClient.registerItemPredicates();
         ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
         ModNetworking.setClientPuppetStateHandler(VoodooCraftClient::handlePuppetState);
+        ModNetworking.setClientPuppetVictimControlHandler(VoodooCraftClient::handlePuppetVictimControl);
         VoodooGrimoireItem.setClientOpenHandler(VoodooCraftClient::openGrimoireScreen);
         ModNetworking.setClientSendPuppetControl(payload -> {
             if (ClientPlayNetworking.canSend(PuppetControlPayload.TYPE)) {
@@ -125,6 +139,10 @@ public final class VoodooCraftFabricClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(
                 PuppetStatePayload.TYPE,
                 (payload, context) -> context.client().execute(() -> ModNetworking.handleClientPuppetState(payload))
+        );
+        ClientPlayNetworking.registerGlobalReceiver(
+                PuppetVictimControlPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> ModNetworking.handleClientPuppetVictimControl(payload))
         );
     }
 }

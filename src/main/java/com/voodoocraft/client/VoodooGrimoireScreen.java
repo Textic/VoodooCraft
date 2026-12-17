@@ -657,13 +657,13 @@ public class VoodooGrimoireScreen extends Screen {
             y = drawIconBullet(c, Items.CANDLE, "Candle Speedup",
                     "Lit Candles within 3 blocks speed up rituals to 30 ticks.", bx, y, bw);
             y = drawIconBullet(c, ModItems.taglockNeedle(), "Taglock Essence",
-                    "Use on mob, Sneak on Bed, or Sneak+air for self-essence!", bx, y, bw);
+                    "Use on mob/player (Sneak behind for stealth), Bed, or click empty Altar for your own blood!", bx, y, bw);
             y = drawIconBullet(c, Items.NETHER_STAR, "Bind / Eternal",
                     "Needle/Head binds; Milk cleanses; Nether Star = Eternal!", bx, y, bw);
             return y + 2;
         });
 
-        drawTipBanner(c, "Tip: Right-click Altar with Grimoire for 3D hologram!", x, pageY, w, COLOR_GOLD, COLOR_GOLD_BRIGHT);
+        drawTipBanner(c, "Tip: Click Altar w/ Grimoire for hologram (Creative: Sneak+Click builds!)", x, pageY, w, COLOR_GOLD, COLOR_GOLD_BRIGHT);
     }
 
     private void renderChapterCurses(Canvas c, int leftX, int rightX, int pageY, int mouseX, int mouseY) {
@@ -675,11 +675,11 @@ public class VoodooGrimoireScreen extends Screen {
         renderScrollablePage(c, true, leftX, pageY + 18, pageY + PAGE_HEIGHT - 4, mouseX, mouseY, (bx, by, bw) -> {
             int y = by;
             y = drawIconBullet(c, ModItems.strawVoodooDoll(), "Tier I - Straw Doll",
-                    "32 uses, 96b. Pin, Fire, Drown & Push curses.", bx, y, bw);
+                    "64 dur, 128b. Pin, Fire, Drown, Push & Ritual Vessel.", bx, y, bw);
             y = drawIconBullet(c, ModItems.soulVoodooDoll(), "Tier II - Soul Doll",
-                    "64 uses, 256b. +Launch, Fall, Portals & Wither.", bx, y, bw);
+                    "160 dur, Unlimited range. +Launch, Fall, Portals & Wither.", bx, y, bw);
             y = drawIconBullet(c, ModItems.abyssalVoodooDoll(), "Tier III - Abyssal",
-                    "128 uses, Cross-Dim & Bosses! +Lightning & Void.", bx, y, bw);
+                    "500 dur, Cross-Dim & Bosses! +Lightning, Void & Boss Rituals.", bx, y, bw);
             y = drawIconBullet(c, ModItems.voodooPin(), "Triggering Curses",
                     "Hold Pin+Doll & click, or drop in Fire/Water/Void.", bx, y, bw);
             return y + 2;
@@ -695,7 +695,7 @@ public class VoodooGrimoireScreen extends Screen {
             y = drawIconBullet(c, ModItems.voodooWard(), "Voodoo Ward (12)",
                     "Sneak+Use to self-bind, or bind on Altar for an ally. Blocks curses & rituals!", bx, y, bw);
             y = drawIconBullet(c, ModItems.wardTable(), "Voodoo Ward Table",
-                    "Holds up to 6 bound Wards for hands-free protection across dimensions.", bx, y, bw);
+                    "Holds up to 6 bound Wards OR active Soul-Link Voodoo Dolls across dimensions!", bx, y, bw);
             y = drawIconBullet(c, Items.MILK_BUCKET, "Cleanse & Sever",
                     "Milk or Water on Altar unbinds Dolls & Wards. Milk on empty Altar severs Links.", bx, y, bw);
             return y + 2;
@@ -758,14 +758,14 @@ public class VoodooGrimoireScreen extends Screen {
         String unlocks;
         String howToUse;
         if (tier == 1) {
-            unlocks = "Soul Link (2 mobs/players), Soul Swap (same dimension), Hex Transfer, and breaking another's Link.";
-            howToUse = "How to cast (see Ch. 6): Collect souls with a Taglock Needle, right-click an EMPTY Altar to offer them, then right-click with a Catalyst (Soul Lantern, Chorus Fruit, Fermented Eye, or Milk).";
+            unlocks = "Soul Link Dolls (2 souls), Soul Swap Dolls (same-dim), Hex Transfer Dolls, and severing another's Link.";
+            howToUse = "Order (Ch. 6): 1) Place filled Blood Needles FIRST on an empty Altar. 2) Place an Unbound Voodoo Doll SECOND. 3) Click Catalyst THIRD!";
         } else if (tier == 2) {
-            unlocks = "3-4 Soul Links, Puppet Possession (control a target for 20s!), and Summoning a target to your Altar.";
-            howToUse = "How to cast (see Ch. 6): Offer 1 soul on an EMPTY Altar, then right-click with an Eye of Ender (Possession) or Ender Pearl (Summon). Altar glows gold when complete!";
+            unlocks = "3-4 Soul Link Dolls, Possession Dolls (control mobs/players/Bosses!), and Summoning a target to your Altar.";
+            howToUse = "For Possession Doll: Blood -> Unbound Doll -> Eye of Ender. For direct Summon: Blood (no Doll) -> Ender Pearl.";
         } else {
-            unlocks = "Boss Soul Links (share a Dragon/Wither/Warden's full 200-500 HP!), plus Cross-Dimension Swap, Summon & Possession!";
-            howToUse = "Altar transforms at every tier and drops tier if any circle block breaks. See Ch. 6 & Ch. 7 for step-by-step examples!";
+            unlocks = "Boss Soul Link Dolls (200-500 HP!), plus Cross-Dimension Swap, Summon & Possession (requires Tier III Abyssal Doll)!";
+            howToUse = "Altar updates its tier live and drops tier if any block breaks. Creative: Sneak + Click Altar with Grimoire to auto-build!";
         }
 
         int rightBottom = pageY + PAGE_HEIGHT - TIP_BANNER_H - 4;
@@ -799,46 +799,46 @@ public class VoodooGrimoireScreen extends Screen {
             return y + 2;
         });
 
-        drawTipBanner(c, "Right-click Altar with Grimoire for 3D world hologram!", rx, pageY, w, COLOR_GOLD, COLOR_GOLD_BRIGHT);
+        drawTipBanner(c, "Grimoire on Altar: hologram! Creative: Sneak+Click auto-builds!", rx, pageY, w, COLOR_GOLD, COLOR_GOLD_BRIGHT);
     }
 
     private void renderChapterRituals(Canvas c, int leftX, int rightX, int pageY, int mouseX, int mouseY) {
         int lx = leftX + 6;
         int w = PAGE_WIDTH - 12;
-        c.text("VI. How to Cast Rituals", lx, pageY + 5, COLOR_GOLD_BRIGHT, true);
+        c.text("VI. Ritual Doll Forging", lx, pageY + 5, COLOR_GOLD_BRIGHT, true);
         c.fill(lx, pageY + 15, lx + w, pageY + 16, COLOR_DIVIDER);
 
         renderScrollablePage(c, true, leftX, pageY + 18, pageY + PAGE_HEIGHT - 4, mouseX, mouseY, (bx, by, bw) -> {
             int y = by;
-            y = drawIconBullet(c, ModItems.taglockNeedle(), "Step 1: Collect Souls",
-                    "Right-click a mob or player with a Taglock Needle. Sneak+Right-Click air to take YOUR OWN soul!", bx, y, bw);
-            y = drawIconBullet(c, ModItems.voodooAltar(), "Step 2: Offer on Altar",
-                    "Make sure the Altar is empty (no doll). Right-click it with 1 to 4 filled Needles (needles return empty!). Sneak+Empty hand clears.", bx, y, bw);
-            y = drawIconBullet(c, Items.SOUL_LANTERN, "Step 3: Click Catalyst",
-                    "Right-click the Altar with any Catalyst item from the right page (or below) to cast the ritual!", bx, y, bw);
-            y = drawIconBullet(c, Items.SOUL_LANTERN, "Timed Soul Link",
-                    "Offer 2-4 souls, then click with a Soul Lantern. Shares HP for 5 min (3 min for Bosses). Tier I (2), Tier II (3-4), Tier III (Boss).", bx, y, bw);
-            y = drawIconBullet(c, Items.NETHER_STAR, "Permanent Soul Link",
-                    "Offer 2-4 souls, then click with a Nether Star. Same tiers, lasts forever until death, Totem, or Milk!", bx, y, bw);
+            y = drawIconBullet(c, ModItems.taglockNeedle(), "Step 1: Blood FIRST",
+                    "Offer 1-4 filled Needles or Heads on an EMPTY Altar first! Click empty hand to pop one back (Sneak takes all).", bx, y, bw);
+            y = drawIconBullet(c, ModItems.soulVoodooDoll(), "Step 2: Unbound Doll",
+                    "Place ANY unbound Voodoo Doll on the Altar! Higher tiers last longer; Tier III Abyssal handles Bosses & Cross-Dim.", bx, y, bw);
+            y = drawIconBullet(c, Items.SOUL_LANTERN, "Step 3: Catalyst",
+                    "Click the Altar with a Catalyst to forge a Ritual Voodoo Doll! Empty needles return to you.", bx, y, bw);
+            y = drawIconBullet(c, Items.SOUL_LANTERN, "Soul Link Doll",
+                    "2-4 Blood + Unbound Doll + Soul Lantern (or Nether Star = Eternal!). Keep in Inventory or Ward Table to sustain!", bx, y, bw);
+            y = drawIconBullet(c, Items.NETHER_STAR, "Eternal Infusion",
+                    "Fuse any Ritual Doll with a Nether Star on an Altar for infinite durability & permanent Soul Links!", bx, y, bw);
             return y + 2;
         });
 
         int rx = rightX + 6;
-        c.text("Catalysts (Step 3)", rx, pageY + 5, COLOR_GOLD_BRIGHT, true);
+        c.text("Spells & Direct Rituals", rx, pageY + 5, COLOR_GOLD_BRIGHT, true);
         c.fill(rx, pageY + 15, rx + w, pageY + 16, COLOR_DIVIDER);
 
         renderScrollablePage(c, false, rightX, pageY + 18, pageY + PAGE_HEIGHT - 4, mouseX, mouseY, (bx, by, bw) -> {
             int y = by;
-            y = drawIconBullet(c, Items.ENDER_EYE, "Puppet Possession",
-                    "Offer 1 soul + click Eye of Ender. Control the target's body for 20s! Needs Tier II (Tier III cross-dimension).", bx, y, bw);
-            y = drawIconBullet(c, Items.CHORUS_FRUIT, "Soul Swap (Teleport)",
-                    "Offer 1 soul + click Chorus Fruit to swap places with them. Offer 2 souls to swap those two! Needs Tier I (Tier III cross-dim).", bx, y, bw);
-            y = drawIconBullet(c, Items.ENDER_PEARL, "Summon to Altar",
-                    "Offer 1 soul + click Ender Pearl. Warns the target for 5s, then teleports them onto your Altar! Needs Tier II (Tier III cross-dim).", bx, y, bw);
-            y = drawIconBullet(c, Items.FERMENTED_SPIDER_EYE, "Hex Transfer",
-                    "Offer 1 soul + click Fermented Spider Eye. Moves all your bad potion effects to them + drains 6 HP! Needs Tier I.", bx, y, bw);
-            y = drawIconBullet(c, Items.MILK_BUCKET, "Sever Soul Link",
-                    "Click an empty Altar with Milk to end YOUR link. Offer 1 soul + click Milk to break THEIR link (Tier I).", bx, y, bw);
+            y = drawIconBullet(c, Items.ENDER_EYE, "Possession Doll",
+                    "1 Blood + Doll + Eye of Ender (Tier II/III). Right-click Doll to possess target for 20s (-20 dur)!", bx, y, bw);
+            y = drawIconBullet(c, Items.CHORUS_FRUIT, "Soul Swap Doll",
+                    "1-2 Blood + Doll + Chorus Fruit (Tier I/III). Right-click Doll to swap positions (-16 dur)!", bx, y, bw);
+            y = drawIconBullet(c, Items.FERMENTED_SPIDER_EYE, "Hex Transfer Doll",
+                    "1 Blood + Doll + Fermented Eye (Tier I). Right-click Doll to dump bad effects + drain 6 HP (-12 dur)!", bx, y, bw);
+            y = drawIconBullet(c, Items.ENDER_PEARL, "Direct Summon (No Doll)",
+                    "1 Blood on empty Altar + Ender Pearl (Tier II/III). Warns target 5s, then teleports them onto your Altar!", bx, y, bw);
+            y = drawIconBullet(c, Items.MILK_BUCKET, "Sever Link (Direct)",
+                    "Milk on empty Altar ends YOUR link (1 Blood + Milk breaks THEIR link, Tier I). Also cleanses Ritual Dolls.", bx, y, bw);
             return y + 2;
         });
     }
@@ -851,14 +851,14 @@ public class VoodooGrimoireScreen extends Screen {
 
         renderScrollablePage(c, true, leftX, pageY + 18, pageY + PAGE_HEIGHT - 4, mouseX, mouseY, (bx, by, bw) -> {
             int y = by;
-            y = drawIconBullet(c, Items.SOUL_LANTERN, "Shared Max HP Pool",
-                    "Everyone in a Soul Link shares the HIGHEST base Max HP in the group (uncapped: 200 HP Dragon, 300 HP Wither, 500 HP Warden!).", bx, y, bw);
+            y = drawIconBullet(c, Items.SOUL_LANTERN, "Shared HP & Absorption",
+                    "Linked souls share the HIGHEST base Max HP (200-500 HP Bosses!) AND golden Absorption hearts across players & mobs!", bx, y, bw);
+            y = drawIconBullet(c, ModItems.wardTable(), "Doll Durability & Table",
+                    "Soul Link Dolls slowly drain 1 dur / 5s in Inventory or on a Ward Table (pick higher tiers or Nether Star = permanent!).", bx, y, bw);
             y = drawIconBullet(c, Items.NETHER_STAR, "Quick Boss Example",
-                    "1) Sneak+click air with Needle (your soul). 2) Tag a Warden. 3) Offer BOTH on a Tier III Altar. 4) Click Soul Lantern or Nether Star!", bx, y, bw);
+                    "1) Self-blood on empty Altar + tag a Warden. 2) Offer BOTH bloods FIRST. 3) Add Tier III Doll. 4) Click Soul Lantern or Nether Star!", bx, y, bw);
             y = drawIconBullet(c, Items.TOTEM_OF_UNDYING, "Shared Fate & Totem",
-                    "Damage, healing & death mirror across all linked souls. Holding a Totem saves you from shared death and breaks the link!", bx, y, bw);
-            y = drawIconBullet(c, ModItems.voodooWard(), "Anti-Exploit & Ward",
-                    "Bonus HP pauses if the host mob is unloaded. A full Voodoo Ward (12 charges) blocks being linked.", bx, y, bw);
+                    "Damage, hurt effects, healing & death mirror across all linked souls. A Totem defies shared death and breaks the link!", bx, y, bw);
             return y + 2;
         });
 
@@ -869,13 +869,13 @@ public class VoodooGrimoireScreen extends Screen {
         renderScrollablePage(c, false, rightX, pageY + 18, pageY + PAGE_HEIGHT - 4, mouseX, mouseY, (bx, by, bw) -> {
             int y = by;
             y = drawIconBullet(c, Items.ENDER_EYE, "How to Possess",
-                    "Offer 1 soul on a Tier II Altar (Tier III across dimensions), then right-click with an Eye of Ender.", bx, y, bw);
-            y = drawIconBullet(c, Items.ENDER_EYE, "20s Live Control",
-                    "Your camera moves into the victim. Steer WASD, Jump, Sneak & Look in real time for 20 seconds!", bx, y, bw);
+                    "Forge a Possession Doll (1 Blood + Doll + Eye of Ender on Tier II/III Altar), then right-click it anytime! Works on mobs, players & Bosses!", bx, y, bw);
+            y = drawIconBullet(c, Items.BOW, "Controls & Abilities",
+                    "WASD/Jump/Sneak/Look to move. Left-Click attacks! Right-Click triggers mob powers: Bow, Enderman teleport, Creeper fuse, Fireballs, Sonic Boom!", bx, y, bw);
             y = drawIconBullet(c, ModItems.voodooAltar(), "Vulnerable Body",
-                    "Your real body stays behind at the Altar. If anything hurts you, the trance breaks with Nausea!", bx, y, bw);
+                    "Your real body stays visible where you cast. Any damage breaks the trance with Nausea!", bx, y, bw);
             y = drawIconBullet(c, Items.ENDER_PEARL, "Exit & Cooldown",
-                    "Press Drop (Q) anytime to return early. 2 min cooldown per target; Bosses off by default.", bx, y, bw);
+                    "Press Drop (Q) anytime to return early. 2 min cooldown per target.", bx, y, bw);
             return y + 2;
         });
     }

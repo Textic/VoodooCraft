@@ -70,7 +70,7 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
 | `enablePossessionRitual` | `boolean` | `true` | Enables the **Puppet Possession Trance** ritual (Eye of Ender catalyst). |
 | `possessionDurationTicks` | `int` (`>= 40`) | `400` | Maximum trance duration in ticks (`400` = `20 seconds`) before returning the caster to their body. |
 | `possessionCooldownTicks` | `int` (`>= 0`) | `2400` | Per-target immunity cooldown in ticks (`2400` = `2 minutes`) after a Puppet Possession Trance ends. |
-| `allowBossPossession` | `boolean` | `false` | Allows possessing recognized Boss entities (Ender Dragon, Wither, Warden, Elder Guardian). Disabled by default. |
+| `allowBossPossession` | `boolean` | `true` | Allows possessing recognized Boss entities (Ender Dragon, Wither, Warden, Elder Guardian) using a Tier III Abyssal Possession Doll. Enabled by default. |
 | `enableSoulSwapRitual` | `boolean` | `true` | Enables the **Soul Swap / Transposition** ritual (Chorus Fruit catalyst). |
 | `allowBossSwap` | `boolean` | `false` | Allows swapping or summoning recognized Boss entities. Disabled by default. |
 | `enableSummonRitual` | `boolean` | `true` | Enables the **Ritual of Summoning** (Ender Pearl catalyst). |
@@ -159,7 +159,7 @@ Each of the three tier objects (`straw`, `soul`, `abyssal`) shares the exact sam
   "enablePossessionRitual": true,
   "possessionDurationTicks": 400,
   "possessionCooldownTicks": 2400,
-  "allowBossPossession": false,
+  "allowBossPossession": true,
   "enableSoulSwapRitual": true,
   "allowBossSwap": false,
   "enableSummonRitual": true,

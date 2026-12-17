@@ -175,7 +175,7 @@ public class VoodooConfig {
     public boolean enablePossessionRitual = true;
     public int possessionDurationTicks = 400;
     public int possessionCooldownTicks = 2400;
-    public boolean allowBossPossession = false;
+    public boolean allowBossPossession = true;
     public boolean enableSoulSwapRitual = true;
     public boolean allowBossSwap = false;
     public boolean enableSummonRitual = true;

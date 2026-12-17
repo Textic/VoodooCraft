@@ -32,6 +32,19 @@ public abstract class PlayerDropMixin {
     //? if >=26.3 {
     @Inject(
             method = "drop(Lnet/minecraft/world/item/ItemStack;ZLnet/minecraft/util/Prediction;)Lnet/minecraft/world/entity/item/ItemEntity;",
+            at = @At("HEAD"),
+            cancellable = true
+    )
+    private void voodoocraft$cancelDropWhilePossessing(ItemStack stack, boolean includeThrowerName, Prediction prediction,
+                                                       CallbackInfoReturnable<ItemEntity> cir) {
+        ServerPlayer self = (ServerPlayer) (Object) this;
+        if (PossessionManager.isCaster(self.getUUID()) || PossessionManager.isVictim(self.getUUID())) {
+            cir.setReturnValue(null);
+        }
+    }
+
+    @Inject(
+            method = "drop(Lnet/minecraft/world/item/ItemStack;ZLnet/minecraft/util/Prediction;)Lnet/minecraft/world/entity/item/ItemEntity;",
             at = @At("RETURN")
     )
     private void voodoocraft$onDrop(ItemStack stack, boolean includeThrowerName, Prediction prediction,
@@ -40,6 +53,19 @@ public abstract class PlayerDropMixin {
     }
     //?} else {
     /*@Inject(
+            method = "drop(Lnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/entity/item/ItemEntity;",
+            at = @At("HEAD"),
+            cancellable = true
+    )
+    private void voodoocraft$cancelDropWhilePossessing(ItemStack stack, boolean dropAround, boolean includeThrowerName,
+                                                       CallbackInfoReturnable<ItemEntity> cir) {
+        ServerPlayer self = (ServerPlayer) (Object) this;
+        if (PossessionManager.isCaster(self.getUUID()) || PossessionManager.isVictim(self.getUUID())) {
+            cir.setReturnValue(null);
+        }
+    }
+
+    @Inject(
             method = "drop(Lnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/entity/item/ItemEntity;",
             at = @At("RETURN")
     )

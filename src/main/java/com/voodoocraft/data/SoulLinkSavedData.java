@@ -59,9 +59,11 @@ public class SoulLinkSavedData extends SavedData {
         public final List<SoulMember> members;
         public double sharedMaxHealth;
         public float lastSyncedHealth;
+        public float lastSyncedAbsorption;
         public long expiresAtGameTime;
         public boolean permanent;
         public boolean containsBoss;
+        public boolean vesselBound;
         @Nullable
         public UUID sourceContributorUuid;
 
@@ -75,6 +77,35 @@ public class SoulLinkSavedData extends SavedData {
                 boolean containsBoss,
                 @Nullable UUID sourceContributorUuid
         ) {
+            this(groupId, members, sharedMaxHealth, lastSyncedHealth, 0.0f, expiresAtGameTime, permanent, containsBoss, false, sourceContributorUuid);
+        }
+
+        public SoulLinkGroup(
+                UUID groupId,
+                List<SoulMember> members,
+                double sharedMaxHealth,
+                float lastSyncedHealth,
+                float lastSyncedAbsorption,
+                long expiresAtGameTime,
+                boolean permanent,
+                boolean containsBoss,
+                @Nullable UUID sourceContributorUuid
+        ) {
+            this(groupId, members, sharedMaxHealth, lastSyncedHealth, lastSyncedAbsorption, expiresAtGameTime, permanent, containsBoss, false, sourceContributorUuid);
+        }
+
+        public SoulLinkGroup(
+                UUID groupId,
+                List<SoulMember> members,
+                double sharedMaxHealth,
+                float lastSyncedHealth,
+                float lastSyncedAbsorption,
+                long expiresAtGameTime,
+                boolean permanent,
+                boolean containsBoss,
+                boolean vesselBound,
+                @Nullable UUID sourceContributorUuid
+        ) {
             this.groupId = groupId != null ? groupId : UUID.randomUUID();
             this.members = new ArrayList<>();
             if (members != null) {
@@ -86,9 +117,11 @@ public class SoulLinkSavedData extends SavedData {
             }
             this.sharedMaxHealth = Math.max(1.0, sharedMaxHealth);
             this.lastSyncedHealth = Math.max(0.0f, lastSyncedHealth);
+            this.lastSyncedAbsorption = Math.max(0.0f, lastSyncedAbsorption);
             this.expiresAtGameTime = permanent ? -1L : expiresAtGameTime;
             this.permanent = permanent;
             this.containsBoss = containsBoss;
+            this.vesselBound = vesselBound;
             this.sourceContributorUuid = sourceContributorUuid;
         }
 
@@ -130,20 +163,24 @@ public class SoulLinkSavedData extends SavedData {
                 SoulMember.CODEC.listOf().optionalFieldOf("members", List.of()).forGetter(group -> List.copyOf(group.members)),
                 Codec.DOUBLE.optionalFieldOf("shared_max_health", 20.0).forGetter(group -> group.sharedMaxHealth),
                 Codec.FLOAT.optionalFieldOf("last_synced_health", 20.0f).forGetter(group -> group.lastSyncedHealth),
+                Codec.FLOAT.optionalFieldOf("last_synced_absorption", 0.0f).forGetter(group -> group.lastSyncedAbsorption),
                 Codec.LONG.optionalFieldOf("expires_at_game_time", -1L).forGetter(group -> group.expiresAtGameTime),
                 Codec.BOOL.optionalFieldOf("permanent", false).forGetter(group -> group.permanent),
                 Codec.BOOL.optionalFieldOf("contains_boss", false).forGetter(group -> group.containsBoss),
+                Codec.BOOL.optionalFieldOf("vessel_bound", false).forGetter(group -> group.vesselBound),
                 UUIDUtil.STRING_CODEC.optionalFieldOf("source_contributor_uuid")
                         .forGetter(group -> Optional.ofNullable(group.sourceContributorUuid))
-        ).apply(instance, (groupId, members, sharedMaxHealth, lastSyncedHealth, expiresAtGameTime, permanent,
-                           containsBoss, sourceContributorOpt) -> new SoulLinkGroup(
+        ).apply(instance, (groupId, members, sharedMaxHealth, lastSyncedHealth, lastSyncedAbsorption,
+                           expiresAtGameTime, permanent, containsBoss, vesselBound, sourceContributorOpt) -> new SoulLinkGroup(
                 groupId,
                 members,
                 sharedMaxHealth,
                 lastSyncedHealth,
+                lastSyncedAbsorption,
                 expiresAtGameTime,
                 permanent,
                 containsBoss,
+                vesselBound,
                 sourceContributorOpt.orElse(null)
         )));
         //?}
@@ -204,9 +241,11 @@ public class SoulLinkSavedData extends SavedData {
             groupTag.putUUID("group_id", group.groupId);
             groupTag.putDouble("shared_max_health", group.sharedMaxHealth);
             groupTag.putFloat("last_synced_health", group.lastSyncedHealth);
+            groupTag.putFloat("last_synced_absorption", group.lastSyncedAbsorption);
             groupTag.putLong("expires_at_game_time", group.expiresAtGameTime);
             groupTag.putBoolean("permanent", group.permanent);
             groupTag.putBoolean("contains_boss", group.containsBoss);
+            groupTag.putBoolean("vessel_bound", group.vesselBound);
             if (group.sourceContributorUuid != null) {
                 groupTag.putUUID("source_contributor_uuid", group.sourceContributorUuid);
             }
@@ -239,9 +278,11 @@ public class SoulLinkSavedData extends SavedData {
             UUID groupId = groupTag.getUUID("group_id");
             double sharedMaxHealth = groupTag.contains("shared_max_health") ? groupTag.getDouble("shared_max_health") : 20.0;
             float lastSyncedHealth = groupTag.contains("last_synced_health") ? groupTag.getFloat("last_synced_health") : 20.0f;
+            float lastSyncedAbsorption = groupTag.contains("last_synced_absorption") ? groupTag.getFloat("last_synced_absorption") : 0.0f;
             long expiresAtGameTime = groupTag.contains("expires_at_game_time") ? groupTag.getLong("expires_at_game_time") : -1L;
             boolean permanent = groupTag.getBoolean("permanent");
             boolean containsBoss = groupTag.getBoolean("contains_boss");
+            boolean vesselBound = groupTag.getBoolean("vessel_bound");
             UUID sourceContributorUuid = groupTag.hasUUID("source_contributor_uuid")
                     ? groupTag.getUUID("source_contributor_uuid")
                     : null;
@@ -267,9 +308,11 @@ public class SoulLinkSavedData extends SavedData {
                         members,
                         sharedMaxHealth,
                         lastSyncedHealth,
+                        lastSyncedAbsorption,
                         expiresAtGameTime,
                         permanent,
                         containsBoss,
+                        vesselBound,
                         sourceContributorUuid
                 ));
             }

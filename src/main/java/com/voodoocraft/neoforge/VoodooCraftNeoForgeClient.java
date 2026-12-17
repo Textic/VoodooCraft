@@ -23,6 +23,7 @@ public final class VoodooCraftNeoForgeClient {
     public VoodooCraftNeoForgeClient(IEventBus modBus) {
         ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
         ModNetworking.setClientPuppetStateHandler(VoodooCraftClient::handlePuppetState);
+        ModNetworking.setClientPuppetVictimControlHandler(VoodooCraftClient::handlePuppetVictimControl);
         VoodooGrimoireItem.setClientOpenHandler(VoodooCraftClient::openGrimoireScreen);
         ModNetworking.setClientSendPuppetControl(payload -> ClientPacketDistributor.sendToServer(payload));
         modBus.addListener(VoodooCraftNeoForgeClient::onRegisterClientRegistries);
@@ -62,6 +63,7 @@ public final class VoodooCraftNeoForgeClient {
     public VoodooCraftNeoForgeClient(IEventBus modBus) {
         ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
         ModNetworking.setClientPuppetStateHandler(VoodooCraftClient::handlePuppetState);
+        ModNetworking.setClientPuppetVictimControlHandler(VoodooCraftClient::handlePuppetVictimControl);
         VoodooGrimoireItem.setClientOpenHandler(VoodooCraftClient::openGrimoireScreen);
         ModNetworking.setClientSendPuppetControl(payload -> ClientPacketDistributor.sendToServer(payload));
         modBus.addListener(VoodooCraftNeoForgeClient::onRegisterRenderers);
@@ -94,6 +96,7 @@ public final class VoodooCraftNeoForgeClient {
     public VoodooCraftNeoForgeClient(IEventBus modBus) {
         ModNetworking.setClientWardActivationHandler(VoodooCraftClient::displayWardTotemAnimation);
         ModNetworking.setClientPuppetStateHandler(VoodooCraftClient::handlePuppetState);
+        ModNetworking.setClientPuppetVictimControlHandler(VoodooCraftClient::handlePuppetVictimControl);
         VoodooGrimoireItem.setClientOpenHandler(VoodooCraftClient::openGrimoireScreen);
         ModNetworking.setClientSendPuppetControl(payload -> PacketDistributor.sendToServer(payload));
         modBus.addListener(VoodooCraftNeoForgeClient::onRegisterRenderers);

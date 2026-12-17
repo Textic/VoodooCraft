@@ -2,6 +2,7 @@ package com.voodoocraft.registry;
 
 import com.mojang.serialization.Codec;
 import com.voodoocraft.core.BoundTarget;
+import com.voodoocraft.core.RitualDollData;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.codec.ByteBufCodecs;
 //? if fabric {
@@ -23,6 +24,7 @@ public final class ModDataComponents {
     //? if fabric {
     private static DataComponentType<BoundTarget> boundTarget;
     private static DataComponentType<Boolean> eternal;
+    private static DataComponentType<RitualDollData> ritualDoll;
 
     public static void register() {
         boundTarget = Registry.register(
@@ -41,6 +43,14 @@ public final class ModDataComponents {
                         .networkSynchronized(ByteBufCodecs.BOOL)
                         .build()
         );
+        ritualDoll = Registry.register(
+                BuiltInRegistries.DATA_COMPONENT_TYPE,
+                IdUtil.of("ritual_doll"),
+                DataComponentType.<RitualDollData>builder()
+                        .persistent(RitualDollData.CODEC)
+                        .networkSynchronized(RitualDollData.STREAM_CODEC)
+                        .build()
+        );
     }
 
     public static DataComponentType<BoundTarget> boundTarget() {
@@ -49,6 +59,10 @@ public final class ModDataComponents {
 
     public static DataComponentType<Boolean> eternal() {
         return eternal;
+    }
+
+    public static DataComponentType<RitualDollData> ritualDoll() {
+        return ritualDoll;
     }
     //?} else {
     /*public static final DeferredRegister.DataComponents DATA_COMPONENTS =
@@ -64,6 +78,11 @@ public final class ModDataComponents {
                     .persistent(Codec.BOOL)
                     .networkSynchronized(ByteBufCodecs.BOOL));
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<RitualDollData>> RITUAL_DOLL =
+            DATA_COMPONENTS.<RitualDollData>registerComponentType("ritual_doll", builder -> builder
+                    .persistent(RitualDollData.CODEC)
+                    .networkSynchronized(RitualDollData.STREAM_CODEC));
+
     public static void register(IEventBus modBus) {
         DATA_COMPONENTS.register(modBus);
     }
@@ -74,6 +93,10 @@ public final class ModDataComponents {
 
     public static DataComponentType<Boolean> eternal() {
         return ETERNAL.get();
+    }
+
+    public static DataComponentType<RitualDollData> ritualDoll() {
+        return RITUAL_DOLL.get();
     }
     *///?}
 }

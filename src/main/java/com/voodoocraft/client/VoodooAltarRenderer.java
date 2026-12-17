@@ -205,37 +205,38 @@ public class VoodooAltarRenderer implements
             state.yOffset = computeYOffset(altar, partialTick);
             state.rotationDegrees = computeRotationDegrees(altar, partialTick);
             state.scale = computeScale(altar, partialTick);
-            state.orbitCount = 0;
-            for (int i = 0; i < MAX_ORBIT_SOULS; i++) {
-                state.orbitStates[i].clear();
-            }
         } else {
             state.itemState.clear();
-            List<BoundTarget> souls = altar.getOfferedSouls();
-            int count = Math.min(MAX_ORBIT_SOULS, souls.size());
-            state.orbitCount = count;
-            float baseY = computeYOffset(altar, partialTick);
-            float radius = computeOrbitRadius(altar, partialTick);
+        }
 
-            for (int i = 0; i < MAX_ORBIT_SOULS; i++) {
-                if (i < count) {
-                    ItemStack needleStack = createOrbitNeedleStack(souls.get(i));
-                    this.itemModelResolver.updateForTopItem(
-                            state.orbitStates[i],
-                            needleStack,
-                            ItemDisplayContext.GROUND,
-                            altar.getLevel(),
-                            null,
-                            seed + i + 1
-                    );
-                    float angle = computeOrbitAngle(altar, i, count, partialTick);
-                    state.orbitX[i] = 0.5f + Mth.cos(angle) * radius;
-                    state.orbitY[i] = baseY + computeOrbitItemBob(altar, i, partialTick);
-                    state.orbitZ[i] = 0.5f + Mth.sin(angle) * radius;
-                    state.orbitSpin[i] = computeOrbitSpinDegrees(altar, i, partialTick);
-                } else {
-                    state.orbitStates[i].clear();
+        // Render orbiting blood needles/heads even when a Vessel Doll sits in the center!
+        List<BoundTarget> souls = altar.getOfferedSouls();
+        int count = Math.min(MAX_ORBIT_SOULS, souls.size());
+        state.orbitCount = count;
+        float baseY = computeYOffset(altar, partialTick);
+        float radius = computeOrbitRadius(altar, partialTick) + (pedestalItem.isEmpty() ? 0.0f : 0.14f);
+
+        for (int i = 0; i < MAX_ORBIT_SOULS; i++) {
+            if (i < count) {
+                ItemStack orbitStack = altar.getOfferedItem(i);
+                if (orbitStack.isEmpty()) {
+                    orbitStack = createOrbitNeedleStack(souls.get(i));
                 }
+                this.itemModelResolver.updateForTopItem(
+                        state.orbitStates[i],
+                        orbitStack,
+                        ItemDisplayContext.GROUND,
+                        altar.getLevel(),
+                        null,
+                        seed + i + 1
+                );
+                float angle = computeOrbitAngle(altar, i, count, partialTick);
+                state.orbitX[i] = 0.5f + Mth.cos(angle) * radius;
+                state.orbitY[i] = baseY + computeOrbitItemBob(altar, i, partialTick);
+                state.orbitZ[i] = 0.5f + Mth.sin(angle) * radius;
+                state.orbitSpin[i] = computeOrbitSpinDegrees(altar, i, partialTick);
+            } else {
+                state.orbitStates[i].clear();
             }
         }
 
@@ -289,19 +290,18 @@ public class VoodooAltarRenderer implements
             poseStack.scale(state.scale, state.scale, state.scale);
             state.itemState.submit(poseStack, submitNodeCollector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
             poseStack.popPose();
-        } else {
-            for (int i = 0; i < state.orbitCount; i++) {
-                ItemStackRenderState orbitState = state.orbitStates[i];
-                if (orbitState.isEmpty()) {
-                    continue;
-                }
-                poseStack.pushPose();
-                poseStack.translate(state.orbitX[i], state.orbitY[i], state.orbitZ[i]);
-                rotateY(poseStack, state.orbitSpin[i]);
-                poseStack.scale(ORBIT_SCALE, ORBIT_SCALE, ORBIT_SCALE);
-                orbitState.submit(poseStack, submitNodeCollector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
-                poseStack.popPose();
+        }
+        for (int i = 0; i < state.orbitCount; i++) {
+            ItemStackRenderState orbitState = state.orbitStates[i];
+            if (orbitState.isEmpty()) {
+                continue;
             }
+            poseStack.pushPose();
+            poseStack.translate(state.orbitX[i], state.orbitY[i], state.orbitZ[i]);
+            rotateY(poseStack, state.orbitSpin[i]);
+            poseStack.scale(ORBIT_SCALE, ORBIT_SCALE, ORBIT_SCALE);
+            orbitState.submit(poseStack, submitNodeCollector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+            poseStack.popPose();
         }
 
         for (GhostBlockRenderEntry ghost : state.ghostBlocks) {
@@ -358,36 +358,38 @@ public class VoodooAltarRenderer implements
                     seed
             );
             poseStack.popPose();
-        } else {
-            List<BoundTarget> souls = altar.getOfferedSouls();
-            int count = Math.min(MAX_ORBIT_SOULS, souls.size());
-            if (count > 0) {
-                float baseY = computeYOffset(altar, partialTick);
-                float radius = computeOrbitRadius(altar, partialTick);
-                for (int i = 0; i < count; i++) {
-                    ItemStack needleStack = createOrbitNeedleStack(souls.get(i));
-                    float angle = computeOrbitAngle(altar, i, count, partialTick);
-                    float x = 0.5f + Mth.cos(angle) * radius;
-                    float y = baseY + computeOrbitItemBob(altar, i, partialTick);
-                    float z = 0.5f + Mth.sin(angle) * radius;
-                    float spin = computeOrbitSpinDegrees(altar, i, partialTick);
-
-                    poseStack.pushPose();
-                    poseStack.translate(x, y, z);
-                    rotateY(poseStack, spin);
-                    poseStack.scale(ORBIT_SCALE, ORBIT_SCALE, ORBIT_SCALE);
-                    this.itemRenderer.renderStatic(
-                            needleStack,
-                            ItemDisplayContext.GROUND,
-                            packedLight,
-                            OverlayTexture.NO_OVERLAY,
-                            poseStack,
-                            bufferSource,
-                            altar.getLevel(),
-                            seed + i + 1
-                    );
-                    poseStack.popPose();
+        }
+        List<BoundTarget> souls = altar.getOfferedSouls();
+        int count = Math.min(MAX_ORBIT_SOULS, souls.size());
+        if (count > 0) {
+            float baseY = computeYOffset(altar, partialTick);
+            float radius = computeOrbitRadius(altar, partialTick) + (pedestalItem.isEmpty() ? 0.0f : 0.14f);
+            for (int i = 0; i < count; i++) {
+                ItemStack orbitStack = altar.getOfferedItem(i);
+                if (orbitStack.isEmpty()) {
+                    orbitStack = createOrbitNeedleStack(souls.get(i));
                 }
+                float angle = computeOrbitAngle(altar, i, count, partialTick);
+                float x = 0.5f + Mth.cos(angle) * radius;
+                float y = baseY + computeOrbitItemBob(altar, i, partialTick);
+                float z = 0.5f + Mth.sin(angle) * radius;
+                float spin = computeOrbitSpinDegrees(altar, i, partialTick);
+
+                poseStack.pushPose();
+                poseStack.translate(x, y, z);
+                rotateY(poseStack, spin);
+                poseStack.scale(ORBIT_SCALE, ORBIT_SCALE, ORBIT_SCALE);
+                this.itemRenderer.renderStatic(
+                        orbitStack,
+                        ItemDisplayContext.GROUND,
+                        packedLight,
+                        OverlayTexture.NO_OVERLAY,
+                        poseStack,
+                        bufferSource,
+                        altar.getLevel(),
+                        seed + i + 1
+                );
+                poseStack.popPose();
             }
         }
 

@@ -3,6 +3,7 @@ package com.voodoocraft.block;
 //? if <26.3 {
 /*import com.mojang.serialization.MapCodec;
 *///?}
+import com.voodoocraft.item.VoodooDollItem;
 import com.voodoocraft.item.VoodooWardItem;
 import com.voodoocraft.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -204,31 +205,21 @@ public class WardTableBlock extends BaseEntityBlock {
             return ItemUseOutcome.PASS;
         }
 
-        if (stack.getItem() instanceof VoodooWardItem) {
+        boolean isWard = stack.getItem() instanceof VoodooWardItem;
+        boolean isSoulLinkDoll = VoodooDollItem.isSoulLinkDoll(stack);
+        if (isWard || isSoulLinkDoll) {
             if (!level.isClientSide()) {
                 if (!table.hasOwner()) {
                     table.setOwner(player.getUUID(), player.getName().getString());
                 } else if (!table.isOwner(player)) {
-                    VoodooAltarBlockEntity.sendActionBar(
-                            player,
-                            Component.translatable("message.voodoocraft.ward_table.not_owner", displayOwnerName(table))
-                    );
                     return ItemUseOutcome.HANDLED;
                 }
 
-                if (!VoodooWardItem.isBound(stack)) {
-                    VoodooAltarBlockEntity.sendActionBar(
-                            player,
-                            Component.translatable("message.voodoocraft.ward_table.must_be_bound")
-                    );
+                if (isWard && !VoodooWardItem.isBound(stack)) {
                     return ItemUseOutcome.HANDLED;
                 }
 
                 if (table.getWardCount() >= WardTableBlockEntity.MAX_WARDS) {
-                    VoodooAltarBlockEntity.sendActionBar(
-                            player,
-                            Component.translatable("message.voodoocraft.ward_table.full")
-                    );
                     return ItemUseOutcome.HANDLED;
                 }
 
@@ -237,14 +228,6 @@ public class WardTableBlock extends BaseEntityBlock {
                         stack.shrink(1);
                     }
                     level.playSound((Player) null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.90f, 1.15f);
-                    VoodooAltarBlockEntity.sendActionBar(
-                            player,
-                            Component.translatable(
-                                    "message.voodoocraft.ward_table.placed",
-                                    table.getWardCount(),
-                                    WardTableBlockEntity.MAX_WARDS
-                            )
-                    );
                 }
             }
             return ItemUseOutcome.HANDLED;
