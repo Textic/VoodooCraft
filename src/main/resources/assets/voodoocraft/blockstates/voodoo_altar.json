@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
+    "circle_tier=0": {
       "model": "voodoocraft:block/voodoo_altar"
+    },
+    "circle_tier=1": {
+      "model": "voodoocraft:block/voodoo_altar_tier1"
+    },
+    "circle_tier=2": {
+      "model": "voodoocraft:block/voodoo_altar_tier2"
+    },
+    "circle_tier=3": {
+      "model": "voodoocraft:block/voodoo_altar_tier3"
     }
   }
 }

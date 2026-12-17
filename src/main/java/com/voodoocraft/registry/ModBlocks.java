@@ -29,6 +29,7 @@ public final class ModBlocks {
                 .mapColor(MapColor.COLOR_BLACK)
                 .strength(4.0f, 1200.0f)
                 .requiresCorrectToolForDrops()
+                .lightLevel(VoodooAltarBlock::getLightLevel)
                 .noOcclusion();
         //? if >=1.21.2 {
         props = props.setId(ResourceKey.create(Registries.BLOCK, IdUtil.of("voodoo_altar")));

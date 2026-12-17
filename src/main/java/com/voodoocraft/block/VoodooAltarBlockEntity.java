@@ -164,6 +164,14 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         *///?}
     }
 
+    private static void broadcastNearby(ServerLevel serverLevel, BlockPos pos, Component message) {
+        for (ServerPlayer nearby : serverLevel.players()) {
+            if (nearby.blockPosition().distSqr(pos) <= 256.0) {
+                sendActionBar(nearby, message);
+            }
+        }
+    }
+
     public ItemStack getPedestalItem() {
         return this.pedestalItem;
     }
@@ -408,11 +416,48 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         if (altar.isRitualActive()) {
             altar.ritualTicks = Math.min(altar.ritualTicks + 1, altar.ritualTotalTicks);
             spawnClientRitualParticles(level, pos, altar);
-        } else if ((altar.hasPedestalItem() || altar.hasOfferedSouls()) && altar.clientBobTicks % 18 == 0) {
-            double cx = pos.getX() + 0.5 + (level.getRandom().nextDouble() - 0.5) * 0.35;
-            double cy = pos.getY() + 1.05 + level.getRandom().nextDouble() * 0.15;
-            double cz = pos.getZ() + 0.5 + (level.getRandom().nextDouble() - 0.5) * 0.35;
-            level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, cx, cy, cz, 0.0, 0.015, 0.0);
+        } else {
+            int circleTier = state.hasProperty(VoodooAltarBlock.CIRCLE_TIER)
+                    ? state.getValue(VoodooAltarBlock.CIRCLE_TIER) : 0;
+            spawnClientTierAuraParticles(level, pos, altar, circleTier);
+            if ((altar.hasPedestalItem() || altar.hasOfferedSouls()) && altar.clientBobTicks % 18 == 0) {
+                double cx = pos.getX() + 0.5 + (level.getRandom().nextDouble() - 0.5) * 0.35;
+                double cy = pos.getY() + 1.05 + level.getRandom().nextDouble() * 0.15;
+                double cz = pos.getZ() + 0.5 + (level.getRandom().nextDouble() - 0.5) * 0.35;
+                level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, cx, cy, cz, 0.0, 0.015, 0.0);
+            }
+        }
+    }
+
+    private static void spawnClientTierAuraParticles(Level level, BlockPos pos, VoodooAltarBlockEntity altar, int tier) {
+        if (tier <= 0) {
+            return;
+        }
+        if (tier == 1 && altar.clientBobTicks % 14 == 0) {
+            double angle = altar.clientBobTicks * 0.12;
+            double px = pos.getX() + 0.5 + Math.cos(angle) * 0.48;
+            double pz = pos.getZ() + 0.5 + Math.sin(angle) * 0.48;
+            level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, px, pos.getY() + 0.96, pz, 0.0, 0.018, 0.0);
+        } else if (tier == 2 && altar.clientBobTicks % 8 == 0) {
+            double angle = altar.clientBobTicks * 0.18;
+            double px = pos.getX() + 0.5 + Math.cos(angle) * 0.55;
+            double pz = pos.getZ() + 0.5 + Math.sin(angle) * 0.55;
+            level.addParticle(ParticleTypes.ENCHANT, px, pos.getY() + 1.15, pz, 0.0, 0.04, 0.0);
+            if (altar.clientBobTicks % 24 == 0) {
+                level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.02, pos.getZ() + 0.5, 0.0, 0.025, 0.0);
+            }
+        } else if (tier >= 3 && altar.clientBobTicks % 5 == 0) {
+            double angle = altar.clientBobTicks * 0.24;
+            double px = pos.getX() + 0.5 + Math.cos(angle) * 0.58;
+            double pz = pos.getZ() + 0.5 + Math.sin(angle) * 0.58;
+            level.addParticle(ParticleTypes.PORTAL, px, pos.getY() + 1.08, pz, 0.0, 0.03, 0.0);
+            if (altar.clientBobTicks % 15 == 0) {
+                level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, pos.getX() + 0.5 - Math.cos(angle) * 0.45,
+                        pos.getY() + 1.0, pos.getZ() + 0.5 - Math.sin(angle) * 0.45, 0.0, 0.025, 0.0);
+            }
+            if (altar.clientBobTicks % 20 == 0) {
+                level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 0.0, 0.035, 0.0);
+            }
         }
     }
 
@@ -503,8 +548,85 @@ public class VoodooAltarBlockEntity extends BlockEntity {
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
-        if (altar.previewCircleTier > 0 && serverLevel.getGameTime() % 20L == 0L) {
-            if (RitualCircleDetector.getMissingBlueprintBlocks(serverLevel, pos, altar.previewCircleTier).isEmpty()) {
+        // Live Occult Circle tier synchronization (upgrades & downgrades automatically every 0.5s)
+        if (serverLevel.getGameTime() % 10L == 0L) {
+            int detectedTier = RitualCircleDetector.scan(serverLevel, pos).tier();
+            int currentTier = state.hasProperty(VoodooAltarBlock.CIRCLE_TIER)
+                    ? state.getValue(VoodooAltarBlock.CIRCLE_TIER) : 0;
+
+            if (detectedTier != currentTier) {
+                if (state.hasProperty(VoodooAltarBlock.CIRCLE_TIER)) {
+                    serverLevel.setBlock(
+                            pos,
+                            state.setValue(VoodooAltarBlock.CIRCLE_TIER, detectedTier),
+                            Block.UPDATE_ALL
+                    );
+                }
+                double cx = pos.getX() + 0.5;
+                double cy = pos.getY() + 1.15;
+                double cz = pos.getZ() + 0.5;
+                if (detectedTier > currentTier) {
+                    if (altar.previewCircleTier > 0 && detectedTier >= altar.previewCircleTier) {
+                        altar.previewCircleTier = 0;
+                        altar.syncToClients();
+                    }
+                    serverLevel.playSound(
+                            (Player) null,
+                            pos,
+                            SoundEvents.BEACON_ACTIVATE,
+                            SoundSource.BLOCKS,
+                            0.95f,
+                            0.85f + detectedTier * 0.15f
+                    );
+                    if (detectedTier == 1) {
+                        serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, cx, cy, cz, 26, 0.45, 0.35, 0.45, 0.06);
+                    } else if (detectedTier == 2) {
+                        serverLevel.sendParticles(ParticleTypes.ENCHANT, cx, cy, cz, 36, 0.55, 0.45, 0.55, 0.12);
+                        serverLevel.sendParticles(ParticleTypes.END_ROD, cx, cy, cz, 20, 0.40, 0.35, 0.40, 0.06);
+                    } else {
+                        serverLevel.sendParticles(ParticleTypes.REVERSE_PORTAL, cx, cy, cz, 40, 0.55, 0.45, 0.55, 0.10);
+                        serverLevel.sendParticles(ParticleTypes.END_ROD, cx, cy, cz, 28, 0.45, 0.40, 0.45, 0.07);
+                        serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, cx, cy, cz, 20, 0.45, 0.35, 0.45, 0.06);
+                    }
+                    broadcastNearby(
+                            serverLevel,
+                            pos,
+                            Component.translatable(
+                                    "message.voodoocraft.altar.tier_upgraded",
+                                    RitualCircleDetector.tierName(detectedTier)
+                            )
+                    );
+                } else {
+                    serverLevel.playSound(
+                            (Player) null,
+                            pos,
+                            SoundEvents.BEACON_DEACTIVATE,
+                            SoundSource.BLOCKS,
+                            0.85f,
+                            0.80f
+                    );
+                    serverLevel.sendParticles(ParticleTypes.SMOKE, cx, cy, cz, 24, 0.40, 0.30, 0.40, 0.05);
+                    serverLevel.sendParticles(ParticleTypes.SOUL, cx, cy, cz, 12, 0.35, 0.30, 0.35, 0.04);
+                    Component downgradeMsg = detectedTier == 0
+                            ? Component.translatable("message.voodoocraft.altar.tier_lost")
+                            : Component.translatable(
+                                    "message.voodoocraft.altar.tier_downgraded",
+                                    RitualCircleDetector.tierName(detectedTier)
+                            );
+                    broadcastNearby(serverLevel, pos, downgradeMsg);
+
+                    // If an occult ritual is actively channeling and lost its required circle tier, collapse it safely.
+                    if (altar.isRitualActive() && altar.ritualType.isOccultRitual()
+                            && detectedTier < altar.ritualCircleTier) {
+                        ServerPlayer initiator = altar.findInitiator(serverLevel);
+                        if (initiator != null) {
+                            sendActionBar(initiator, Component.translatable("message.voodoocraft.altar.ritual_disrupted"));
+                        }
+                        altar.resetRitual();
+                        altar.syncToClients();
+                    }
+                }
+            } else if (altar.previewCircleTier > 0 && detectedTier >= altar.previewCircleTier) {
                 int completedTier = altar.previewCircleTier;
                 altar.previewCircleTier = 0;
                 altar.syncToClients();
@@ -513,15 +635,14 @@ public class VoodooAltarBlockEntity extends BlockEntity {
                 double cz = pos.getZ() + 0.5;
                 serverLevel.playSound((Player) null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 1.0f, 1.15f);
                 serverLevel.sendParticles(ParticleTypes.END_ROD, cx, cy, cz, 24, 0.45, 0.35, 0.45, 0.06);
-                Component completeMessage = Component.translatable(
-                        "message.voodoocraft.altar.preview_complete",
-                        RitualCircleDetector.tierName(completedTier)
+                broadcastNearby(
+                        serverLevel,
+                        pos,
+                        Component.translatable(
+                                "message.voodoocraft.altar.preview_complete",
+                                RitualCircleDetector.tierName(completedTier)
+                        )
                 );
-                for (ServerPlayer nearby : serverLevel.players()) {
-                    if (nearby.blockPosition().distSqr(pos) <= 256.0) {
-                        sendActionBar(nearby, completeMessage);
-                    }
-                }
             }
         }
         if (!altar.isRitualActive()) {

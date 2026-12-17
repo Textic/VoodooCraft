@@ -36,6 +36,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /**
  * Renders the offering levitating above the Voodoo Altar, an orbiting ring of up to 4
@@ -264,10 +265,11 @@ public class VoodooAltarRenderer implements
                         seed + 1000 + i
                 );
                 float phase = computeGhostPhase(block.dx(), block.dy(), block.dz());
+                boolean igniteHint = displayItem == Items.FLINT_AND_STEEL;
                 entry.x = block.dx() + 0.5f;
-                entry.y = block.dy() + 0.5f + computeGhostBob(time, phase);
+                entry.y = block.dy() + (igniteHint ? 0.78f : 0.5f) + computeGhostBob(time, phase);
                 entry.z = block.dz() + 0.5f;
-                entry.scale = computeGhostScale(time, phase);
+                entry.scale = computeGhostScale(time, phase) * (igniteHint ? 0.80f : 1.0f);
                 state.ghostBlocks.add(entry);
             }
         }
@@ -405,10 +407,11 @@ public class VoodooAltarRenderer implements
                     continue;
                 }
                 float phase = computeGhostPhase(block.dx(), block.dy(), block.dz());
+                boolean igniteHint = displayItem == Items.FLINT_AND_STEEL;
                 float gx = block.dx() + 0.5f;
-                float gy = block.dy() + 0.5f + computeGhostBob(time, phase);
+                float gy = block.dy() + (igniteHint ? 0.78f : 0.5f) + computeGhostBob(time, phase);
                 float gz = block.dz() + 0.5f;
-                float gScale = computeGhostScale(time, phase);
+                float gScale = computeGhostScale(time, phase) * (igniteHint ? 0.80f : 1.0f);
 
                 poseStack.pushPose();
                 poseStack.translate(gx, gy, gz);
