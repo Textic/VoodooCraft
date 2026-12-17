@@ -19,7 +19,7 @@ All numbers below are the default values in `config/voodoocraft.json` and can be
 | **Max Range (Same Dimension)** | `128` blocks | Unlimited (`-1.0`) | Unlimited (`-1.0`) |
 | **Cross-Dimensional Reach** | No (`false`) | No (`false`) | **Yes (`true`)** |
 | **Damage Multiplier** | `1.0x` | `1.35x` | `2.0x` |
-| **Launch / Push Multiplier** | `1.0x` | `1.35x` | `1.85x` |
+| **Launch / Push Multiplier** | `1.0x` (~`1-1.5`b throw / ~`3`b launch) | `1.9x` (mid-range) | `3.25x` (heavy skyward launch) |
 | **Base Curse Cooldown** | `40` ticks (`2.0 s`) | `25` ticks (`1.25 s`) | `12` ticks (`0.6 s`) |
 | **Voodoo Pin Cooldown** (`max(8, cd/2)`) | `20` ticks (`1.0 s`) | `12` ticks (`0.6 s`) | `8` ticks (`0.4 s`) |
 | **Potion Duration Multiplier** (`min(1.5, dmgMult)`) | `1.0x` | `1.35x` | `1.5x` |
