@@ -12,14 +12,14 @@ Craft and consecrate three tiers of hand-pixelled `32x32` voodoo dolls upon an i
 
 Every release builds and verifies **12 dedicated JARs** from a single Stonecutter codebase (with **72 JUnit tests** executed across all targets):
 
-| Minecraft Version | Fabric (`fabricloader >=0.20.1`) | NeoForge | Java | Artifact Filenames (`v1.2.1`) |
+| Minecraft Version | Fabric (`fabricloader >=0.20.1`) | NeoForge | Java | Artifact Filenames (`v1.2.2`) |
 | --- | --- | --- | --- | --- |
-| **1.21.1** | Supported (`1.21.1`) | Supported (`NeoForge 21.1+`) | Java 21 | `voodoocraft-1.2.1+1.21.1-fabric.jar` / `-neoforge.jar` |
-| **1.21.11** | Supported (`1.21.11`) | Supported (`NeoForge 21.11+`) | Java 21 | `voodoocraft-1.2.1+1.21.11-fabric.jar` / `-neoforge.jar` |
-| **26.1.2** | Supported (`>=26.1 <26.2`) | Supported (`NeoForge 26.1+`) | Java 25 | `voodoocraft-1.2.1+26.1.2-fabric.jar` / `-neoforge.jar` |
-| **26.2** | Supported (`>=26.2 <26.3`) | Supported (`NeoForge 26.2+`) | Java 25 | `voodoocraft-1.2.1+26.2-fabric.jar` / `-neoforge.jar` |
-| **26.3** | Supported (`>=26.3 <26.4`) | Supported (`NeoForge 26.3+`) | Java 25 | `voodoocraft-1.2.1+26.3-fabric.jar` / `-neoforge.jar` |
-| **26.4** | Supported (`>=26.4 <26.5`) | Supported (`NeoForge 26.4+`) | Java 25 | `voodoocraft-1.2.1+26.4-fabric.jar` / `-neoforge.jar` |
+| **1.21.1** | Supported (`1.21.1`) | Supported (`NeoForge 21.1+`) | Java 21 | `voodoocraft-1.2.2+1.21.1-fabric.jar` / `-neoforge.jar` |
+| **1.21.11** | Supported (`1.21.11`) | Supported (`NeoForge 21.11+`) | Java 21 | `voodoocraft-1.2.2+1.21.11-fabric.jar` / `-neoforge.jar` |
+| **26.1.2** | Supported (`>=26.1 <26.2`) | Supported (`NeoForge 26.1+`) | Java 25 | `voodoocraft-1.2.2+26.1.2-fabric.jar` / `-neoforge.jar` |
+| **26.2** | Supported (`>=26.2 <26.3`) | Supported (`NeoForge 26.2+`) | Java 25 | `voodoocraft-1.2.2+26.2-fabric.jar` / `-neoforge.jar` |
+| **26.3** | Supported (`>=26.3 <26.4`) | Supported (`NeoForge 26.3+`) | Java 25 | `voodoocraft-1.2.2+26.3-fabric.jar` / `-neoforge.jar` |
+| **26.4** | Supported (`>=26.4 <26.5`) | Supported (`NeoForge 26.4+`) | Java 25 | `voodoocraft-1.2.2+26.4-fabric.jar` / `-neoforge.jar` |
 
 - **Fabric requirements**: Fabric Loader `>=0.20.1` and **Fabric API** matching your Minecraft version.
 - **NeoForge requirements**: NeoForge matching your Minecraft version.
