@@ -31,24 +31,25 @@ import net.minecraft.world.item.Items;
  */
 public class VoodooGrimoireScreen extends Screen {
 
-    private static final int BOOK_WIDTH = 340;
-    private static final int BOOK_HEIGHT = 216;
-    private static final int PAGE_OFFSET_Y = 22;
-    private static final int PAGE_HEIGHT = 168;
+    private static final int BOOK_WIDTH = 364;
+    private static final int BOOK_HEIGHT = 230;
+    private static final int PAGE_OFFSET_Y = 23;
+    private static final int PAGE_HEIGHT = 180;
     private static final int LEFT_PAGE_OFFSET_X = 6;
-    private static final int PAGE_WIDTH = 161;
-    private static final int SPINE_OFFSET_X = 167;
+    private static final int PAGE_WIDTH = 173;
+    private static final int SPINE_OFFSET_X = 179;
     private static final int SPINE_WIDTH = 6;
-    private static final int RIGHT_PAGE_OFFSET_X = 173;
+    private static final int RIGHT_PAGE_OFFSET_X = 185;
 
-    private static final int VIEWPORT_REL_X = 3;
+    private static final int VIEWPORT_REL_X = 4;
     private static final int VIEWPORT_REL_Y = 17;
-    private static final int VIEWPORT_WIDTH = 155;
-    private static final int VIEWPORT_HEIGHT = 117;
-    private static final int VIEWPORT_FOOTER_H = 13;
+    private static final int VIEWPORT_WIDTH = 165;
+    private static final int VIEWPORT_HEIGHT = 122;
+    private static final int VIEWPORT_FOOTER_H = 14;
 
-    private static final int SPIN_BTN_W = 42;
-    private static final int SPIN_BTN_H = 11;
+    private static final int SPIN_BTN_W = 48;
+    private static final int SPIN_BTN_H = 12;
+    private static final int TIP_BANNER_H = 24;
 
     private static final int COLOR_BACKDROP = 0xA80B0712;
     private static final int COLOR_LEATHER = 0xFF2B1B2E;
@@ -72,6 +73,9 @@ public class VoodooGrimoireScreen extends Screen {
     private static final int COLOR_SHADOW = 0x5A000000;
     private static final int COLOR_GRID_DOT = 0x558A5CB8;
     private static final int COLOR_DIVIDER = 0xFF3D294C;
+    private static final int COLOR_TIP_BG = 0xFF1A1123;
+    private static final int COLOR_PILL_DIM_BG = 0xFF181020;
+    private static final int COLOR_PILL_DIM_TEXT = 0xFF5A4C69;
 
     private static final int LAYER_ALL = Integer.MIN_VALUE;
     private static final int[] LAYER_VALUES = {LAYER_ALL, -1, 0, 1, 2, 3};
@@ -84,18 +88,38 @@ public class VoodooGrimoireScreen extends Screen {
             "4.Tier II",
             "5.Tier III",
             "6.Rituals",
-            "7.Link/Trance"
+            "7.Link"
     };
 
     private static final float AUTO_SPIN_DEG_PER_SEC = 27.0f;
+    private static final int SCROLL_BTN_W = 10;
+    private static final int SCROLL_BTN_H = 10;
+    private static final int SCROLL_STEP_PX = 18;
 
-    private int chapter = 0;
+    // Persist last viewed chapter & 3D orbit preferences across close/reopen
+    private static int savedChapter = 0;
+    private static boolean savedAutoSpin = true;
+    private static float savedYawDeg = 38.0f;
+    private static float savedPitchDeg = 28.0f;
+
+    private int chapter = Math.clamp(savedChapter, 0, CHAPTER_TABS.length - 1);
     private int layerSlice = LAYER_ALL;
-    private boolean autoSpin = true;
-    private float yawDeg = 38.0f;
-    private float pitchDeg = 28.0f;
+    private boolean autoSpin = savedAutoSpin;
+    private float yawDeg = savedYawDeg;
+    private float pitchDeg = savedPitchDeg;
     private boolean dragging = false;
     private long lastFrameNanos = 0L;
+
+    private int leftScrollY = 0;
+    private int rightScrollY = 0;
+    private int leftMaxScroll = 0;
+    private int rightMaxScroll = 0;
+    private PillRect leftScrollUpPill;
+    private PillRect leftScrollDownPill;
+    private PillRect leftScrollTrack;
+    private PillRect rightScrollUpPill;
+    private PillRect rightScrollDownPill;
+    private PillRect rightScrollTrack;
 
     private int bookX;
     private int bookY;
@@ -106,6 +130,11 @@ public class VoodooGrimoireScreen extends Screen {
     private final List<PillRect> chapterPills = new ArrayList<>();
     private final List<PillRect> layerPills = new ArrayList<>();
     private PillRect spinPill;
+
+    @FunctionalInterface
+    private interface PageBodyDrawer {
+        int draw(int x, int y, int width);
+    }
 
     private record PillRect(int index, int x, int y, int w, int h, String label) {
         boolean contains(double mx, double my) {
@@ -174,15 +203,15 @@ public class VoodooGrimoireScreen extends Screen {
         this.bookX = (this.width - BOOK_WIDTH) / 2;
         this.bookY = (this.height - BOOK_HEIGHT) / 2;
 
-        int footerY = this.bookY + BOOK_HEIGHT - 22;
+        int footerY = this.bookY + BOOK_HEIGHT - 23;
         this.prevButton = this.addRenderableWidget(
                 Button.builder(Component.literal("< Prev"), btn -> setChapter(this.chapter - 1))
-                        .bounds(this.bookX + 8, footerY, 54, 16)
+                        .bounds(this.bookX + 8, footerY, 56, 16)
                         .build()
         );
         this.nextButton = this.addRenderableWidget(
                 Button.builder(Component.literal("Next >"), btn -> setChapter(this.chapter + 1))
-                        .bounds(this.bookX + BOOK_WIDTH - 62, footerY, 54, 16)
+                        .bounds(this.bookX + BOOK_WIDTH - 64, footerY, 56, 16)
                         .build()
         );
 
@@ -198,22 +227,39 @@ public class VoodooGrimoireScreen extends Screen {
         int[] widths = new int[CHAPTER_TABS.length];
         int sumW = 0;
         for (int i = 0; i < CHAPTER_TABS.length; i++) {
-            widths[i] = this.font.width(CHAPTER_TABS[i]) + 4;
+            widths[i] = this.font.width(CHAPTER_TABS[i]) + 6;
             sumW += widths[i];
         }
         int gapsTotal = gap * (CHAPTER_TABS.length - 1);
-        int extra = totalInnerW - (sumW + gapsTotal);
-        if (extra > 0) {
-            int perPill = extra / CHAPTER_TABS.length;
-            int rem = extra % CHAPTER_TABS.length;
+        int availableForTabs = totalInnerW - gapsTotal;
+        int delta = availableForTabs - sumW;
+        if (delta > 0) {
+            int perPill = delta / CHAPTER_TABS.length;
+            int rem = delta % CHAPTER_TABS.length;
             for (int i = 0; i < widths.length; i++) {
                 widths[i] += perPill + (i < rem ? 1 : 0);
+            }
+        } else if (delta < 0 && sumW > 0) {
+            // Proportionally shrink tabs so they never overflow the right border under any font.
+            int assigned = 0;
+            for (int i = 0; i < widths.length; i++) {
+                widths[i] = Math.max(18, (widths[i] * availableForTabs) / sumW);
+                assigned += widths[i];
+            }
+            int idx = widths.length - 1;
+            while (assigned > availableForTabs && idx >= 0) {
+                if (widths[idx] > 18) {
+                    widths[idx]--;
+                    assigned--;
+                }
+                idx = (idx == 0) ? widths.length - 1 : idx - 1;
             }
         }
         int curX = this.bookX + 6;
         int tabY = this.bookY + 5;
         for (int i = 0; i < CHAPTER_TABS.length; i++) {
-            this.chapterPills.add(new PillRect(i, curX, tabY, widths[i], 13, CHAPTER_TABS[i]));
+            String fitLabel = truncateToWidth(CHAPTER_TABS[i], Math.max(8, widths[i] - 4));
+            this.chapterPills.add(new PillRect(i, curX, tabY, widths[i], 14, fitLabel));
             curX += widths[i] + gap;
         }
 
@@ -229,37 +275,56 @@ public class VoodooGrimoireScreen extends Screen {
         );
 
         this.layerPills.clear();
-        int slicerY = this.bookY + PAGE_OFFSET_Y + 137;
+        int slicerY = this.bookY + PAGE_OFFSET_Y + 143;
         int[] sliceWidths = new int[LAYER_LABELS.length];
         int sliceSum = 0;
         for (int i = 0; i < LAYER_LABELS.length; i++) {
-            sliceWidths[i] = this.font.width(LAYER_LABELS[i]) + 3;
+            sliceWidths[i] = this.font.width(LAYER_LABELS[i]) + 4;
             sliceSum += sliceWidths[i];
         }
         int sliceGap = 1;
-        int sliceExtra = VIEWPORT_WIDTH - (sliceSum + sliceGap * (LAYER_LABELS.length - 1));
+        int sliceAvailable = VIEWPORT_WIDTH - sliceGap * (LAYER_LABELS.length - 1);
+        int sliceExtra = sliceAvailable - sliceSum;
         if (sliceExtra > 0) {
             int per = sliceExtra / LAYER_LABELS.length;
             int rem = sliceExtra % LAYER_LABELS.length;
             for (int i = 0; i < sliceWidths.length; i++) {
                 sliceWidths[i] += per + (i < rem ? 1 : 0);
             }
+        } else if (sliceExtra < 0 && sliceSum > 0) {
+            for (int i = 0; i < sliceWidths.length; i++) {
+                sliceWidths[i] = Math.max(16, (sliceWidths[i] * sliceAvailable) / sliceSum);
+            }
         }
         int sx = vpX;
         for (int i = 0; i < LAYER_LABELS.length; i++) {
-            this.layerPills.add(new PillRect(i, sx, slicerY, sliceWidths[i], 12, LAYER_LABELS[i]));
+            this.layerPills.add(new PillRect(i, sx, slicerY, sliceWidths[i], 13, LAYER_LABELS[i]));
             sx += sliceWidths[i] + sliceGap;
         }
     }
 
     private void setChapter(int nextChapter) {
         int clamped = Math.clamp(nextChapter, 0, CHAPTER_TABS.length - 1);
+        savedChapter = clamped;
         if (clamped != this.chapter) {
             this.chapter = clamped;
             this.layerSlice = LAYER_ALL;
             this.dragging = false;
+            this.leftScrollY = 0;
+            this.rightScrollY = 0;
+            this.leftMaxScroll = 0;
+            this.rightMaxScroll = 0;
             updateNavButtons();
         }
+    }
+
+    @Override
+    public void removed() {
+        savedChapter = this.chapter;
+        savedAutoSpin = this.autoSpin;
+        savedYawDeg = this.yawDeg;
+        savedPitchDeg = this.pitchDeg;
+        super.removed();
     }
 
     private void updateNavButtons() {
@@ -293,8 +358,8 @@ public class VoodooGrimoireScreen extends Screen {
         }
     }
 
-    private boolean handleMouseDown(double mouseX, double mouseY, int button) {
-        if (button != 0) {
+    private boolean handleMouseDown(double mouseX, double mouseY, boolean primaryClick) {
+        if (!primaryClick) {
             return false;
         }
         for (PillRect pill : this.chapterPills) {
@@ -304,10 +369,14 @@ public class VoodooGrimoireScreen extends Screen {
                 return true;
             }
         }
+        if (handleScrollBarClick(true, mouseX, mouseY) || handleScrollBarClick(false, mouseX, mouseY)) {
+            return true;
+        }
         if (is3dChapter()) {
             if (this.spinPill != null && this.spinPill.contains(mouseX, mouseY)) {
                 playClickSound();
                 this.autoSpin = !this.autoSpin;
+                savedAutoSpin = this.autoSpin;
                 return true;
             }
             for (PillRect pill : this.layerPills) {
@@ -328,20 +397,62 @@ public class VoodooGrimoireScreen extends Screen {
         return false;
     }
 
-    private boolean handleMouseDrag(double dx, double dy, int button) {
-        if (button == 0 && this.dragging && is3dChapter()) {
-            this.yawDeg = (this.yawDeg + (float) dx * 0.95f) % 360.0f;
-            if (this.yawDeg < 0.0f) {
-                this.yawDeg += 360.0f;
+    private boolean handleScrollBarClick(boolean isLeft, double mouseX, double mouseY) {
+        int maxScroll = isLeft ? this.leftMaxScroll : this.rightMaxScroll;
+        if (maxScroll <= 0) {
+            return false;
+        }
+        PillRect up = isLeft ? this.leftScrollUpPill : this.rightScrollUpPill;
+        PillRect down = isLeft ? this.leftScrollDownPill : this.rightScrollDownPill;
+        PillRect track = isLeft ? this.leftScrollTrack : this.rightScrollTrack;
+        if (up != null && up.contains(mouseX, mouseY)) {
+            adjustPageScroll(isLeft, -SCROLL_STEP_PX);
+            playClickSound();
+            return true;
+        }
+        if (down != null && down.contains(mouseX, mouseY)) {
+            adjustPageScroll(isLeft, SCROLL_STEP_PX);
+            playClickSound();
+            return true;
+        }
+        if (track != null && track.contains(mouseX, mouseY) && track.h() > 0) {
+            double ratio = Math.clamp((mouseY - track.y()) / (double) track.h(), 0.0, 1.0);
+            int target = (int) Math.round(ratio * maxScroll);
+            if (isLeft) {
+                this.leftScrollY = Math.clamp(target, 0, maxScroll);
+            } else {
+                this.rightScrollY = Math.clamp(target, 0, maxScroll);
             }
-            this.pitchDeg = Math.clamp(this.pitchDeg + (float) dy * 0.70f, -15.0f, 65.0f);
+            playClickSound();
             return true;
         }
         return false;
     }
 
-    private boolean handleMouseUp(int button) {
-        if (button == 0 && this.dragging) {
+    private void adjustPageScroll(boolean isLeft, int deltaPx) {
+        if (isLeft) {
+            this.leftScrollY = Math.clamp(this.leftScrollY + deltaPx, 0, this.leftMaxScroll);
+        } else {
+            this.rightScrollY = Math.clamp(this.rightScrollY + deltaPx, 0, this.rightMaxScroll);
+        }
+    }
+
+    private boolean handleMouseDrag(double dx, double dy, boolean primaryClick) {
+        if (primaryClick && this.dragging && is3dChapter()) {
+            this.yawDeg = (this.yawDeg + (float) dx * 0.95f) % 360.0f;
+            if (this.yawDeg < 0.0f) {
+                this.yawDeg += 360.0f;
+            }
+            this.pitchDeg = Math.clamp(this.pitchDeg + (float) dy * 0.70f, -15.0f, 65.0f);
+            savedYawDeg = this.yawDeg;
+            savedPitchDeg = this.pitchDeg;
+            return true;
+        }
+        return false;
+    }
+
+    private boolean handleMouseUp(boolean primaryClick) {
+        if (primaryClick && this.dragging) {
             this.dragging = false;
             return true;
         }
@@ -353,8 +464,21 @@ public class VoodooGrimoireScreen extends Screen {
         if (this.lastFrameNanos > 0L && this.autoSpin && !this.dragging && is3dChapter()) {
             float deltaSec = Math.min(0.05f, (now - this.lastFrameNanos) / 1_000_000_000.0f);
             this.yawDeg = (this.yawDeg + AUTO_SPIN_DEG_PER_SEC * deltaSec) % 360.0f;
+            savedYawDeg = this.yawDeg;
         }
         this.lastFrameNanos = now;
+
+        // Reset per-frame scroll hitboxes before rendering current chapter
+        this.leftScrollUpPill = null;
+        this.leftScrollDownPill = null;
+        this.leftScrollTrack = null;
+        this.rightScrollUpPill = null;
+        this.rightScrollDownPill = null;
+        this.rightScrollTrack = null;
+        if (is3dChapter()) {
+            this.leftMaxScroll = 0;
+            this.leftScrollY = 0;
+        }
 
         drawBookFrame(c, mouseX, mouseY);
 
@@ -364,12 +488,12 @@ public class VoodooGrimoireScreen extends Screen {
 
         switch (this.chapter) {
             case 0 -> renderChapterAltar(c, leftX, rightX, pageY, mouseX, mouseY);
-            case 1 -> renderChapterCurses(c, leftX, rightX, pageY);
+            case 1 -> renderChapterCurses(c, leftX, rightX, pageY, mouseX, mouseY);
             case 2 -> renderChapterCircleTier(c, leftX, rightX, pageY, mouseX, mouseY, 1);
             case 3 -> renderChapterCircleTier(c, leftX, rightX, pageY, mouseX, mouseY, 2);
             case 4 -> renderChapterCircleTier(c, leftX, rightX, pageY, mouseX, mouseY, 3);
-            case 5 -> renderChapterRituals(c, leftX, rightX, pageY);
-            case 6 -> renderChapterLinkAndTrance(c, leftX, rightX, pageY);
+            case 5 -> renderChapterRituals(c, leftX, rightX, pageY, mouseX, mouseY);
+            case 6 -> renderChapterLinkAndTrance(c, leftX, rightX, pageY, mouseX, mouseY);
             default -> {
             }
         }
@@ -414,7 +538,104 @@ public class VoodooGrimoireScreen extends Screen {
 
         // Bottom footer title and page indicator
         String pageCounter = "Voodoo Grimoire  -  Chapter " + (this.chapter + 1) + " / " + CHAPTER_TABS.length;
-        c.centeredText(pageCounter, this.bookX + BOOK_WIDTH / 2, this.bookY + BOOK_HEIGHT - 17, COLOR_GOLD);
+        c.centeredText(pageCounter, this.bookX + BOOK_WIDTH / 2, this.bookY + BOOK_HEIGHT - 19, COLOR_GOLD);
+    }
+
+    private void drawTipBanner(Canvas c, String tip, int x, int pageY, int w, int accentColor, int textColor) {
+        int boxY = pageY + PAGE_HEIGHT - TIP_BANNER_H - 2;
+        c.fill(x, boxY, x + w, boxY + TIP_BANNER_H, COLOR_TIP_BG);
+        c.outline(x, boxY, w, TIP_BANNER_H, COLOR_DIVIDER);
+        c.fill(x, boxY, x + 2, boxY + TIP_BANNER_H, accentColor);
+        drawWrappedText(c, tip, x + 5, boxY + 3, w - 8, textColor);
+    }
+
+    /**
+     * Renders a scissored text page body with automatic mouse-wheel and clickable up/down scroll
+     * controls whenever content overflows the visible region, guaranteeing zero overlap with footers.
+     */
+    private void renderScrollablePage(
+            Canvas c,
+            boolean isLeft,
+            int pageX,
+            int contentTopY,
+            int contentBottomY,
+            int mouseX,
+            int mouseY,
+            PageBodyDrawer bodyDrawer
+    ) {
+        int prevMax = isLeft ? this.leftMaxScroll : this.rightMaxScroll;
+        int scrollY = Math.clamp(isLeft ? this.leftScrollY : this.rightScrollY, 0, Math.max(0, prevMax));
+        int textX = pageX + 5;
+        int textW = PAGE_WIDTH - 19; // Always reserves clean right gutter for scrollbar if needed
+
+        c.enableScissor(pageX + 2, contentTopY, pageX + PAGE_WIDTH - 2, contentBottomY);
+        int endY = bodyDrawer.draw(textX, contentTopY - scrollY, textW);
+        c.disableScissor();
+
+        int contentH = endY - (contentTopY - scrollY);
+        int visibleH = Math.max(1, contentBottomY - contentTopY);
+        int maxScroll = Math.max(0, contentH - visibleH);
+        int clampedScroll = Math.clamp(scrollY, 0, maxScroll);
+
+        if (isLeft) {
+            this.leftMaxScroll = maxScroll;
+            this.leftScrollY = clampedScroll;
+        } else {
+            this.rightMaxScroll = maxScroll;
+            this.rightScrollY = clampedScroll;
+        }
+
+        if (maxScroll <= 0) {
+            return;
+        }
+
+        int barX = pageX + PAGE_WIDTH - SCROLL_BTN_W - 2;
+        PillRect upPill = new PillRect(0, barX, contentTopY, SCROLL_BTN_W, SCROLL_BTN_H, "^");
+        PillRect downPill = new PillRect(1, barX, contentBottomY - SCROLL_BTN_H, SCROLL_BTN_W, SCROLL_BTN_H, "v");
+        int trackTop = contentTopY + SCROLL_BTN_H + 1;
+        int trackH = Math.max(0, (contentBottomY - SCROLL_BTN_H - 1) - trackTop);
+        PillRect trackRect = new PillRect(2, barX + 1, trackTop, SCROLL_BTN_W - 2, trackH, "");
+
+        if (isLeft) {
+            this.leftScrollUpPill = upPill;
+            this.leftScrollDownPill = downPill;
+            this.leftScrollTrack = trackRect;
+        } else {
+            this.rightScrollUpPill = upPill;
+            this.rightScrollDownPill = downPill;
+            this.rightScrollTrack = trackRect;
+        }
+
+        boolean canUp = clampedScroll > 0;
+        boolean canDown = clampedScroll < maxScroll;
+        boolean upHover = canUp && upPill.contains(mouseX, mouseY);
+        boolean downHover = canDown && downPill.contains(mouseX, mouseY);
+
+        // Up button
+        c.fill(upPill.x(), upPill.y(), upPill.x() + upPill.w(), upPill.y() + upPill.h(),
+                upHover ? COLOR_PILL_HOVER : (canUp ? COLOR_PILL_BG : COLOR_PILL_DIM_BG));
+        c.outline(upPill.x(), upPill.y(), upPill.w(), upPill.h(),
+                upHover ? COLOR_GOLD_BRIGHT : (canUp ? COLOR_GOLD : COLOR_DIVIDER));
+        c.centeredText("^", upPill.x() + upPill.w() / 2, upPill.y() + 2,
+                upHover ? COLOR_GOLD_BRIGHT : (canUp ? COLOR_TEXT_PRIMARY : COLOR_PILL_DIM_TEXT));
+
+        // Down button (highlighted in gold when more content exists below)
+        c.fill(downPill.x(), downPill.y(), downPill.x() + downPill.w(), downPill.y() + downPill.h(),
+                downHover ? COLOR_PILL_ACTIVE : (canDown ? COLOR_PILL_BG : COLOR_PILL_DIM_BG));
+        c.outline(downPill.x(), downPill.y(), downPill.w(), downPill.h(),
+                downHover ? COLOR_GOLD_BRIGHT : (canDown ? COLOR_GOLD_BRIGHT : COLOR_DIVIDER));
+        c.centeredText("v", downPill.x() + downPill.w() / 2, downPill.y() + 1,
+                canDown ? COLOR_GOLD_BRIGHT : COLOR_PILL_DIM_TEXT);
+
+        // Scrollbar track & proportional gold thumb
+        if (trackH >= 6) {
+            c.fill(trackRect.x(), trackRect.y(), trackRect.x() + trackRect.w(), trackRect.y() + trackRect.h(), COLOR_VIEWPORT_BG);
+            c.outline(trackRect.x(), trackRect.y(), trackRect.w(), trackRect.h(), COLOR_DIVIDER);
+            int thumbH = Math.max(8, (trackH * visibleH) / Math.max(1, contentH));
+            int travel = Math.max(0, trackH - thumbH - 2);
+            int thumbY = trackRect.y() + 1 + (travel * clampedScroll) / Math.max(1, maxScroll);
+            c.fill(trackRect.x() + 1, thumbY, trackRect.x() + trackRect.w() - 1, thumbY + thumbH, COLOR_GOLD);
+        }
     }
 
     private void renderChapterAltar(Canvas c, int leftX, int rightX, int pageY, int mouseX, int mouseY) {
@@ -423,56 +644,64 @@ public class VoodooGrimoireScreen extends Screen {
 
         int x = rightX + 6;
         int w = PAGE_WIDTH - 12;
-        int y = pageY + 5;
-        c.text("I. Altar & Awakening", x, y, COLOR_GOLD_BRIGHT, true);
-        y += 12;
-        c.fill(x, y - 2, x + w, y - 1, COLOR_DIVIDER);
+        int headerY = pageY + 5;
+        c.text("I. Altar & Awakening", x, headerY, COLOR_GOLD_BRIGHT, true);
+        c.fill(x, headerY + 10, x + w, headerY + 11, COLOR_DIVIDER);
 
-        y = drawIconBullet(c, ModItems.rawStrawEffigy(), "Place & Awaken",
-                "Put Raw Effigy on Altar, right-click empty hand (XP + HP).", x, y, w);
-        y = drawIconBullet(c, Items.CANDLE, "Candle Speedup",
-                "Lit Candles within 3 blocks speed up rituals to 30 ticks.", x, y, w);
-        y = drawIconBullet(c, ModItems.taglockNeedle(), "Taglock Essence",
-                "Use on mob, Sneak on Bed, or Sneak+air for self-essence!", x, y, w);
-        drawIconBullet(c, Items.NETHER_STAR, "Bind / Eternal",
-                "Needle/Head binds; Milk cleanses; Nether Star = Eternal!", x, y, w);
+        int contentTop = pageY + 18;
+        int contentBottom = pageY + PAGE_HEIGHT - TIP_BANNER_H - 4;
+        renderScrollablePage(c, false, rightX, contentTop, contentBottom, mouseX, mouseY, (bx, by, bw) -> {
+            int y = by;
+            y = drawIconBullet(c, ModItems.rawStrawEffigy(), "Place & Awaken",
+                    "Put Raw Effigy on Altar, right-click empty hand (XP + HP).", bx, y, bw);
+            y = drawIconBullet(c, Items.CANDLE, "Candle Speedup",
+                    "Lit Candles within 3 blocks speed up rituals to 30 ticks.", bx, y, bw);
+            y = drawIconBullet(c, ModItems.taglockNeedle(), "Taglock Essence",
+                    "Use on mob, Sneak on Bed, or Sneak+air for self-essence!", bx, y, bw);
+            y = drawIconBullet(c, Items.NETHER_STAR, "Bind / Eternal",
+                    "Needle/Head binds; Milk cleanses; Nether Star = Eternal!", bx, y, bw);
+            return y + 2;
+        });
 
-        c.fill(x, pageY + PAGE_HEIGHT - 22, x + w, pageY + PAGE_HEIGHT - 21, COLOR_DIVIDER);
-        drawWrappedText(c, "Tip: Right-click Altar with Grimoire for 3D hologram!", x, pageY + PAGE_HEIGHT - 19, w, COLOR_GOLD);
+        drawTipBanner(c, "Tip: Right-click Altar with Grimoire for 3D hologram!", x, pageY, w, COLOR_GOLD, COLOR_GOLD_BRIGHT);
     }
 
-    private void renderChapterCurses(Canvas c, int leftX, int rightX, int pageY) {
+    private void renderChapterCurses(Canvas c, int leftX, int rightX, int pageY, int mouseX, int mouseY) {
         int lx = leftX + 6;
         int w = PAGE_WIDTH - 12;
-        int ly = pageY + 5;
-        c.text("II. Doll Tiers & Curses", lx, ly, COLOR_GOLD_BRIGHT, true);
-        ly += 12;
-        c.fill(lx, ly - 2, lx + w, ly - 1, COLOR_DIVIDER);
+        c.text("II. Doll Tiers & Curses", lx, pageY + 5, COLOR_GOLD_BRIGHT, true);
+        c.fill(lx, pageY + 15, lx + w, pageY + 16, COLOR_DIVIDER);
 
-        ly = drawIconBullet(c, ModItems.strawVoodooDoll(), "Tier I - Straw Doll",
-                "32 uses, 96b. Pin, Fire, Drown & Push curses.", lx, ly, w);
-        ly = drawIconBullet(c, ModItems.soulVoodooDoll(), "Tier II - Soul Doll",
-                "64 uses, 256b. +Launch, Fall, Portals & Wither.", lx, ly, w);
-        ly = drawIconBullet(c, ModItems.abyssalVoodooDoll(), "Tier III - Abyssal",
-                "128 uses, Cross-Dim, Bosses! +Lightning & Void.", lx, ly, w);
-        drawIconBullet(c, ModItems.voodooPin(), "Triggering Curses",
-                "Hold Pin + Doll & click, or drop in Fire/Water/Void.", lx, ly, w);
+        renderScrollablePage(c, true, leftX, pageY + 18, pageY + PAGE_HEIGHT - 4, mouseX, mouseY, (bx, by, bw) -> {
+            int y = by;
+            y = drawIconBullet(c, ModItems.strawVoodooDoll(), "Tier I - Straw Doll",
+                    "32 uses, 96b. Pin, Fire, Drown & Push curses.", bx, y, bw);
+            y = drawIconBullet(c, ModItems.soulVoodooDoll(), "Tier II - Soul Doll",
+                    "64 uses, 256b. +Launch, Fall, Portals & Wither.", bx, y, bw);
+            y = drawIconBullet(c, ModItems.abyssalVoodooDoll(), "Tier III - Abyssal",
+                    "128 uses, Cross-Dim & Bosses! +Lightning & Void.", bx, y, bw);
+            y = drawIconBullet(c, ModItems.voodooPin(), "Triggering Curses",
+                    "Hold Pin+Doll & click, or drop in Fire/Water/Void.", bx, y, bw);
+            return y + 2;
+        });
 
         int rx = rightX + 6;
-        int ry = pageY + 5;
-        c.text("Wards & Counterplay", rx, ry, COLOR_GOLD_BRIGHT, true);
-        ry += 12;
-        c.fill(rx, ry - 2, rx + w, ry - 1, COLOR_DIVIDER);
+        c.text("Wards & Counterplay", rx, pageY + 5, COLOR_GOLD_BRIGHT, true);
+        c.fill(rx, pageY + 15, rx + w, pageY + 16, COLOR_DIVIDER);
 
-        ry = drawIconBullet(c, ModItems.voodooWard(), "Voodoo Ward (12)",
-                "Sneak+Right-Click to self-bind, or bind on Altar for an ally. Blocks curses & rituals!", rx, ry, w);
-        ry = drawIconBullet(c, ModItems.wardTable(), "Voodoo Ward Table",
-                "Holds up to 6 bound Wards for remote hands-free protection across dimensions.", rx, ry, w);
-        ry = drawIconBullet(c, Items.MILK_BUCKET, "Cleanse & Sever",
-                "Milk or Water on Altar unbinds Dolls/Wards. Milk on empty Altar severs Soul Links.", rx, ry, w);
+        int rightBottom = pageY + PAGE_HEIGHT - TIP_BANNER_H - 4;
+        renderScrollablePage(c, false, rightX, pageY + 18, rightBottom, mouseX, mouseY, (bx, by, bw) -> {
+            int y = by;
+            y = drawIconBullet(c, ModItems.voodooWard(), "Voodoo Ward (12)",
+                    "Sneak+Use to self-bind, or bind on Altar for an ally. Blocks curses & rituals!", bx, y, bw);
+            y = drawIconBullet(c, ModItems.wardTable(), "Voodoo Ward Table",
+                    "Holds up to 6 bound Wards for hands-free protection across dimensions.", bx, y, bw);
+            y = drawIconBullet(c, Items.MILK_BUCKET, "Cleanse & Sever",
+                    "Milk or Water on Altar unbinds Dolls & Wards. Milk on empty Altar severs Links.", bx, y, bw);
+            return y + 2;
+        });
 
-        c.fill(rx, pageY + PAGE_HEIGHT - 22, rx + w, pageY + PAGE_HEIGHT - 21, COLOR_DIVIDER);
-        drawWrappedText(c, "Ward drain: Swap 3, Summon 4, Soul Link / Possession 12.", rx, pageY + PAGE_HEIGHT - 19, w, COLOR_TEXT_ACCENT);
+        drawTipBanner(c, "Ward drain: Swap 3, Summon 4, Soul Link / Possession 12.", rx, pageY, w, COLOR_TEXT_ACCENT, COLOR_TEXT_ACCENT);
     }
 
     private void renderChapterCircleTier(
@@ -519,106 +748,136 @@ public class VoodooGrimoireScreen extends Screen {
 
         int rx = rightX + 6;
         int w = PAGE_WIDTH - 12;
-        int ry = pageY + 5;
-        c.text(titleRight, rx, ry, COLOR_GOLD_BRIGHT, true);
-        ry += 11;
-        c.fill(rx, ry - 1, rx + w, ry, COLOR_DIVIDER);
-        ry += 3;
+        c.text(titleRight, rx, pageY + 5, COLOR_GOLD_BRIGHT, true);
+        c.fill(rx, pageY + 15, rx + w, pageY + 16, COLOR_DIVIDER);
 
-        // Materials checklist using real Minecraft item icons derived from RitualCircleDetector
         Map<String, MaterialCount> counts = aggregateBlueprintMaterials(blueprint, tier);
         String header = tier == 1
                 ? "Materials (17 + Altar):"
                 : (tier == 2 ? "Adds to Tier I (+20 = 37):" : "Adds to Tier I-II (+28 = 65):");
-        c.text(header, rx, ry, COLOR_TEXT_ACCENT, false);
-        ry += 10;
-
-        for (MaterialCount mat : counts.values()) {
-            c.scaledItem(new ItemStack(mat.item), rx + 6.0f, ry + 5.0f, 0.68f);
-            c.text(mat.count + "x " + mat.name, rx + 15, ry + 1, COLOR_TEXT_PRIMARY, false);
-            ry += 12;
-        }
-
-        ry += 2;
-        c.fill(rx, ry, rx + w, ry + 1, COLOR_DIVIDER);
-        ry += 4;
-        c.text("Unlocks:", rx, ry, COLOR_GOLD, false);
-        ry += 10;
-
         String unlocks;
+        String howToUse;
         if (tier == 1) {
-            unlocks = "Soul Link (2 normal), Soul Swap (same dim), Hex Transfer, Sever other link.";
+            unlocks = "Soul Link (2 mobs/players), Soul Swap (same dimension), Hex Transfer, and breaking another's Link.";
+            howToUse = "How to cast (see Ch. 6): Collect souls with a Taglock Needle, right-click an EMPTY Altar to offer them, then right-click with a Catalyst (Soul Lantern, Chorus Fruit, Fermented Eye, or Milk).";
         } else if (tier == 2) {
-            unlocks = "Soul Link (3-4 normal), Puppet Possession (same dim), Summon (same dim).";
+            unlocks = "3-4 Soul Links, Puppet Possession (control a target for 20s!), and Summoning a target to your Altar.";
+            howToUse = "How to cast (see Ch. 6): Offer 1 soul on an EMPTY Altar, then right-click with an Eye of Ender (Possession) or Ender Pearl (Summon). Altar glows gold when complete!";
         } else {
-            unlocks = "Boss Soul Links (uncapped HP!), Cross-Dim Swap, Summon & Possession!";
+            unlocks = "Boss Soul Links (share a Dragon/Wither/Warden's full 200-500 HP!), plus Cross-Dimension Swap, Summon & Possession!";
+            howToUse = "Altar transforms at every tier and drops tier if any circle block breaks. See Ch. 6 & Ch. 7 for step-by-step examples!";
         }
-        drawWrappedText(c, unlocks, rx, ry, w, COLOR_TEXT_SUBTLE);
 
-        c.fill(rx, pageY + PAGE_HEIGHT - 22, rx + w, pageY + PAGE_HEIGHT - 21, COLOR_DIVIDER);
-        drawWrappedText(c, "Right-click Altar with Grimoire for 3D world hologram!", rx, pageY + PAGE_HEIGHT - 19, w, COLOR_GOLD);
+        int rightBottom = pageY + PAGE_HEIGHT - TIP_BANNER_H - 4;
+        renderScrollablePage(c, false, rightX, pageY + 18, rightBottom, mouseX, mouseY, (bx, by, bw) -> {
+            int y = by;
+            c.text(header, bx, y, COLOR_TEXT_ACCENT, false);
+            y += 10;
+
+            for (MaterialCount mat : counts.values()) {
+                c.scaledItem(new ItemStack(mat.item), bx + 6.0f, y + 5.0f, 0.68f);
+                String label = mat.count + "x " + mat.name;
+                if ("Lit Candle".equals(mat.name)) {
+                    label = mat.count + "x Lit Candle (light it!)";
+                } else if ("Soul Fire".equals(mat.name)) {
+                    label = mat.count + "x Soul Fire (light Sand)";
+                }
+                c.text(truncateToWidth(label, bw - 16), bx + 15, y + 1, COLOR_TEXT_PRIMARY, false);
+                y += 12;
+            }
+
+            y += 2;
+            c.fill(bx, y, bx + bw, y + 1, COLOR_DIVIDER);
+            y += 4;
+            c.text("Unlocks:", bx, y, COLOR_GOLD, false);
+            y += 10;
+            y = drawWrappedText(c, unlocks, bx, y, bw, COLOR_TEXT_PRIMARY);
+            y += 4;
+            c.text("How to Use:", bx, y, COLOR_TEXT_ACCENT, false);
+            y += 10;
+            y = drawWrappedText(c, howToUse, bx, y, bw, COLOR_TEXT_SUBTLE);
+            return y + 2;
+        });
+
+        drawTipBanner(c, "Right-click Altar with Grimoire for 3D world hologram!", rx, pageY, w, COLOR_GOLD, COLOR_GOLD_BRIGHT);
     }
 
-    private void renderChapterRituals(Canvas c, int leftX, int rightX, int pageY) {
+    private void renderChapterRituals(Canvas c, int leftX, int rightX, int pageY, int mouseX, int mouseY) {
         int lx = leftX + 6;
         int w = PAGE_WIDTH - 12;
-        int ly = pageY + 5;
-        c.text("VI. Souls & Catalysts", lx, ly, COLOR_GOLD_BRIGHT, true);
-        ly += 12;
-        c.fill(lx, ly - 2, lx + w, ly - 1, COLOR_DIVIDER);
+        c.text("VI. How to Cast Rituals", lx, pageY + 5, COLOR_GOLD_BRIGHT, true);
+        c.fill(lx, pageY + 15, lx + w, pageY + 16, COLOR_DIVIDER);
 
-        ly = drawIconBullet(c, ModItems.taglockNeedle(), "Offer 1-4 Souls",
-                "Use filled Needles (returned empty!) or Player Heads on an empty Altar. Sneak+Empty clears.", lx, ly, w);
-        ly = drawIconBullet(c, Items.SOUL_LANTERN, "Timed Soul Link (2-4)",
-                "T1 (2), T2 (3-4), T3 (Boss). Lasts 5 min (3 min for Bosses).", lx, ly, w);
-        drawIconBullet(c, Items.NETHER_STAR, "Permanent Link (2-4)",
-                "Same circle tiers; lasts forever until shared death, Totem, or Milk sever!", lx, ly, w);
+        renderScrollablePage(c, true, leftX, pageY + 18, pageY + PAGE_HEIGHT - 4, mouseX, mouseY, (bx, by, bw) -> {
+            int y = by;
+            y = drawIconBullet(c, ModItems.taglockNeedle(), "Step 1: Collect Souls",
+                    "Right-click a mob or player with a Taglock Needle. Sneak+Right-Click air to take YOUR OWN soul!", bx, y, bw);
+            y = drawIconBullet(c, ModItems.voodooAltar(), "Step 2: Offer on Altar",
+                    "Make sure the Altar is empty (no doll). Right-click it with 1 to 4 filled Needles (needles return empty!). Sneak+Empty hand clears.", bx, y, bw);
+            y = drawIconBullet(c, Items.SOUL_LANTERN, "Step 3: Click Catalyst",
+                    "Right-click the Altar with any Catalyst item from the right page (or below) to cast the ritual!", bx, y, bw);
+            y = drawIconBullet(c, Items.SOUL_LANTERN, "Timed Soul Link",
+                    "Offer 2-4 souls, then click with a Soul Lantern. Shares HP for 5 min (3 min for Bosses). Tier I (2), Tier II (3-4), Tier III (Boss).", bx, y, bw);
+            y = drawIconBullet(c, Items.NETHER_STAR, "Permanent Soul Link",
+                    "Offer 2-4 souls, then click with a Nether Star. Same tiers, lasts forever until death, Totem, or Milk!", bx, y, bw);
+            return y + 2;
+        });
 
         int rx = rightX + 6;
-        int ry = pageY + 5;
-        c.text("Occult Catalysts", rx, ry, COLOR_GOLD_BRIGHT, true);
-        ry += 12;
-        c.fill(rx, ry - 2, rx + w, ry - 1, COLOR_DIVIDER);
+        c.text("Catalysts (Step 3)", rx, pageY + 5, COLOR_GOLD_BRIGHT, true);
+        c.fill(rx, pageY + 15, rx + w, pageY + 16, COLOR_DIVIDER);
 
-        ry = drawIconBullet(c, Items.ENDER_EYE, "Possession (1 soul)",
-                "T2 / T3 x-dim. Pilot victim 20s.", rx, ry, w);
-        ry = drawIconBullet(c, Items.CHORUS_FRUIT, "Soul Swap (1 or 2)",
-                "T1 / T3 x-dim. 1=self, 2=A<->B.", rx, ry, w);
-        ry = drawIconBullet(c, Items.ENDER_PEARL, "Summon (1 soul)",
-                "T2 / T3 x-dim. 5s pull + bolt.", rx, ry, w);
-        ry = drawIconBullet(c, Items.FERMENTED_SPIDER_EYE, "Hex Transfer (1)",
-                "T1. Bad effects + 6 HP drain.", rx, ry, w);
-        drawIconBullet(c, Items.MILK_BUCKET, "Sever Link (0 or 1)",
-                "0=self, 1=target (T1). Unlinks.", rx, ry, w);
+        renderScrollablePage(c, false, rightX, pageY + 18, pageY + PAGE_HEIGHT - 4, mouseX, mouseY, (bx, by, bw) -> {
+            int y = by;
+            y = drawIconBullet(c, Items.ENDER_EYE, "Puppet Possession",
+                    "Offer 1 soul + click Eye of Ender. Control the target's body for 20s! Needs Tier II (Tier III cross-dimension).", bx, y, bw);
+            y = drawIconBullet(c, Items.CHORUS_FRUIT, "Soul Swap (Teleport)",
+                    "Offer 1 soul + click Chorus Fruit to swap places with them. Offer 2 souls to swap those two! Needs Tier I (Tier III cross-dim).", bx, y, bw);
+            y = drawIconBullet(c, Items.ENDER_PEARL, "Summon to Altar",
+                    "Offer 1 soul + click Ender Pearl. Warns the target for 5s, then teleports them onto your Altar! Needs Tier II (Tier III cross-dim).", bx, y, bw);
+            y = drawIconBullet(c, Items.FERMENTED_SPIDER_EYE, "Hex Transfer",
+                    "Offer 1 soul + click Fermented Spider Eye. Moves all your bad potion effects to them + drains 6 HP! Needs Tier I.", bx, y, bw);
+            y = drawIconBullet(c, Items.MILK_BUCKET, "Sever Soul Link",
+                    "Click an empty Altar with Milk to end YOUR link. Offer 1 soul + click Milk to break THEIR link (Tier I).", bx, y, bw);
+            return y + 2;
+        });
     }
 
-    private void renderChapterLinkAndTrance(Canvas c, int leftX, int rightX, int pageY) {
+    private void renderChapterLinkAndTrance(Canvas c, int leftX, int rightX, int pageY, int mouseX, int mouseY) {
         int lx = leftX + 6;
         int w = PAGE_WIDTH - 12;
-        int ly = pageY + 5;
-        c.text("VII. Soul Link Rules", lx, ly, COLOR_GOLD_BRIGHT, true);
-        ly += 12;
-        c.fill(lx, ly - 2, lx + w, ly - 1, COLOR_DIVIDER);
+        c.text("VII. Soul Link Guide", lx, pageY + 5, COLOR_GOLD_BRIGHT, true);
+        c.fill(lx, pageY + 15, lx + w, pageY + 16, COLOR_DIVIDER);
 
-        ly = drawIconBullet(c, Items.SOUL_LANTERN, "Shared Max HP Pool",
-                "Linked souls adopt the highest base Max HP in the group (uncapped: 500 HP Warden!).", lx, ly, w);
-        ly = drawIconBullet(c, Items.TOTEM_OF_UNDYING, "Shared Fate & Totem",
-                "Damage, healing & death mirror across all souls. A Totem defies death & snaps the link!", lx, ly, w);
-        drawIconBullet(c, ModItems.voodooWard(), "Anti-Exploit & Ward",
-                "Bonus HP pauses if host mob unloads. Full Voodoo Ward blocks linking.", lx, ly, w);
+        renderScrollablePage(c, true, leftX, pageY + 18, pageY + PAGE_HEIGHT - 4, mouseX, mouseY, (bx, by, bw) -> {
+            int y = by;
+            y = drawIconBullet(c, Items.SOUL_LANTERN, "Shared Max HP Pool",
+                    "Everyone in a Soul Link shares the HIGHEST base Max HP in the group (uncapped: 200 HP Dragon, 300 HP Wither, 500 HP Warden!).", bx, y, bw);
+            y = drawIconBullet(c, Items.NETHER_STAR, "Quick Boss Example",
+                    "1) Sneak+click air with Needle (your soul). 2) Tag a Warden. 3) Offer BOTH on a Tier III Altar. 4) Click Soul Lantern or Nether Star!", bx, y, bw);
+            y = drawIconBullet(c, Items.TOTEM_OF_UNDYING, "Shared Fate & Totem",
+                    "Damage, healing & death mirror across all linked souls. Holding a Totem saves you from shared death and breaks the link!", bx, y, bw);
+            y = drawIconBullet(c, ModItems.voodooWard(), "Anti-Exploit & Ward",
+                    "Bonus HP pauses if the host mob is unloaded. A full Voodoo Ward (12 charges) blocks being linked.", bx, y, bw);
+            return y + 2;
+        });
 
         int rx = rightX + 6;
-        int ry = pageY + 5;
-        c.text("Puppet Possession", rx, ry, COLOR_GOLD_BRIGHT, true);
-        ry += 12;
-        c.fill(rx, ry - 2, rx + w, ry - 1, COLOR_DIVIDER);
+        c.text("Puppet Possession", rx, pageY + 5, COLOR_GOLD_BRIGHT, true);
+        c.fill(rx, pageY + 15, rx + w, pageY + 16, COLOR_DIVIDER);
 
-        ry = drawIconBullet(c, Items.ENDER_EYE, "20s Live Control",
-                "Your camera attaches to the victim. Steer WASD, Jump, Sneak & Look in real time!", rx, ry, w);
-        ry = drawIconBullet(c, ModItems.voodooAltar(), "Vulnerable Body",
-                "Your real body stays at the Altar. Any damage breaks the trance with Nausea!", rx, ry, w);
-        drawIconBullet(c, Items.ENDER_PEARL, "Release & Cooldown",
-                "Press Drop (Q) to exit early. 2 min cooldown per target; Bosses off by default.", rx, ry, w);
+        renderScrollablePage(c, false, rightX, pageY + 18, pageY + PAGE_HEIGHT - 4, mouseX, mouseY, (bx, by, bw) -> {
+            int y = by;
+            y = drawIconBullet(c, Items.ENDER_EYE, "How to Possess",
+                    "Offer 1 soul on a Tier II Altar (Tier III across dimensions), then right-click with an Eye of Ender.", bx, y, bw);
+            y = drawIconBullet(c, Items.ENDER_EYE, "20s Live Control",
+                    "Your camera moves into the victim. Steer WASD, Jump, Sneak & Look in real time for 20 seconds!", bx, y, bw);
+            y = drawIconBullet(c, ModItems.voodooAltar(), "Vulnerable Body",
+                    "Your real body stays behind at the Altar. If anything hurts you, the trance breaks with Nausea!", bx, y, bw);
+            y = drawIconBullet(c, Items.ENDER_PEARL, "Exit & Cooldown",
+                    "Press Drop (Q) anytime to return early. 2 min cooldown per target; Bosses off by default.", bx, y, bw);
+            return y + 2;
+        });
     }
 
     private void render3dViewport(
@@ -759,20 +1018,32 @@ public class VoodooGrimoireScreen extends Screen {
             c.centeredText("Hover block | " + sliceText, vpX + VIEWPORT_WIDTH / 2, sceneBottom + 3, COLOR_TEXT_MUTED);
         }
 
-        // Layer slicer buttons row
+        // Layer slicer buttons row (dim layers that contain 0 blocks in this blueprint)
         for (PillRect pill : this.layerPills) {
-            boolean active = LAYER_VALUES[pill.index()] == this.layerSlice;
+            int targetLayer = LAYER_VALUES[pill.index()];
+            boolean hasBlocks = targetLayer == LAYER_ALL;
+            if (!hasBlocks) {
+                for (RitualCircleDetector.BlueprintBlock b : blueprint) {
+                    if (b.dy() == targetLayer) {
+                        hasBlocks = true;
+                        break;
+                    }
+                }
+            }
+            boolean active = targetLayer == this.layerSlice;
             boolean pillHover = pill.contains(mouseX, mouseY);
-            int bg = active ? COLOR_PILL_ACTIVE : (pillHover ? COLOR_PILL_HOVER : COLOR_PILL_BG);
+            int bg = active ? COLOR_PILL_ACTIVE
+                    : (pillHover ? COLOR_PILL_HOVER : (hasBlocks ? COLOR_PILL_BG : COLOR_PILL_DIM_BG));
             int border = active ? COLOR_GOLD_BRIGHT : (pillHover ? COLOR_GOLD : COLOR_DIVIDER);
-            int color = active ? COLOR_GOLD_BRIGHT : (pillHover ? COLOR_TEXT_PRIMARY : COLOR_TEXT_SUBTLE);
+            int color = active ? COLOR_GOLD_BRIGHT
+                    : (pillHover ? COLOR_TEXT_PRIMARY : (hasBlocks ? COLOR_TEXT_SUBTLE : COLOR_PILL_DIM_TEXT));
             c.fill(pill.x(), pill.y(), pill.x() + pill.w(), pill.y() + pill.h(), bg);
             c.outline(pill.x(), pill.y(), pill.w(), pill.h(), border);
-            c.centeredText(pill.label(), pill.x() + pill.w() / 2, pill.y() + 2, color);
+            c.centeredText(pill.label(), pill.x() + pill.w() / 2, pill.y() + 3, color);
         }
 
         String shownText = "Blocks shown: " + projected.size() + " / " + blueprint.size();
-        c.centeredText(shownText, vpX + VIEWPORT_WIDTH / 2, this.bookY + PAGE_OFFSET_Y + 154, COLOR_TEXT_SUBTLE);
+        c.centeredText(shownText, vpX + VIEWPORT_WIDTH / 2, this.bookY + PAGE_OFFSET_Y + 162, COLOR_TEXT_SUBTLE);
     }
 
     private int drawIconBullet(Canvas c, Item icon, String heading, String body, int x, int y, int maxWidth) {
@@ -1038,10 +1309,45 @@ public class VoodooGrimoireScreen extends Screen {
     }
     *///?}
 
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int pageY = this.bookY + PAGE_OFFSET_Y;
+        if (mouseY >= pageY && mouseY < pageY + PAGE_HEIGHT) {
+            int leftX = this.bookX + LEFT_PAGE_OFFSET_X;
+            int rightX = this.bookX + RIGHT_PAGE_OFFSET_X;
+            int delta = -(int) Math.round(scrollY * SCROLL_STEP_PX);
+            if (delta != 0) {
+                if (mouseX >= leftX && mouseX < leftX + PAGE_WIDTH && this.leftMaxScroll > 0) {
+                    adjustPageScroll(true, delta);
+                    return true;
+                }
+                if (mouseX >= rightX && mouseX < rightX + PAGE_WIDTH && this.rightMaxScroll > 0) {
+                    adjustPageScroll(false, delta);
+                    return true;
+                }
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    //? if >=26.4 {
+    private static boolean isPrimaryClick(MouseButtonEvent event) {
+        return event.isLeftMouse();
+    }
+    //?} else if >=26.3 {
+    /*private static boolean isPrimaryClick(MouseButtonEvent event) {
+        return event.button() == 1;
+    }
+    *///?} else if >=1.21.11 {
+    /*private static boolean isPrimaryClick(MouseButtonEvent event) {
+        return event.button() == 0;
+    }
+    *///?}
+
     //? if >=1.21.11 {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (handleMouseDown(event.x(), event.y(), event.button())) {
+        if (handleMouseDown(event.x(), event.y(), isPrimaryClick(event))) {
             return true;
         }
         return super.mouseClicked(event, doubleClick);
@@ -1049,7 +1355,7 @@ public class VoodooGrimoireScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (handleMouseDrag(dx, dy, event.button())) {
+        if (handleMouseDrag(dx, dy, isPrimaryClick(event))) {
             return true;
         }
         return super.mouseDragged(event, dx, dy);
@@ -1057,7 +1363,7 @@ public class VoodooGrimoireScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (handleMouseUp(event.button())) {
+        if (handleMouseUp(isPrimaryClick(event))) {
             return true;
         }
         return super.mouseReleased(event);
@@ -1065,7 +1371,7 @@ public class VoodooGrimoireScreen extends Screen {
     //?} else {
     /*@Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (handleMouseDown(mouseX, mouseY, button)) {
+        if (handleMouseDown(mouseX, mouseY, button == 0)) {
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
@@ -1073,7 +1379,7 @@ public class VoodooGrimoireScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
-        if (handleMouseDrag(dx, dy, button)) {
+        if (handleMouseDrag(dx, dy, button == 0)) {
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, dx, dy);
@@ -1081,7 +1387,7 @@ public class VoodooGrimoireScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (handleMouseUp(button)) {
+        if (handleMouseUp(button == 0)) {
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);

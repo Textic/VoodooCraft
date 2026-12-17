@@ -65,6 +65,15 @@ EXPECTED_BLOCK_PNGS = {
     "assets/voodoocraft/textures/block/voodoo_altar_cloth.png",
     "assets/voodoocraft/textures/block/voodoo_altar_side.png",
     "assets/voodoocraft/textures/block/voodoo_altar_top.png",
+    "assets/voodoocraft/textures/block/voodoo_altar_tier1_cloth.png",
+    "assets/voodoocraft/textures/block/voodoo_altar_tier1_side.png",
+    "assets/voodoocraft/textures/block/voodoo_altar_tier1_top.png",
+    "assets/voodoocraft/textures/block/voodoo_altar_tier2_cloth.png",
+    "assets/voodoocraft/textures/block/voodoo_altar_tier2_side.png",
+    "assets/voodoocraft/textures/block/voodoo_altar_tier2_top.png",
+    "assets/voodoocraft/textures/block/voodoo_altar_tier3_cloth.png",
+    "assets/voodoocraft/textures/block/voodoo_altar_tier3_side.png",
+    "assets/voodoocraft/textures/block/voodoo_altar_tier3_top.png",
     "assets/voodoocraft/textures/block/ward_table_bottom.png",
     "assets/voodoocraft/textures/block/ward_table_side.png",
     "assets/voodoocraft/textures/block/ward_table_top.png",
@@ -282,8 +291,11 @@ def verify_jar(jar_path: Path, mc_version: str, loader: str, expected_major: int
                 if issue:
                     errors.append(f"{png}: {issue}")
 
-        # 5b. Ward Table & Voodoo Grimoire model/resource JSONs
+        # 5b. Ward Table, Voodoo Altar tier models, & Voodoo Grimoire model/resource JSONs
         extra_jsons = set(EXPECTED_WARD_TABLE_JSONS)
+        extra_jsons.add("assets/voodoocraft/models/block/voodoo_altar_tier1.json")
+        extra_jsons.add("assets/voodoocraft/models/block/voodoo_altar_tier2.json")
+        extra_jsons.add("assets/voodoocraft/models/block/voodoo_altar_tier3.json")
         extra_jsons.add("assets/voodoocraft/models/item/voodoo_grimoire.json")
         if mc_version != "1.21.1":
             extra_jsons.add("assets/voodoocraft/items/ward_table.json")

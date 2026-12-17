@@ -210,9 +210,33 @@ public final class RitualCircleDetector {
             BlockPos targetPos = altarPos.offset(req.dx(), req.dy(), req.dz());
             BlockState state = level.getBlockState(targetPos);
             if (!req.matcher().test(state)) {
-                out.add(req.toBlueprintBlock());
+                out.add(resolveMissingBlueprint(level, altarPos, req, state));
             }
         }
+    }
+
+    /**
+     * When a candle is already placed (just unlit) or Soul Sand/Soil is already beneath a missing
+     * Soul Fire spot, show Flint & Steel in the hologram so players immediately see it needs lighting.
+     */
+    private static BlueprintBlock resolveMissingBlueprint(Level level, BlockPos altarPos, Requirement req,
+                                                          BlockState currentState) {
+        if ("Lit Candle".equals(req.label()) && currentState.getBlock() instanceof CandleBlock) {
+            return new BlueprintBlock(
+                    req.dx(), req.dy(), req.dz(), req.minTier(),
+                    "Ignite Candle (Flint & Steel)", Items.FLINT_AND_STEEL
+            );
+        }
+        if ("Soul Fire".equals(req.label())) {
+            BlockState below = level.getBlockState(altarPos.offset(req.dx(), req.dy() - 1, req.dz()));
+            if (below.is(Blocks.SOUL_SAND) || below.is(Blocks.SOUL_SOIL)) {
+                return new BlueprintBlock(
+                        req.dx(), req.dy(), req.dz(), req.minTier(),
+                        "Ignite Soul Fire (Flint & Steel)", Items.FLINT_AND_STEEL
+                );
+            }
+        }
+        return req.toBlueprintBlock();
     }
 
     /**

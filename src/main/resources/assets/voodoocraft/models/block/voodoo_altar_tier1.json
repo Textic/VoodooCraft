@@ -1,0 +1,10 @@
+{
+  "parent": "voodoocraft:block/voodoo_altar",
+  "textures": {
+    "particle": "voodoocraft:block/voodoo_altar_tier1_side",
+    "top": "voodoocraft:block/voodoo_altar_tier1_top",
+    "side": "voodoocraft:block/voodoo_altar_tier1_side",
+    "bottom": "voodoocraft:block/voodoo_altar_bottom",
+    "cloth": "voodoocraft:block/voodoo_altar_tier1_cloth"
+  }
+}

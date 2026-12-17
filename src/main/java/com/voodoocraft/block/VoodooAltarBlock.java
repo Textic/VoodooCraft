@@ -56,6 +56,8 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -71,6 +73,12 @@ public class VoodooAltarBlock extends BaseEntityBlock {
 
     private static final UUID NIL_UUID = new UUID(0L, 0L);
 
+    /**
+     * Live visual & functional Occult Circle tier (0 = Base Altar, 1 = Lesser, 2 = Greater, 3 = Abyssal).
+     * Automatically updates as surrounding circle blocks are completed or broken.
+     */
+    public static final IntegerProperty CIRCLE_TIER = IntegerProperty.create("circle_tier", 0, 3);
+
     private static final VoxelShape SHAPE = Shapes.or(
             Block.box(1.0, 0.0, 1.0, 15.0, 3.0, 15.0),
             Block.box(3.0, 3.0, 3.0, 13.0, 10.0, 13.0),
@@ -83,6 +91,22 @@ public class VoodooAltarBlock extends BaseEntityBlock {
 
     public VoodooAltarBlock(BlockBehaviour.Properties props) {
         super(props);
+        this.registerDefaultState(this.stateDefinition.any().setValue(CIRCLE_TIER, 0));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(CIRCLE_TIER);
+    }
+
+    public static int getLightLevel(BlockState state) {
+        int tier = state.hasProperty(CIRCLE_TIER) ? state.getValue(CIRCLE_TIER) : 0;
+        return switch (tier) {
+            case 1 -> 8;
+            case 2 -> 11;
+            case 3 -> 15;
+            default -> 4;
+        };
     }
 
     //? if <26.3 {
