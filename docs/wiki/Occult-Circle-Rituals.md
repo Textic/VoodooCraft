@@ -86,34 +86,34 @@ You never need to memorize coordinates or tab out to build a Ritual Circle -- Vo
   - **Real Item Icon Checklists**: Right-hand pages list exact block counts and all Occult Ritual catalysts with real Minecraft item icons.
 - **In-World 3D Ghost-Block Hologram** *(Right-Click any Voodoo Altar with the Grimoire)*:
   - Cycles a live pulsing full-bright **3D ghost-block hologram** directly in the world around the altar: **`Tier I (5x5)` -> `Tier II (7x7)` -> `Tier III (9x9)` -> `Off`** (works even if the altar already holds an effigy, doll, or ward while no ritual is active).
-  - Shows **only the missing blocks** at their exact coordinates -- each ghost block vanishes as you place the real block, and completing the circle triggers an XP chime + `END_ROD` burst and automatically clears the hologram!
+  - Shows **only the missing blocks** at their exact coordinates (and renders a floating **Flint & Steel** above unlit candles or unlit Soul Sand/Soil) -- each ghost block vanishes as you place and light the real block, and completing the circle triggers an XP chime + `END_ROD` burst and automatically clears the hologram!
+  - **Creative Mode Auto-Build**: While in Creative mode, cycle the Grimoire hologram to your desired tier (`Tier I`, `II`, or `III`), then **Sneak + Right-Click** the Voodoo Altar with the Grimoire to instantly construct the entire Ritual Circle (with lit Candles and burning Soul Fire)!
   - *(No Grimoire on hand? **Sneak + Right-Click** an empty Voodoo Altar with an empty hand to inspect your tier and automatically project the next tier's 3D hologram!)*
 
 ---
 
-## In-World Circle Inspector, Self-Taglock & Offering Souls
+## Blood-First Ritual-Infused Voodoo Dolls & Direct Altar Rituals
 
-Occult Circle Rituals use the same pure in-world, zero-GUI workflow as standard Altar crafting:
+Occult Circle Rituals follow a strict **Blood FIRST -> Unbound Voodoo Doll SECOND -> Catalyst THIRD** crafting order to forge portable **Ritual Voodoo Dolls** (while **Summoning** and **Milk Sever** run directly on an empty pedestal):
 
-1. **Inspect Your Circle & Project 3D Hologram**: **Sneak + Right-Click** an empty Voodoo Altar (with no queued souls and an empty hand) to scan your structure. The altar displays your current Circle Tier, activates the **3D ghost-block hologram** for the next tier, and spawns glowing `END_ROD` and `FLAME` guide particles at every missing block coordinate (along with a compact missing-blocks count!).
-2. **Self-Taglock Shortcut**: Hold an empty **Taglock Needle** and **Sneak + Right-Click** in the air to draw your own blood (`0.5` HP non-lethal sting if health `> 1.0`, bee-sting sound, crit particles). This lets you easily include yourself in a **Soul Link** or self-targeted **Soul Swap**!
-3. **Offer Souls (`1..4`)**: Right-click an **empty** Voodoo Altar (no Raw Effigy, Doll, or Ward on the pedestal) with a **filled Taglock Needle** (emptied and returned for reuse!) or a **Player Head** (consumed). Queued souls orbit visibly as glowing Taglock Needles in a ring above the altar (up to `soulLinkMaxSouls`, default `4`, no duplicates).
-4. **Clear Queued Souls**: **Sneak + Right-Click** the altar with an empty hand while souls are queued to clear the queue.
-5. **Ignite the Ritual**: Right-click the altar with the **Catalyst item** for the ritual you want to invoke (must meet the required Circle Tier, XP levels, and strictly `health > bloodCost`; Creative bypasses catalyst, XP, and health costs).
+1. **Draw Self-Blood Cleanly**: Right-click an **empty Voodoo Altar** with an empty **Taglock Needle** (or Sneak + Right-Click your own Bed) to draw your own essence (`0.5` HP non-lethal sting) -- accidental Sneak-air self-pricks during rear stealth taglocks have been removed!
+2. **Offer Blood FIRST (`1..4`)**: Right-click an **empty** Voodoo Altar (no Doll or Effigy on the pedestal yet) with `1..4` **filled Taglock Needles** (physically offered onto the Altar; empty-hand Right-Click pops the last filled needle back, `Sneak + Right-Click` returns all filled needles, and completing a ritual returns empty needles for reuse) or **Player Heads**.
+3. **Place an Unbound Voodoo Doll SECOND**: For **Soul Link**, **Puppet Possession**, **Soul Swap**, and **Hex Transfer**, place ANY unbound **Voodoo Doll** (`Tier I Straw` = `64` dur, `Tier II Soul` = `160` dur, `Tier III Abyssal` = `500` dur) onto the Altar alongside the orbiting blood needles! Higher-tier Dolls last longer; **Tier III Abyssal** is required for **Bosses** and **Cross-Dimensional** rituals. *(Skip this step for direct **Ender Pearl Summoning** or **Milk Bucket Severing**.)*
+4. **Ignite with Catalyst THIRD**: Right-click the Altar with the **Catalyst** (`Soul Lantern` or `Nether Star` for Soul Link; `Eye of Ender` for Possession; `Chorus Fruit` for Soul Swap; `Fermented Spider Eye` for Hex Transfer). The Altar forges the bound **Ritual Voodoo Doll** and returns empty Taglock Needles!
 
 ---
 
 ## Complete Occult Ritual Reference Table
 
-| Ritual | Offered Souls | Catalyst | Required Circle Tier | XP / Blood Cost | Channel Time | Voodoo Ward Cost |
+| Ritual | Offered Blood | Pedestal Vessel | Catalyst | Required Circle Tier | Doll Durability Cost / Sustenance | Voodoo Ward Cost |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Soul Link (Timed)** | `2` normal / `3-4` normal / any Boss (`2-4`) | **Soul Lantern** | Tier I / Tier II / Tier III | `4 XP, 2 HP` / `8 XP, 4 HP` / `15 XP, 6 HP` | `80` ticks (`4.0 s`) | `12` (`SOUL_LINK`, full Ward shatter) |
-| **Soul Link (Permanent)** | `2` normal / `3-4` normal / any Boss (`2-4`) | **Nether Star** | Tier I / Tier II / Tier III | `4 XP, 2 HP` / `8 XP, 4 HP` / `15 XP, 6 HP` | `100` ticks (`5.0 s`) | `12` (`SOUL_LINK`, full Ward shatter) |
-| **Sever Soul Link** | `0` (self) / `1` (target) | **Milk Bucket** *(returns Bucket)* | None (`0` souls) / Tier I (`1` soul) | Free | `40` ticks (`2.0 s`) | None |
-| **Puppet Possession Trance** | `1` soul | **Eye of Ender** | Tier II (same-dim) / Tier III (cross-dim) | `8 XP, 4 HP` / `12 XP, 6 HP` | `80` ticks (`4.0 s`) | `12` (`POSSESSION`, full Ward shatter) |
-| **Soul Swap / Transposition** | `1` (`self <-> target`) or `2` (`A <-> B`) | **Chorus Fruit** | Tier I (same-dim) / Tier III (cross-dim) | `4 XP, 2 HP` / `10 XP, 4 HP` | `60` ticks (`3.0 s`) | `3` (`SOUL_SWAP`) |
-| **Ritual of Summoning** | `1` soul | **Ender Pearl** | Tier II (same-dim) / Tier III (cross-dim) | `6 XP, 4 HP` / `12 XP, 6 HP` | `40` ticks (`2.0 s`) + `5 s` warning | `4` (`SUMMON`) |
-| **Hex Transfer (Plague)** | `1` soul | **Fermented Spider Eye** | Tier I | `3 XP, 2 HP` | `60` ticks (`3.0 s`) | `2` (`HEX_TRANSFER`) |
+| **Soul Link Doll (Sustained)** | `2` normal / `3-4` normal / any Boss (`2-4`) | Unbound Doll *(Tier III for Boss)* | **Soul Lantern** | Tier I / Tier II / Tier III | `-1` dur / `5s` in **Inventory** or **Ward Table** | `12` (`SOUL_LINK`, full Ward shatter) |
+| **Soul Link Doll (Eternal)** | `2` normal / `3-4` normal / any Boss (`2-4`) | Unbound Doll *(Tier III for Boss)* | **Nether Star** | Tier I / Tier II / Tier III | **Eternal** (permanent until death, Totem, or Milk) | `12` (`SOUL_LINK`, full Ward shatter) |
+| **Puppet Possession Doll** | `1` soul | Unbound Doll *(Tier III for Boss/Cross-Dim)* | **Eye of Ender** | Tier II (same-dim) / Tier III (cross-dim) | Right-click Doll to possess (`-20` dur; Eternal = infinite) | `12` (`POSSESSION`, full Ward shatter) |
+| **Soul Swap Doll** | `1` (`self <-> target`) or `2` (`A <-> B`) | Unbound Doll *(Tier III for Cross-Dim)* | **Chorus Fruit** | Tier I (same-dim) / Tier III (cross-dim) | Right-click Doll to swap (`-16` dur; Eternal = infinite) | `3` (`SOUL_SWAP`) |
+| **Hex Transfer Doll** | `1` soul | Unbound Doll | **Fermented Spider Eye** | Tier I | Right-click Doll to dump hexes + drain `6` HP (`-12` dur) | `2` (`HEX_TRANSFER`) |
+| **Ritual of Summoning** *(Direct)* | `1` soul | **Empty** | **Ender Pearl** | Tier II (same-dim) / Tier III (cross-dim) | Direct Altar cast (`5 s` warning -> teleports onto Altar) | `4` (`SUMMON`) |
+| **Sever Soul Link** *(Direct)* | `0` (self) / `1` (target) | **Empty** | **Milk Bucket** *(returns Bucket)* | None (`0` souls) / Tier I (`1` soul) | Direct Altar cast (also cleanses any Ritual Doll on pedestal) | None |
 
 ---
 
@@ -127,8 +127,10 @@ Bind `2` to `4` living creatures or players (`soulLinkMaxSouls`) into a single s
   - **Soul Lantern**: Timed Soul Link -- `6000` ticks (`5 minutes`) for non-boss groups (`soulLinkDurationTicks`), or `3600` ticks (`3 minutes`) if any member is a Boss (`soulLinkBossDurationTicks`).
   - **Nether Star**: **Permanent** Soul Link until death or explicit severing (`allowNetherStarPermanentSoulLink = true`).
 - **Uncapped Highest Max HP Sharing**: Every linked member adopts the **highest natural base max HP** in the group via a permanent `Attributes.MAX_HEALTH` modifier (`voodoocraft:soul_link_health`). By default `maxSoulLinkHealthCap = -1.0` (**no cap!**) -- meaning linking yourself to an Iron Golem grants `100` HP, an Ender Dragon grants `200` HP, a Wither grants `300` HP, and a Warden grants `500` HP!
-- **Shared Damage, Healing & Death**:
-  - Any damage taken or healing received by one member synchronizes across all loaded members via zero-recursion delta HP syncing.
+- **Shared Damage, Absorption, Hurt Effects & Death**:
+  - Any damage taken, healing received, OR **golden Absorption hearts** (`Attributes.MAX_ABSORPTION`) synchronize across all loaded linked players AND mobs!
+  - Mirrored damage triggers real vanilla red hurt flashes, camera hurt-tilt, and hurt sounds on every linked peer.
+  - **Vessel Durability & Ward Table Support**: Keep your forged **Soul Link Voodoo Doll** in your **Inventory** OR place it on a **Voodoo Ward Table** (works even across dimensions and in unloaded chunks!) to sustain the link (`-1` durability every `5 s`, or **infinite/permanent** when forged with or infused with a **Nether Star**!). If the Doll shatters, is cleansed, or is discarded, the Soul Link severs.
   - If **any** linked member dies, **every** linked member dies with them -- **unless** a linked player holds a **Totem of Undying**, which defies the shared death and severs the Soul Link!
 - **Anti-Exploit Unloaded Source Suspension**: When `soulLinkRequireSourceLoaded = true` (default) and the highest-HP source contributor is a non-player mob whose chunk becomes unloaded, linked peers temporarily revert to their natural max HP (without deleting the link) until the source mob is loaded again.
 - **Counterplay & Severing**:
@@ -137,14 +139,18 @@ Bind `2` to `4` living creatures or players (`soulLinkMaxSouls`) into a single s
 
 ### 2. Puppet Possession Trance
 
-Offer `1` soul and ignite with an **Eye of Ender** (Tier II same-dimension, Tier III cross-dimension; `enablePossessionRitual = true`):
+Forge a **Possession Voodoo Doll** (`1` Blood -> Unbound Doll -> **Eye of Ender**, Tier II same-dimension / Tier III cross-dimension or Bosses; `enablePossessionRitual = true`), then Right-Click the Doll anytime (`-20` durability per cast, or infinite if Eternal):
 
-- **Real-Time Piloting**: For `400` ticks (`20 seconds`, `possessionDurationTicks`), your client camera attaches directly to the victim (`mc.setCameraEntity`), letting you steer their **WASD movement, Jump, Sneak, and Look direction** in real time (mobs have vanilla AI navigation paused; player victims' camera follows smoothly).
+- **Zero-Lag Real-Time Piloting**: For `400` ticks (`20 seconds`, `possessionDurationTicks`), your client camera attaches directly to the victim with zero server-lag rotation. Controlled players move smoothly on their own client with a hidden HUD (showing only the possession vignette & countdown), while controlled mobs have their vanilla AI completely suppressed!
+- **Combat & Mob Special Abilities**:
+  - **WASD / Jump / Sneak / Mouse Look** move and steer (flying mobs like Ender Dragon, Wither, Blaze, Ghast, Phantom, Bee, Bat, Parrot, Allay, and Vex support full 3D flight via Jump/Sneak!).
+  - **Left-Click** performs a melee attack as the possessed mob or player.
+  - **Right-Click** triggers signature mob abilities: **Skeleton/Stray/Bogged/Pillager/Piglin** fire their Bow/Crossbow, **Enderman** teleports, **Creeper** ignites, **Blaze/Ghast/Ender Dragon** launch fireballs, **Wither** shoots Wither Skulls, **Warden** unleashes Sonic Boom, **Snow Golem** throws snowballs, **Spider** leaps, **Evoker** summons Fangs, and **Witch** throws harmful splash potions!
 - **Early Release**: Press your **Drop key (`Q`)** at any time to leave the trance early and snap back to your body.
 - **Vulnerability & Counterplay**:
-  - While channeling the trance, your real body remains pinned and vulnerable at the Voodoo Altar surrounded by dark purple spirals. Taking **any damage** immediately breaks the trance with a brief **Nausea** backlash!
+  - While channeling the trance, your real body stays visible and vulnerable where you cast surrounded by dark purple spirals. Taking **any damage** immediately breaks the trance with a brief **Nausea** backlash!
   - Enforces a `2400`-tick (`2 minute`, `possessionCooldownTicks`) per-target cooldown.
-  - Blocked by a **bound Voodoo Ward** (`12` charges / full Ward shatter). Bosses cannot be possessed by default (`allowBossPossession = false`).
+  - Blocked by a **bound Voodoo Ward** (`12` charges / full Ward shatter). **Bosses are enabled by default** (`allowBossPossession = true`, requires a Tier III Abyssal Doll).
 
 ### 3. Soul Swap (Transposition)
 

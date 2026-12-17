@@ -129,7 +129,23 @@ public final class VoodooEffectDispatcher {
     // Cross-version utility helpers shared by Items & Engine
     // -------------------------------------------------------------------------
 
+    /**
+     * General status overlays are intentionally silenced so gameplay stays clean and relies on
+     * audio/particle feedback. Only Altar tier transitions and active possession timers use
+     * {@link #sendPriorityOverlay(Player, Component)}.
+     */
     public static void sendOverlay(Player player, Component message) {
+        // Silenced by design.
+    }
+
+    /**
+     * Sends an essential bottom-screen overlay message (used strictly for Altar tier updates
+     * and active Puppet Possession countdown timers).
+     */
+    public static void sendPriorityOverlay(Player player, Component message) {
+        if (player == null || message == null) {
+            return;
+        }
         //? if >=26.1 {
         player.sendOverlayMessage(message);
         //?} else {

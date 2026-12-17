@@ -4,13 +4,13 @@
       "model": "voodoocraft:block/voodoo_altar"
     },
     "circle_tier=1": {
-      "model": "voodoocraft:block/voodoo_altar_tier1"
+      "model": "voodoocraft:block/voodoo_altar"
     },
     "circle_tier=2": {
-      "model": "voodoocraft:block/voodoo_altar_tier2"
+      "model": "voodoocraft:block/voodoo_altar"
     },
     "circle_tier=3": {
-      "model": "voodoocraft:block/voodoo_altar_tier3"
+      "model": "voodoocraft:block/voodoo_altar"
     }
   }
 }

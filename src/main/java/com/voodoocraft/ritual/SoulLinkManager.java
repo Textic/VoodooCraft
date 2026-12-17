@@ -1,13 +1,17 @@
 package com.voodoocraft.ritual;
 
 import com.voodoocraft.VoodooCraft;
+import com.voodoocraft.block.VoodooAltarBlockEntity;
+import com.voodoocraft.block.WardTableBlockEntity;
 import com.voodoocraft.config.VoodooConfig;
 import com.voodoocraft.core.BoundTarget;
+import com.voodoocraft.core.RitualDollData;
 import com.voodoocraft.data.SoulLinkSavedData;
 import com.voodoocraft.data.SoulLinkSavedData.SoulLinkGroup;
 import com.voodoocraft.data.SoulLinkSavedData.SoulMember;
 import com.voodoocraft.engine.VoodooCurseType;
 import com.voodoocraft.engine.VoodooEffectDispatcher;
+import com.voodoocraft.item.VoodooDollItem;
 import com.voodoocraft.util.IdUtil;
 import com.voodoocraft.util.VoodooDamageHelper;
 import net.minecraft.ChatFormatting;
@@ -19,6 +23,7 @@ import net.minecraft.resources.Identifier;
 //?} else {
 /*import net.minecraft.resources.ResourceLocation;
 *///?}
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,7 +34,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -53,14 +62,64 @@ public final class SoulLinkManager {
 
     //? if >=1.21.11 {
     private static final Identifier SOUL_LINK_MODIFIER_ID = IdUtil.of("soul_link_health");
+    private static final Identifier SOUL_LINK_ABSORPTION_MODIFIER_ID = IdUtil.of("soul_link_absorption");
     //?} else {
     /*private static final ResourceLocation SOUL_LINK_MODIFIER_ID = IdUtil.of("soul_link_health");
+    private static final ResourceLocation SOUL_LINK_ABSORPTION_MODIFIER_ID = IdUtil.of("soul_link_absorption");
     *///?}
+
+    public enum VesselCheckResult {
+        ALIVE,
+        SHATTERED,
+        MISSING
+    }
+
+    private record BlockVesselRef(ResourceKey<Level> dimension, BlockPos pos) {
+    }
 
     private static final Set<UUID> PROPAGATING_GROUPS = ConcurrentHashMap.newKeySet();
     private static final Set<UUID> DORMANT_UNLOADED_GROUPS = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, BlockVesselRef> BLOCK_VESSELS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> MISSING_VESSEL_STRIKES = new ConcurrentHashMap<>();
+    private static final long VESSEL_DRAIN_INTERVAL_TICKS = 100L; // 1 durability every 5s
 
     private SoulLinkManager() {
+    }
+
+    public static void reportBlockVessel(@Nullable UUID groupId, @Nullable ResourceKey<Level> dimension,
+                                         @Nullable BlockPos pos) {
+        if (groupId != null && dimension != null && pos != null) {
+            BLOCK_VESSELS.put(groupId, new BlockVesselRef(dimension, pos.immutable()));
+        }
+    }
+
+    public static void markGroupPermanent(@Nullable MinecraftServer server, @Nullable UUID groupId) {
+        if (server == null || groupId == null) {
+            return;
+        }
+        SoulLinkSavedData data = SoulLinkSavedData.get(server);
+        for (SoulLinkGroup group : data.getGroups()) {
+            if (groupId.equals(group.groupId)) {
+                group.permanent = true;
+                group.expiresAtGameTime = -1L;
+                data.markDirty();
+                return;
+            }
+        }
+    }
+
+    public static boolean severGroupById(@Nullable MinecraftServer server, @Nullable UUID groupId) {
+        if (server == null || groupId == null) {
+            return false;
+        }
+        SoulLinkSavedData data = SoulLinkSavedData.get(server);
+        for (SoulLinkGroup group : data.getGroups()) {
+            if (groupId.equals(group.groupId)) {
+                dissolveGroupGracefully(server, data, group, null, null);
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -102,6 +161,17 @@ public final class SoulLinkManager {
     public static boolean createSoulLink(ServerLevel altarLevel, BlockPos altarPos,
                                          @Nullable ServerPlayer initiator,
                                          List<BoundTarget> souls, boolean permanent) {
+        return createSoulLink(altarLevel, altarPos, initiator, souls, permanent, null, false);
+    }
+
+    /**
+     * Forges a new Soul Link across 2 or more distinct alive targets, optionally bound to a
+     * physical Soul-Link Voodoo Doll identified by {@code explicitGroupId}.
+     */
+    public static boolean createSoulLink(ServerLevel altarLevel, BlockPos altarPos,
+                                         @Nullable ServerPlayer initiator,
+                                         List<BoundTarget> souls, boolean permanent,
+                                         @Nullable UUID explicitGroupId, boolean vesselBound) {
         MinecraftServer server = altarLevel.getServer();
         VoodooConfig config = VoodooCraft.getConfig();
         if (!config.enableOccultRituals || !config.enableSoulLink) {
@@ -208,27 +278,43 @@ public final class SoulLinkManager {
 
         float contributorHp = sourceContributor != null ? sourceContributor.getHealth() : (float) sharedMax;
         float initialSharedHealth = Math.max(1.0f, Math.min((float) sharedMax, contributorHp));
+        float initialSharedAbsorption = 0.0f;
+        for (LivingEntity target : resolved.values()) {
+            initialSharedAbsorption = Math.max(initialSharedAbsorption, Math.max(0.0f, target.getAbsorptionAmount()));
+        }
         for (LivingEntity target : resolved.values()) {
             float clamped = Math.min(target.getMaxHealth(), initialSharedHealth);
             target.setHealth(Math.max(1.0f, clamped));
+            if (initialSharedAbsorption > 0.0f) {
+                ensureAbsorptionCapacity(target, initialSharedAbsorption);
+                target.setAbsorptionAmount(initialSharedAbsorption);
+            }
         }
 
         boolean isPermanent = permanent && config.allowNetherStarPermanentSoulLink;
         long now = server.overworld().getGameTime();
         long durationTicks = containsBoss ? config.soulLinkBossDurationTicks : config.soulLinkDurationTicks;
-        long expiresAt = isPermanent ? -1L : (now + durationTicks);
+        // Vessel-bound Soul-Link dolls live as long as the doll retains durability (or forever if Eternal)
+        long expiresAt = (isPermanent || vesselBound) ? -1L : (now + durationTicks);
 
+        UUID groupId = explicitGroupId != null ? explicitGroupId : UUID.randomUUID();
         SoulLinkGroup group = new SoulLinkGroup(
-                UUID.randomUUID(),
+                groupId,
                 members,
                 sharedMax,
                 initialSharedHealth,
+                initialSharedAbsorption,
                 expiresAt,
                 isPermanent,
                 containsBoss,
+                vesselBound,
                 sourceContributor != null ? sourceContributor.getUUID() : null
         );
         SoulLinkSavedData.get(server).addGroup(group);
+        if (vesselBound) {
+            reportBlockVessel(groupId, altarLevel.dimension(), altarPos);
+            MISSING_VESSEL_STRIKES.remove(groupId);
+        }
 
         // Altar VFX & SFX
         altarLevel.playSound(null, altarPos.getX() + 0.5, altarPos.getY() + 0.5, altarPos.getZ() + 0.5,
@@ -322,13 +408,29 @@ public final class SoulLinkManager {
                 continue;
             }
 
-            // 1. Expiration check
-            if (!group.permanent && group.expiresAtGameTime > 0L && now >= group.expiresAtGameTime) {
+            // 1. Expiration check (non-vessel timed links) & Soul-Link Doll durability drain every 5s
+            if (!group.permanent && !group.vesselBound && group.expiresAtGameTime > 0L && now >= group.expiresAtGameTime) {
                 dissolveGroupGracefully(server, data, group,
                         Component.translatable("message.voodoocraft.ritual.soul_link.expired")
                                 .withStyle(ChatFormatting.YELLOW),
                         null);
                 continue;
+            }
+            if (group.vesselBound && now % VESSEL_DRAIN_INTERVAL_TICKS == 0L) {
+                VesselCheckResult vesselResult = tickSoulLinkVessel(server, group);
+                if (vesselResult == VesselCheckResult.SHATTERED) {
+                    dissolveGroupGracefully(server, data, group, null, null);
+                    continue;
+                }
+                if (vesselResult == VesselCheckResult.MISSING) {
+                    int strikes = MISSING_VESSEL_STRIKES.merge(group.groupId, 1, Integer::sum);
+                    if (strikes >= 2) {
+                        dissolveGroupGracefully(server, data, group, null, null);
+                        continue;
+                    }
+                } else {
+                    MISSING_VESSEL_STRIKES.remove(group.groupId);
+                }
             }
 
             // 2. Resolve currently loaded members
@@ -399,7 +501,7 @@ public final class SoulLinkManager {
                 continue;
             }
 
-            // 4. Ensure modifier presence & compute delta health sync (zero recursion)
+            // 4. Ensure modifier presence & compute delta health + absorption sync (zero recursion)
             for (LivingEntity member : loadedAlive.values()) {
                 ensureHealthModifier(member, effectiveMax);
             }
@@ -421,7 +523,28 @@ public final class SoulLinkManager {
                 }
             }
 
-            if (Math.abs(totalDelta) > 0.005f) {
+            float prevAbs = Math.max(0.0f, group.lastSyncedAbsorption);
+            float totalAbsorptionDelta = 0.0f;
+            UUID absorptionChanger = null;
+            float largestAbsChange = 0.0f;
+            for (Map.Entry<UUID, LivingEntity> entry : loadedAlive.entrySet()) {
+                float currentAbs = Math.max(0.0f, entry.getValue().getAbsorptionAmount());
+                float absDiff = currentAbs - prevAbs;
+                if (Math.abs(absDiff) > 0.005f) {
+                    totalAbsorptionDelta += absDiff;
+                    if (Math.abs(absDiff) > largestAbsChange) {
+                        largestAbsChange = Math.abs(absDiff);
+                        absorptionChanger = entry.getKey();
+                    }
+                }
+            }
+
+            boolean hpChanged = Math.abs(totalDelta) > 0.005f;
+            boolean absChanged = Math.abs(totalAbsorptionDelta) > 0.005f;
+            UUID hurtOriginUuid = primaryChanger != null ? primaryChanger : absorptionChanger;
+            boolean anyDamageMirrored = totalDelta < -0.05f || totalAbsorptionDelta < -0.05f;
+
+            if (hpChanged) {
                 float nextHealth = Math.max(0.0f, Math.min((float) effectiveMax, prev + totalDelta));
                 if (nextHealth <= 0.0f) {
                     LivingEntity triggerEntity = primaryChanger != null
@@ -439,23 +562,49 @@ public final class SoulLinkManager {
                     float targetHp = Math.min(member.getMaxHealth(), nextHealth);
                     if (Math.abs(member.getHealth() - targetHp) > 0.005f) {
                         member.setHealth(targetHp);
-                        if (!entry.getKey().equals(primaryChanger)
-                                && member.level() instanceof ServerLevel mLevel) {
-                            if (totalDelta < -0.05f) {
-                                member.hurtTime = 8;
-                                member.hurtDuration = 8;
-                                mLevel.sendParticles(ParticleTypes.DAMAGE_INDICATOR,
-                                        member.getX(), member.getY() + member.getBbHeight() * 0.6, member.getZ(),
-                                        3, 0.25, 0.25, 0.25, 0.04);
-                                mLevel.sendParticles(ParticleTypes.SOUL,
-                                        member.getX(), member.getY() + member.getBbHeight() * 0.5, member.getZ(),
-                                        4, 0.25, 0.3, 0.25, 0.03);
-                            } else if (totalDelta > 0.05f) {
-                                mLevel.sendParticles(ParticleTypes.HEART,
-                                        member.getX(), member.getY() + member.getBbHeight() * 0.8, member.getZ(),
-                                        3, 0.3, 0.2, 0.3, 0.02);
-                            }
-                        }
+                    }
+                }
+            }
+
+            if (absChanged) {
+                float nextAbs = Math.max(0.0f, prevAbs + totalAbsorptionDelta);
+                group.lastSyncedAbsorption = nextAbs;
+                data.markDirty();
+
+                for (LivingEntity member : loadedAlive.values()) {
+                    if (nextAbs > 0.0f) {
+                        ensureAbsorptionCapacity(member, nextAbs);
+                    } else {
+                        removeAbsorptionModifier(member);
+                    }
+                    if (Math.abs(member.getAbsorptionAmount() - nextAbs) > 0.005f) {
+                        member.setAbsorptionAmount(nextAbs);
+                    }
+                }
+            }
+
+            if (hpChanged || absChanged) {
+                for (Map.Entry<UUID, LivingEntity> entry : loadedAlive.entrySet()) {
+                    if (entry.getKey().equals(hurtOriginUuid)) {
+                        continue;
+                    }
+                    LivingEntity member = entry.getValue();
+                    if (!(member.level() instanceof ServerLevel mLevel)) {
+                        continue;
+                    }
+                    if (anyDamageMirrored) {
+                        // Broadcast real vanilla damage event so clients get red flash, screen shake & hurt sound!
+                        mLevel.broadcastDamageEvent(member, VoodooDamageHelper.magicDamage(mLevel));
+                        mLevel.sendParticles(ParticleTypes.DAMAGE_INDICATOR,
+                                member.getX(), member.getY() + member.getBbHeight() * 0.6, member.getZ(),
+                                3, 0.25, 0.25, 0.25, 0.04);
+                        mLevel.sendParticles(ParticleTypes.SOUL,
+                                member.getX(), member.getY() + member.getBbHeight() * 0.5, member.getZ(),
+                                4, 0.25, 0.3, 0.25, 0.03);
+                    } else if (totalDelta > 0.05f || totalAbsorptionDelta > 0.05f) {
+                        mLevel.sendParticles(ParticleTypes.HEART,
+                                member.getX(), member.getY() + member.getBbHeight() * 0.8, member.getZ(),
+                                3, 0.3, 0.2, 0.3, 0.02);
                     }
                 }
             }
@@ -505,6 +654,8 @@ public final class SoulLinkManager {
         try {
             data.removeGroup(group.groupId);
             DORMANT_UNLOADED_GROUPS.remove(group.groupId);
+            BLOCK_VESSELS.remove(group.groupId);
+            MISSING_VESSEL_STRIKES.remove(group.groupId);
 
             UUID primaryUuid = primaryDead != null ? primaryDead.getUUID() : null;
             if (primaryDead != null) {
@@ -581,6 +732,8 @@ public final class SoulLinkManager {
                                                 @Nullable ServerPlayer extraRecipient) {
         data.removeGroup(group.groupId);
         DORMANT_UNLOADED_GROUPS.remove(group.groupId);
+        BLOCK_VESSELS.remove(group.groupId);
+        MISSING_VESSEL_STRIKES.remove(group.groupId);
 
         Set<UUID> notified = new HashSet<>();
         for (SoulMember member : group.members) {
@@ -604,6 +757,62 @@ public final class SoulLinkManager {
         if (message != null && extraRecipient != null && !notified.contains(extraRecipient.getUUID())) {
             VoodooEffectDispatcher.sendOverlay(extraRecipient, message);
         }
+    }
+
+    private static VesselCheckResult tickSoulLinkVessel(MinecraftServer server, SoulLinkGroup group) {
+        UUID groupId = group.groupId;
+
+        // 1. Check all online players' inventories (main + offhand)
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            Inventory inv = player.getInventory();
+            int size = inv.getContainerSize();
+            for (int i = 0; i < size; i++) {
+                ItemStack stack = inv.getItem(i);
+                if (matchesSoulLinkDoll(stack, groupId)) {
+                    if (group.permanent || VoodooDollItem.isEternal(stack)) {
+                        return VesselCheckResult.ALIVE;
+                    }
+                    boolean shattered = VoodooDollItem.damageDoll(stack, 1, player, null);
+                    return shattered ? VesselCheckResult.SHATTERED : VesselCheckResult.ALIVE;
+                }
+            }
+        }
+
+        // 2. Check tracked Ward Table or Voodoo Altar block entity
+        BlockVesselRef ref = BLOCK_VESSELS.get(groupId);
+        if (ref != null) {
+            ServerLevel vesselLevel = server.getLevel(ref.dimension());
+            if (vesselLevel != null) {
+                if (!vesselLevel.isLoaded(ref.pos())) {
+                    // Unloaded Ward Table chunk keeps remote Soul Link active until chunk reloads
+                    return VesselCheckResult.ALIVE;
+                }
+                BlockEntity be = vesselLevel.getBlockEntity(ref.pos());
+                if (be instanceof WardTableBlockEntity table) {
+                    VesselCheckResult res = table.tickSoulLinkDoll(groupId, group.permanent);
+                    if (res != VesselCheckResult.MISSING) {
+                        return res;
+                    }
+                } else if (be instanceof VoodooAltarBlockEntity altar) {
+                    VesselCheckResult res = altar.tickPedestalSoulLinkDoll(groupId, group.permanent);
+                    if (res != VesselCheckResult.MISSING) {
+                        return res;
+                    }
+                }
+            }
+        }
+
+        return VesselCheckResult.MISSING;
+    }
+
+    public static boolean matchesSoulLinkDoll(ItemStack stack, UUID groupId) {
+        if (stack.isEmpty() || !(stack.getItem() instanceof VoodooDollItem)) {
+            return false;
+        }
+        RitualDollData data = VoodooDollItem.getRitualData(stack);
+        return data != null && data.isSoulLink()
+                && data.linkGroupId().isPresent()
+                && groupId.equals(data.linkGroupId().get());
     }
 
     private static void ensureHealthModifier(LivingEntity entity, double sharedMaxHealth) {
@@ -631,11 +840,39 @@ public final class SoulLinkManager {
         }
     }
 
+    private static void ensureAbsorptionCapacity(LivingEntity entity, double neededAbsorption) {
+        AttributeInstance attr = entity.getAttribute(Attributes.MAX_ABSORPTION);
+        if (attr == null) {
+            return;
+        }
+        AttributeModifier existing = attr.getModifier(SOUL_LINK_ABSORPTION_MODIFIER_ID);
+        if (attr.getValue() >= neededAbsorption - 0.05) {
+            return;
+        }
+        if (existing != null) {
+            attr.removeModifier(SOUL_LINK_ABSORPTION_MODIFIER_ID);
+        }
+        double naturalMax = Math.max(0.0, attr.getValue());
+        double bonus = neededAbsorption - naturalMax;
+        if (bonus > 0.01) {
+            attr.addOrReplacePermanentModifier(new AttributeModifier(
+                    SOUL_LINK_ABSORPTION_MODIFIER_ID, bonus, AttributeModifier.Operation.ADD_VALUE));
+        }
+    }
+
+    private static void removeAbsorptionModifier(LivingEntity entity) {
+        AttributeInstance attr = entity.getAttribute(Attributes.MAX_ABSORPTION);
+        if (attr != null && attr.getModifier(SOUL_LINK_ABSORPTION_MODIFIER_ID) != null) {
+            attr.removeModifier(SOUL_LINK_ABSORPTION_MODIFIER_ID);
+        }
+    }
+
     private static void removeHealthModifier(LivingEntity entity) {
         AttributeInstance attr = entity.getAttribute(Attributes.MAX_HEALTH);
         if (attr != null && attr.getModifier(SOUL_LINK_MODIFIER_ID) != null) {
             attr.removeModifier(SOUL_LINK_MODIFIER_ID);
         }
+        removeAbsorptionModifier(entity);
     }
 
     private static void removeHealthModifierAndClamp(LivingEntity entity) {
@@ -643,6 +880,10 @@ public final class SoulLinkManager {
         float naturalMax = entity.getMaxHealth();
         if (entity.getHealth() > naturalMax) {
             entity.setHealth(naturalMax);
+        }
+        float naturalMaxAbs = entity.getMaxAbsorption();
+        if (entity.getAbsorptionAmount() > naturalMaxAbs) {
+            entity.setAbsorptionAmount(naturalMaxAbs);
         }
     }
 

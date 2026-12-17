@@ -3,9 +3,13 @@ package com.voodoocraft.item;
 import com.voodoocraft.VoodooCraft;
 import com.voodoocraft.config.VoodooConfig;
 import com.voodoocraft.core.BoundTarget;
+import com.voodoocraft.core.RitualDollData;
 import com.voodoocraft.core.VoodooTier;
 import com.voodoocraft.engine.VoodooEffectDispatcher;
 import com.voodoocraft.registry.ModDataComponents;
+import com.voodoocraft.ritual.OccultRitualEngine;
+import com.voodoocraft.ritual.PossessionManager;
+import com.voodoocraft.ritual.SoulLinkManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -76,6 +80,34 @@ public class VoodooDollItem extends Item {
 
     public static boolean isBound(ItemStack stack) {
         return stack.has(ModDataComponents.boundTarget());
+    }
+
+    @Nullable
+    public static RitualDollData getRitualData(ItemStack stack) {
+        return stack.get(ModDataComponents.ritualDoll());
+    }
+
+    public static void setRitualData(ItemStack stack, RitualDollData data) {
+        syncMaxDurability(stack);
+        stack.remove(ModDataComponents.boundTarget());
+        stack.set(ModDataComponents.ritualDoll(), data);
+    }
+
+    public static void clearRitualData(ItemStack stack) {
+        stack.remove(ModDataComponents.ritualDoll());
+    }
+
+    public static boolean hasRitualData(ItemStack stack) {
+        return stack.has(ModDataComponents.ritualDoll());
+    }
+
+    public static boolean isSoulLinkDoll(ItemStack stack) {
+        RitualDollData data = getRitualData(stack);
+        return data != null && data.isSoulLink();
+    }
+
+    public static boolean isBoundOrRitual(ItemStack stack) {
+        return isBound(stack) || hasRitualData(stack);
     }
 
     public static boolean isEternal(ItemStack stack) {
@@ -160,7 +192,7 @@ public class VoodooDollItem extends Item {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return isBound(stack) || isEternal(stack) || super.isFoil(stack);
+        return isBound(stack) || hasRitualData(stack) || isEternal(stack) || super.isFoil(stack);
     }
 
     @Override
@@ -184,12 +216,12 @@ public class VoodooDollItem extends Item {
         ItemStack dollStack = player.getItemInHand(hand);
         syncMaxDurability(dollStack);
 
+        RitualDollData ritualData = getRitualData(dollStack);
+        if (ritualData != null) {
+            return handleRitualDollUse(level, player, hand, dollStack, ritualData);
+        }
+
         if (!isBound(dollStack)) {
-            if (!level.isClientSide()) {
-                VoodooEffectDispatcher.sendOverlay(player,
-                        Component.translatable("message.voodoocraft.curse.unbound")
-                                .withStyle(ChatFormatting.GRAY));
-            }
             return InteractionResult.PASS;
         }
 
@@ -206,6 +238,79 @@ public class VoodooDollItem extends Item {
 
         player.startUsingItem(hand);
         return InteractionResult.CONSUME;
+    }
+
+    private InteractionResult handleRitualDollUse(Level level, Player player, InteractionHand hand,
+                                                  ItemStack dollStack, RitualDollData ritual) {
+        if (ritual.isSoulLink()) {
+            // Soul-Link dolls stay passively active in Inventory or on a Ward Table
+            if (level instanceof ServerLevel serverLevel) {
+                serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.55f, 1.25f);
+                serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                        player.getX(), player.getY() + 1.1, player.getZ(),
+                        6, 0.25, 0.25, 0.25, 0.02);
+            }
+            return InteractionResult.SUCCESS;
+        }
+
+        if (VoodooEffectDispatcher.isOnCooldown(player, dollStack)) {
+            return InteractionResult.FAIL;
+        }
+
+        if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
+            return InteractionResult.SUCCESS;
+        }
+
+        int effectiveTier = this.tier == VoodooTier.ABYSSAL ? 3 : (this.tier == VoodooTier.SOUL ? 2 : 1);
+        if (ritual.isPossession()) {
+            if (ritual.souls().isEmpty()) {
+                return InteractionResult.FAIL;
+            }
+            // Abyssal doll allows cross-dimension (tier 3); Straw/Soul allow same-dimension (tier 2)
+            int possessionTier = this.tier == VoodooTier.ABYSSAL ? 3 : 2;
+            boolean started = PossessionManager.startPossession(
+                    serverLevel, null, serverPlayer, ritual.souls().get(0), possessionTier
+            );
+            if (!started) {
+                return InteractionResult.FAIL;
+            }
+            damageDoll(dollStack, 20, serverPlayer, hand);
+            VoodooEffectDispatcher.addCooldown(serverPlayer, dollStack, 40);
+            return InteractionResult.SUCCESS;
+        }
+
+        if (ritual.isSoulSwap()) {
+            if (ritual.souls().isEmpty()) {
+                return InteractionResult.FAIL;
+            }
+            boolean swapped = OccultRitualEngine.executeSoulSwap(
+                    serverLevel, serverPlayer.blockPosition(), serverPlayer, ritual.souls(), effectiveTier
+            );
+            if (!swapped) {
+                return InteractionResult.FAIL;
+            }
+            damageDoll(dollStack, 16, serverPlayer, hand);
+            VoodooEffectDispatcher.addCooldown(serverPlayer, dollStack, 200);
+            return InteractionResult.SUCCESS;
+        }
+
+        if (ritual.isHexTransfer()) {
+            if (ritual.souls().isEmpty()) {
+                return InteractionResult.FAIL;
+            }
+            boolean transferred = OccultRitualEngine.executeHexTransfer(
+                    serverLevel, serverPlayer.blockPosition(), serverPlayer, ritual.souls().get(0)
+            );
+            if (!transferred) {
+                return InteractionResult.FAIL;
+            }
+            damageDoll(dollStack, 12, serverPlayer, hand);
+            VoodooEffectDispatcher.addCooldown(serverPlayer, dollStack, 120);
+            return InteractionResult.SUCCESS;
+        }
+
+        return InteractionResult.PASS;
     }
 
     private static boolean isOffhandComboItem(ItemStack stack) {
@@ -382,8 +487,30 @@ public class VoodooDollItem extends Item {
         tooltipAdder.accept(Component.translatable(this.tier.translationKey())
                 .withStyle(this.tier.color(), ChatFormatting.BOLD));
 
+        RitualDollData ritual = getRitualData(stack);
         BoundTarget target = getBoundTarget(stack);
-        if (target != null) {
+        if (ritual != null) {
+            tooltipAdder.accept(Component.translatable(ritual.translationKey())
+                    .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
+            if (!ritual.souls().isEmpty()) {
+                StringBuilder names = new StringBuilder();
+                for (int i = 0; i < ritual.souls().size(); i++) {
+                    if (i > 0) {
+                        names.append(", ");
+                    }
+                    names.append(ritual.souls().get(i).targetName());
+                }
+                tooltipAdder.accept(Component.translatable("tooltip.voodoocraft.ritual_doll.souls", names.toString())
+                        .withStyle(ChatFormatting.LIGHT_PURPLE));
+            }
+            if (ritual.isSoulLink()) {
+                tooltipAdder.accept(Component.translatable("tooltip.voodoocraft.ritual_doll.soul_link_hint")
+                        .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            } else {
+                tooltipAdder.accept(Component.translatable("tooltip.voodoocraft.ritual_doll.cast_hint")
+                        .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            }
+        } else if (target != null) {
             tooltipAdder.accept(Component.translatable("tooltip.voodoocraft.bound_to", target.targetName())
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
             tooltipAdder.accept(Component.translatable("tooltip.voodoocraft.target_entity", target.entityTypeId())

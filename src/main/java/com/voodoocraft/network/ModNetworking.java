@@ -17,6 +17,8 @@ public final class ModNetworking {
     };
     private static volatile Consumer<PuppetStatePayload> clientPuppetStateHandler = payload -> {
     };
+    private static volatile Consumer<PuppetVictimControlPayload> clientPuppetVictimControlHandler = payload -> {
+    };
     private static volatile Consumer<PuppetControlPayload> clientSendPuppetControl = payload -> {
     };
     private static volatile BiConsumer<ServerPlayer, PuppetControlPayload> serverPuppetControlHandler =
@@ -43,6 +45,17 @@ public final class ModNetworking {
     public static void handleClientPuppetState(PuppetStatePayload payload) {
         if (payload != null) {
             clientPuppetStateHandler.accept(payload);
+        }
+    }
+
+    public static void setClientPuppetVictimControlHandler(Consumer<PuppetVictimControlPayload> handler) {
+        clientPuppetVictimControlHandler = handler != null ? handler : payload -> {
+        };
+    }
+
+    public static void handleClientPuppetVictimControl(PuppetVictimControlPayload payload) {
+        if (payload != null) {
+            clientPuppetVictimControlHandler.accept(payload);
         }
     }
 
@@ -94,6 +107,19 @@ public final class ModNetworking {
         *///?}
     }
 
+    public static void sendPuppetVictimControl(ServerPlayer player, PuppetVictimControlPayload payload) {
+        if (player == null || payload == null) {
+            return;
+        }
+        //? if fabric {
+        if (ServerPlayNetworking.canSend(player, PuppetVictimControlPayload.TYPE)) {
+            ServerPlayNetworking.send(player, payload);
+        }
+        //?} else {
+        /*PacketDistributor.sendToPlayer(player, payload);
+        *///?}
+    }
+
     //? if fabric && >=26.1 {
     public static void registerPayloads() {
         PayloadTypeRegistry.clientboundPlay().register(
@@ -103,6 +129,10 @@ public final class ModNetworking {
         PayloadTypeRegistry.clientboundPlay().register(
                 PuppetStatePayload.TYPE,
                 PuppetStatePayload.STREAM_CODEC
+        );
+        PayloadTypeRegistry.clientboundPlay().register(
+                PuppetVictimControlPayload.TYPE,
+                PuppetVictimControlPayload.STREAM_CODEC
         );
         PayloadTypeRegistry.serverboundPlay().register(
                 PuppetControlPayload.TYPE,
@@ -119,6 +149,10 @@ public final class ModNetworking {
         PayloadTypeRegistry.playS2C().register(
                 PuppetStatePayload.TYPE,
                 PuppetStatePayload.STREAM_CODEC
+        );
+        PayloadTypeRegistry.playS2C().register(
+                PuppetVictimControlPayload.TYPE,
+                PuppetVictimControlPayload.STREAM_CODEC
         );
         PayloadTypeRegistry.playC2S().register(
                 PuppetControlPayload.TYPE,
@@ -155,6 +189,11 @@ public final class ModNetworking {
                 PuppetStatePayload.TYPE,
                 PuppetStatePayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> handleClientPuppetState(payload))
+        );
+        registrar.playToClient(
+                PuppetVictimControlPayload.TYPE,
+                PuppetVictimControlPayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> handleClientPuppetVictimControl(payload))
         );
         registrar.playToServer(
                 PuppetControlPayload.TYPE,

@@ -5,6 +5,9 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
+/**
+ * C2S control packet streamed from the possessing caster's client to the server every tick.
+ */
 public record PuppetControlPayload(
         float forward,
         float strafe,
@@ -12,6 +15,8 @@ public record PuppetControlPayload(
         boolean sneak,
         float yRot,
         float xRot,
+        boolean attack,
+        boolean use,
         boolean releaseEarly
 ) implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<PuppetControlPayload> TYPE =
@@ -26,6 +31,8 @@ public record PuppetControlPayload(
         buf.writeBoolean(this.sneak);
         buf.writeFloat(this.yRot);
         buf.writeFloat(this.xRot);
+        buf.writeBoolean(this.attack);
+        buf.writeBoolean(this.use);
         buf.writeBoolean(this.releaseEarly);
     }
 
@@ -36,8 +43,10 @@ public record PuppetControlPayload(
         boolean sneak = buf.readBoolean();
         float yRot = buf.readFloat();
         float xRot = buf.readFloat();
+        boolean attack = buf.readBoolean();
+        boolean use = buf.readBoolean();
         boolean releaseEarly = buf.readBoolean();
-        return new PuppetControlPayload(forward, strafe, jump, sneak, yRot, xRot, releaseEarly);
+        return new PuppetControlPayload(forward, strafe, jump, sneak, yRot, xRot, attack, use, releaseEarly);
     }
 
     @Override

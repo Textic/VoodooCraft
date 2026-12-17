@@ -7,11 +7,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -237,6 +239,60 @@ public final class RitualCircleDetector {
             }
         }
         return req.toBlueprintBlock();
+    }
+
+    /**
+     * Automatically places all missing blocks required for {@code targetTier} (1..3) around
+     * {@code altarPos} in bottom-to-top Y order (used by Creative-mode players via Sneak + Right-Click
+     * with the Voodoo Grimoire while a circle hologram is active).
+     *
+     * @return number of blocks placed or ignited.
+     */
+    public static int autoBuildCircle(ServerLevel level, BlockPos altarPos, int targetTier) {
+        if (level == null || altarPos == null || targetTier < 1) {
+            return 0;
+        }
+        List<Requirement> all = new ArrayList<>();
+        all.addAll(TIER_1_REQUIREMENTS);
+        if (targetTier >= 2) {
+            all.addAll(TIER_2_REQUIREMENTS);
+        }
+        if (targetTier >= 3) {
+            all.addAll(TIER_3_REQUIREMENTS);
+        }
+        // Place lower Y layers first so Candles, Redstone, Skulls, and Soul Fire have valid support below
+        all.sort(Comparator.comparingInt(Requirement::dy));
+
+        int placed = 0;
+        for (Requirement req : all) {
+            BlockPos targetPos = altarPos.offset(req.dx(), req.dy(), req.dz());
+            BlockState current = level.getBlockState(targetPos);
+            if (req.matcher().test(current)) {
+                continue;
+            }
+            BlockState desired = defaultStateForRequirement(req.label());
+            if (desired != null) {
+                level.setBlock(targetPos, desired, Block.UPDATE_ALL);
+                placed++;
+            }
+        }
+        return placed;
+    }
+
+    private static BlockState defaultStateForRequirement(String label) {
+        return switch (label) {
+            case "Crying Obsidian" -> Blocks.CRYING_OBSIDIAN.defaultBlockState();
+            case "Obsidian" -> Blocks.OBSIDIAN.defaultBlockState();
+            case "Lit Candle" -> Blocks.CANDLE.defaultBlockState().setValue(CandleBlock.LIT, true);
+            case "Soul Lantern" -> Blocks.SOUL_LANTERN.defaultBlockState();
+            case "Gold Block" -> Blocks.GOLD_BLOCK.defaultBlockState();
+            case "Redstone Dust" -> Blocks.REDSTONE_WIRE.defaultBlockState();
+            case "Diamond Block" -> Blocks.DIAMOND_BLOCK.defaultBlockState();
+            case "Wither Skeleton Skull" -> Blocks.WITHER_SKELETON_SKULL.defaultBlockState();
+            case "Soul Sand / Soul Soil" -> Blocks.SOUL_SAND.defaultBlockState();
+            case "Soul Fire" -> Blocks.SOUL_FIRE.defaultBlockState();
+            default -> null;
+        };
     }
 
     /**

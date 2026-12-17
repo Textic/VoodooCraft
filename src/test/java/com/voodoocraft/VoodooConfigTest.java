@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.mojang.serialization.JsonOps;
 import com.voodoocraft.config.VoodooConfig;
 import com.voodoocraft.core.BoundTarget;
+import com.voodoocraft.core.RitualDollData;
 import com.voodoocraft.core.VoodooTier;
 import com.voodoocraft.engine.VoodooCurseType;
 import com.voodoocraft.engine.VoodooEffectDispatcher;
@@ -16,6 +17,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -101,7 +103,7 @@ class VoodooConfigTest {
         assertTrue(cfg.enablePossessionRitual);
         assertEquals(400, cfg.possessionDurationTicks);
         assertEquals(2400, cfg.possessionCooldownTicks);
-        assertFalse(cfg.allowBossPossession);
+        assertTrue(cfg.allowBossPossession);
         assertTrue(cfg.enableSoulSwapRitual);
         assertFalse(cfg.allowBossSwap);
         assertTrue(cfg.enableSummonRitual);
@@ -144,7 +146,7 @@ class VoodooConfigTest {
         original.enablePossessionRitual = false;
         original.possessionDurationTicks = 600;
         original.possessionCooldownTicks = 1200;
-        original.allowBossPossession = true;
+        original.allowBossPossession = false;
         original.enableSoulSwapRitual = false;
         original.allowBossSwap = true;
         original.enableSummonRitual = false;
@@ -168,7 +170,7 @@ class VoodooConfigTest {
         assertFalse(copied.enableOccultRituals);
         assertEquals(6, copied.soulLinkMaxSouls);
         assertEquals(120.0f, copied.maxSoulLinkHealthCap, 1e-5f);
-        assertTrue(copied.allowBossPossession);
+        assertFalse(copied.allowBossPossession);
         assertTrue(copied.allowBossSwap);
         assertEquals(8.5f, copied.hexTransferDrainDamage, 1e-5f);
         assertFalse(copied.giveGrimoireOnFirstJoin);
@@ -183,7 +185,7 @@ class VoodooConfigTest {
         copied.enableOccultRituals = true;
         copied.soulLinkMaxSouls = 2;
         copied.maxSoulLinkHealthCap = -1.0f;
-        copied.allowBossPossession = false;
+        copied.allowBossPossession = true;
         copied.allowBossSwap = false;
         copied.hexTransferDrainDamage = 2.0f;
         copied.giveGrimoireOnFirstJoin = true;
@@ -198,7 +200,7 @@ class VoodooConfigTest {
         assertFalse(original.enableOccultRituals);
         assertEquals(6, original.soulLinkMaxSouls);
         assertEquals(120.0f, original.maxSoulLinkHealthCap, 1e-5f);
-        assertTrue(original.allowBossPossession);
+        assertFalse(original.allowBossPossession);
         assertTrue(original.allowBossSwap);
         assertEquals(8.5f, original.hexTransferDrainDamage, 1e-5f);
         assertFalse(original.giveGrimoireOnFirstJoin);
@@ -237,7 +239,7 @@ class VoodooConfigTest {
         assertFalse(reloaded.enablePossessionRitual);
         assertEquals(600, reloaded.possessionDurationTicks);
         assertEquals(1200, reloaded.possessionCooldownTicks);
-        assertTrue(reloaded.allowBossPossession);
+        assertFalse(reloaded.allowBossPossession);
         assertFalse(reloaded.enableSoulSwapRitual);
         assertTrue(reloaded.allowBossSwap);
         assertFalse(reloaded.enableSummonRitual);
@@ -301,7 +303,7 @@ class VoodooConfigTest {
         assertTrue(merged.enablePossessionRitual);
         assertEquals(400, merged.possessionDurationTicks);
         assertEquals(2400, merged.possessionCooldownTicks);
-        assertFalse(merged.allowBossPossession);
+        assertTrue(merged.allowBossPossession);
         assertTrue(merged.enableSoulSwapRitual);
         assertFalse(merged.allowBossSwap);
         assertTrue(merged.enableSummonRitual);
@@ -454,6 +456,31 @@ class VoodooConfigTest {
         var encoded = BoundTarget.CODEC.encodeStart(JsonOps.INSTANCE, withOwner).getOrThrow();
         BoundTarget decoded = BoundTarget.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow();
         assertEquals(withOwner, decoded);
+    }
+
+    @Test
+    void ritualDollDataCodecRoundTrip() {
+        UUID soulA = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        UUID soulB = UUID.fromString("22222222-2222-2222-2222-222222222222");
+        UUID groupId = UUID.fromString("33333333-3333-3333-3333-333333333333");
+        List<BoundTarget> souls = List.of(
+                new BoundTarget(soulA, "Alex", true, "minecraft:player", Optional.empty()),
+                new BoundTarget(soulB, "Warden", false, "minecraft:warden", Optional.empty())
+        );
+
+        RitualDollData linkDoll = new RitualDollData(RitualDollData.SPELL_SOUL_LINK, souls, Optional.of(groupId));
+        assertTrue(linkDoll.isSoulLink());
+        assertFalse(linkDoll.isPossession());
+        assertEquals("tooltip.voodoocraft.ritual_doll.soul_link", linkDoll.translationKey());
+        var encodedLink = RitualDollData.CODEC.encodeStart(JsonOps.INSTANCE, linkDoll).getOrThrow();
+        assertEquals(linkDoll, RitualDollData.CODEC.parse(JsonOps.INSTANCE, encodedLink).getOrThrow());
+
+        RitualDollData possessionDoll = new RitualDollData(
+                RitualDollData.SPELL_POSSESSION, List.of(souls.get(1)), Optional.empty());
+        assertTrue(possessionDoll.isPossession());
+        assertEquals("tooltip.voodoocraft.ritual_doll.possession", possessionDoll.translationKey());
+        var encodedPoss = RitualDollData.CODEC.encodeStart(JsonOps.INSTANCE, possessionDoll).getOrThrow();
+        assertEquals(possessionDoll, RitualDollData.CODEC.parse(JsonOps.INSTANCE, encodedPoss).getOrThrow());
     }
 
     @Test

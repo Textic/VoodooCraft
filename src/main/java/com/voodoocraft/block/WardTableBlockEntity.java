@@ -1,9 +1,12 @@
 package com.voodoocraft.block;
 
 import com.voodoocraft.core.BoundTarget;
+import com.voodoocraft.core.RitualDollData;
 import com.voodoocraft.data.WardTableSavedData;
+import com.voodoocraft.item.VoodooDollItem;
 import com.voodoocraft.item.VoodooWardItem;
 import com.voodoocraft.registry.ModBlockEntities;
+import com.voodoocraft.ritual.SoulLinkManager;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -146,19 +149,62 @@ public class WardTableBlockEntity extends BlockEntity {
     }
 
     public boolean addWard(ItemStack stack) {
-        if (stack.isEmpty() || !(stack.getItem() instanceof VoodooWardItem) || !VoodooWardItem.isBound(stack)) {
+        boolean isBoundWard = stack.getItem() instanceof VoodooWardItem && VoodooWardItem.isBound(stack);
+        boolean isSoulLinkDoll = VoodooDollItem.isSoulLinkDoll(stack);
+        if (stack.isEmpty() || (!isBoundWard && !isSoulLinkDoll)) {
             return false;
         }
         for (int i = 0; i < MAX_WARDS; i++) {
             if (this.wards.get(i).isEmpty()) {
                 ItemStack copy = stack.copyWithCount(1);
-                VoodooWardItem.syncMaxCharges(copy);
+                if (isBoundWard) {
+                    VoodooWardItem.syncMaxCharges(copy);
+                } else {
+                    VoodooDollItem.syncMaxDurability(copy);
+                    RitualDollData data = VoodooDollItem.getRitualData(copy);
+                    if (data != null && data.linkGroupId().isPresent() && this.level != null) {
+                        SoulLinkManager.reportBlockVessel(data.linkGroupId().get(), this.level.dimension(), this.worldPosition);
+                    }
+                }
                 this.wards.set(i, copy);
                 syncToClientsAndSavedData();
                 return true;
             }
         }
         return false;
+    }
+
+    public SoulLinkManager.VesselCheckResult tickSoulLinkDoll(UUID groupId, boolean permanent) {
+        if (groupId == null) {
+            return SoulLinkManager.VesselCheckResult.MISSING;
+        }
+        for (int i = 0; i < MAX_WARDS; i++) {
+            ItemStack stack = this.wards.get(i);
+            if (!SoulLinkManager.matchesSoulLinkDoll(stack, groupId)) {
+                continue;
+            }
+            if (permanent || VoodooDollItem.isEternal(stack)) {
+                return SoulLinkManager.VesselCheckResult.ALIVE;
+            }
+            VoodooDollItem.syncMaxDurability(stack);
+            int max = Math.max(1, stack.getMaxDamage());
+            int next = stack.getDamageValue() + 1;
+            if (next >= max) {
+                this.wards.set(i, ItemStack.EMPTY);
+                if (this.level instanceof ServerLevel serverLevel) {
+                    serverLevel.playSound((Player) null, this.worldPosition, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 0.9f, 0.6f);
+                    serverLevel.sendParticles(ParticleTypes.SOUL,
+                            this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 0.95, this.worldPosition.getZ() + 0.5,
+                            16, 0.3, 0.25, 0.3, 0.04);
+                }
+                syncToClients();
+                return SoulLinkManager.VesselCheckResult.SHATTERED;
+            }
+            stack.setDamageValue(next);
+            syncToClients();
+            return SoulLinkManager.VesselCheckResult.ALIVE;
+        }
+        return SoulLinkManager.VesselCheckResult.MISSING;
     }
 
     public ItemStack removeLastWard() {
@@ -329,6 +375,17 @@ public class WardTableBlockEntity extends BlockEntity {
             return;
         }
         table.serverTickCounter++;
+        if (table.serverTickCounter % 20 == 0) {
+            for (int i = 0; i < MAX_WARDS; i++) {
+                ItemStack slotStack = table.wards.get(i);
+                if (VoodooDollItem.isSoulLinkDoll(slotStack)) {
+                    RitualDollData data = VoodooDollItem.getRitualData(slotStack);
+                    if (data != null && data.linkGroupId().isPresent()) {
+                        SoulLinkManager.reportBlockVessel(data.linkGroupId().get(), serverLevel.dimension(), pos);
+                    }
+                }
+            }
+        }
         if (table.syncedWithSavedData && table.serverTickCounter % 20 != 0) {
             return;
         }
