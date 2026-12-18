@@ -720,22 +720,22 @@ public class VoodooGrimoireScreen extends Screen {
         float unitPx;
         float itemScale;
         if (tier == 1) {
-            titleLeft = "Tier I - Lesser (5x5)";
-            titleRight = "III. Lesser Circle (5x5)";
+            titleLeft = "Tier I - Bayou (5x5)";
+            titleRight = "III. Bayou Circle (5x5)";
             gridRadius = 2;
-            yCenter = -0.35f;
+            yCenter = -0.15f;
             unitPx = 19.5f;
             itemScale = 0.90f;
         } else if (tier == 2) {
-            titleLeft = "Tier II - Greater (7x7)";
-            titleRight = "IV. Greater Circle (7x7)";
+            titleLeft = "Tier II - Coven (7x7)";
+            titleRight = "IV. Swamp Coven (7x7)";
             gridRadius = 3;
-            yCenter = 0.25f;
+            yCenter = 0.20f;
             unitPx = 14.5f;
             itemScale = 0.76f;
         } else {
             titleLeft = "Tier III - Abyssal (9x9)";
-            titleRight = "V. Abyssal Circle (9x9)";
+            titleRight = "V. Abyssal Bayou (9x9)";
             gridRadius = 4;
             yCenter = 0.85f;
             unitPx = 11.2f;
@@ -779,8 +779,16 @@ public class VoodooGrimoireScreen extends Screen {
                 String label = mat.count + "x " + mat.name;
                 if ("Lit Candle".equals(mat.name)) {
                     label = mat.count + "x Lit Candle (light it!)";
-                } else if ("Soul Fire".equals(mat.name)) {
-                    label = mat.count + "x Soul Fire (light Sand)";
+                } else if ("Water Cauldron".equals(mat.name)) {
+                    label = mat.count + "x Water Cauldron (fill w/ Water)";
+                } else if ("Lit Soul Campfire".equals(mat.name)) {
+                    label = mat.count + "x Soul Campfire (keep lit!)";
+                } else if ("Swamp Flora".equals(mat.name)) {
+                    label = mat.count + "x Swamp Flora (Fern/Orchid/etc.)";
+                } else if ("Mangrove Log".equals(mat.name)) {
+                    label = mat.count + "x Mangrove Log (or Dark Oak)";
+                } else if ("Stripped Mangrove Log".equals(mat.name)) {
+                    label = mat.count + "x Stripped Mangrove (or Planks)";
                 }
                 c.text(truncateToWidth(label, bw - 16), bx + 15, y + 1, COLOR_TEXT_PRIMARY, false);
                 y += 12;

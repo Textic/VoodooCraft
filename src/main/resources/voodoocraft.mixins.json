@@ -5,21 +5,26 @@
   "compatibilityLevel": "JAVA_${java_version}",
   "mixins": [
     "BedSleepMixin",
+    "EnderDragonAiMixin",
     "ItemEntityMixin",
     "LivingEntityDeathMixin",
     "MobAiSuppressionMixin",
     "PlayerDropMixin",
     "PlayerInteractMixin",
     "PlayerJoinMixin",
+    "PlayerListBroadcastMixin",
     "ServerTickMixin",
-    "SplashPotionMixin"
+    "SplashPotionMixin",
+    "WitherBossAiMixin"
   ],
   "client": [
     "client.MinecraftClientTickMixin",
     "client.PuppetCameraMixin",
     "client.PuppetEntityTurnMixin",
+    "client.PuppetHandMixin",
     "client.PuppetHudMixin",
     "client.PuppetKeyboardInputMixin",
+    "client.PuppetScrollMixin",
     "client.PuppetSelfVisibilityMixin"
   ],
   "server": [],

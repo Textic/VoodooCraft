@@ -4,33 +4,38 @@ Beyond voodoo dolls and wards, constructing a **3-tier Occult Ritual Circle** ar
 
 ---
 
-## 3-Tier Occult Ritual Circles
+## 3-Tier Bayou Voodoo Ritual Circles
 
-All block offsets `(dx, dy, dz)` are relative to the **Voodoo Altar** at `(0, 0, 0)`. Each tier builds directly upon the previous tier:
+All block offsets `(dx, dy, dz)` are relative to the **Voodoo Altar** at `(0, 0, 0)`. Each tier expands naturally from the previous swamp shrine using 100% organic vanilla nature & occult blocks:
 
 | Circle Tier | Footprint | New Blocks Added | Cumulative Blocks | Unlocks |
 | --- | --- | --- | --- | --- |
-| **Tier I -- Lesser Circle** | `5x5` | `1x` Crying Obsidian, `8x` Obsidian, `4x` Lit Candles, `4x` Soul Lanterns | `17` | 2-soul Soul Link, same-dim Soul Swap, Hex Transfer, remote Soul Link Severing |
-| **Tier II -- Greater Circle** | `7x7` | `8x` Obsidian (`4` 2-block pillars), `4x` Gold Blocks, `8x` Redstone Dust | `37` | 3-4 soul Soul Link, same-dim Puppet Possession, same-dim Summoning |
-| **Tier III -- Abyssal Circle** | `9x9` | `4x` Diamond Blocks, `12x` Crying Obsidian (`4` 3-block pillars), `4x` Wither Skeleton Skulls, `4x` Soul Sand/Soil, `4x` Soul Fire | `65` | **Boss Soul Link**, cross-dimensional Possession, cross-dimensional Soul Swap, cross-dimensional Summoning |
+| **Tier I -- Bayou Circle** | `5x5` | `1x` Muddy Mangrove Roots, `4x` Moss Blocks, `4x` Mossy Cobblestone, `4x` Mangrove Logs, `4x` Lit Candles | `17` | 2-soul Soul Link, same-dim Soul Swap, Hex Transfer, remote Soul Link Severing |
+| **Tier II -- Swamp Coven** | `7x7` | `4x` Moss Blocks, `4x` Water Cauldrons, `4x` Muddy Mangrove Roots, `4x` Mangrove Roots, `4x` Soul Lanterns | `37` | 3-4 soul Soul Link, same-dim Puppet Possession, same-dim Summoning |
+| **Tier III -- Abyssal Bayou** | `9x9` | `4x` Mossy Cobblestone, `4x` Lit Soul Campfires, `4x` Mangrove Roots, `4x` Mangrove Logs, `4x` Stripped Mangrove Logs, `4x` Wither Skeleton Skulls, `4x` Swamp Flora | `65` | **Boss Soul Link**, cross-dimensional Possession, cross-dimensional Soul Swap, cross-dimensional Summoning |
 
 ### Exact Block Coordinates (Relative to Altar at `(0, 0, 0)`)
 
-- **Tier I -- Lesser Circle (`5x5`)**:
-  - `(0, -1, 0)`: `1x` **Crying Obsidian** (directly beneath the Voodoo Altar)
-  - `(+-2, -1, 0)`, `(0, -1, +-2)`, `(+-2, -1, +-2)`: `8x` **Obsidian** (floor ring)
-  - `(+-2, 0, +-2)`: `4x` **Lit Candle** (any dye color, must be lit!)
-  - `(+-2, 0, 0)`, `(0, 0, +-2)`: `4x` **Soul Lantern**
-- **Tier II -- Greater Circle (`7x7`)** *(requires Tier I)*:
-  - `(+-3, 0, +-3)` and `(+-3, 1, +-3)`: `8x` **Obsidian** (`4` two-block-tall pillars)
-  - `(+-3, 0, 0)`, `(0, 0, +-3)`: `4x` **Gold Block**
-  - `(+-2, 0, +-1)`, `(+-1, 0, +-2)`: `8x` **Redstone Dust**
-- **Tier III -- Abyssal Circle (`9x9`)** *(requires Tier I & Tier II)*:
-  - `(+-3, 2, +-3)`: `4x` **Diamond Block** (capping the `4` Tier II Obsidian pillars)
-  - `(+-4, 0, +-4)`, `(+-4, 1, +-4)`, `(+-4, 2, +-4)`: `12x` **Crying Obsidian** (`4` three-block-tall outer pillars)
-  - `(+-4, 3, +-4)`: `4x` **Wither Skeleton Skull** (topping each outer Crying Obsidian pillar)
-  - `(+-4, -1, 0)`, `(0, -1, +-4)`: `4x` **Soul Sand** or **Soul Soil**
-  - `(+-4, 0, 0)`, `(0, 0, +-4)`: `4x` **Soul Fire** (lit atop the 4 Soul Sand/Soil braziers)
+- **Tier I -- Bayou Circle (`5x5`)**:
+  - `(0, -1, 0)`: `1x` **Muddy Mangrove Roots** *(or Mangrove Roots, directly beneath the Voodoo Altar)*
+  - `(+-1, -1, +-1)`: `4x` **Moss Block** *(inner mossy floor pads)*
+  - `(+-2, -1, 0)`, `(0, -1, +-2)`: `4x` **Mossy Cobblestone** *(or Mossy Stone Bricks)*
+  - `(+-2, 0, +-2)`: `4x` **Mangrove Log** *(also accepts Dark Oak or Oak Log/Wood stumps)*
+  - `(+-2, +1, +-2)`: `4x` **Lit Candle** *(any dye color, placed atop each stump and lit!)*
+- **Tier II -- Swamp Coven (`7x7`)** *(requires Tier I)*:
+  - `(+-3, -1, 0)`, `(0, -1, +-3)`: `4x` **Moss Block** *(beneath the 4 cauldrons)*
+  - `(+-3, 0, 0)`, `(0, 0, +-3)`: `4x` **Water Cauldron** *(must contain water!)*
+  - `(+-3, -1, +-3)`: `4x` **Muddy Mangrove Roots** *(or Mangrove Roots)*
+  - `(+-3, 0, +-3)`: `4x` **Mangrove Roots**
+  - `(+-3, +1, +-3)`: `4x` **Soul Lantern** *(perched atop each Mangrove Roots post)*
+- **Tier III -- Abyssal Bayou (`9x9`)** *(requires Tier I & Tier II)*:
+  - `(+-4, -1, 0)`, `(0, -1, +-4)`: `4x` **Mossy Cobblestone** *(or Mossy Stone Bricks)*
+  - `(+-4, 0, 0)`, `(0, 0, +-4)`: `4x` **Lit Soul Campfire** *(must be lit!)*
+  - `(+-4, 0, +-4)`: `4x` **Mangrove Roots** *(totem pillar base)*
+  - `(+-4, +1, +-4)`: `4x` **Mangrove Log** *(or Dark Oak/Oak Log)*
+  - `(+-4, +2, +-4)`: `4x` **Stripped Mangrove Log** *(also accepts Stripped Mangrove Wood or Mangrove Planks)*
+  - `(+-4, +3, +-4)`: `4x` **Wither Skeleton Skull** *(crowning each totem pillar)*
+  - `(+-1, 0, +-1)`: `4x` **Swamp Flora** *(atop the 4 Tier I Moss Blocks: Fern, Large Fern, Blue Orchid, Wither Rose, Red/Brown Mushroom, Sweet Berry Bush, Mangrove Propagule, or potted variants)*
 
 ### Top-Down Blueprint Diagrams
 
@@ -38,40 +43,41 @@ All block offsets `(dx, dy, dz)` are relative to the **Voodoo Altar** at `(0, 0,
 
 ```text
 z\x  -4 -3 -2 -1  0 +1 +2 +3 +4
--4    .  .  .  .  U  .  .  .  .
--3    .  .  .  .  .  .  .  .  .
--2    .  .  O  .  O  .  O  .  .
--1    .  .  .  .  .  .  .  .  .
- 0    U  .  O  .  C  .  O  .  U
-+1    .  .  .  .  .  .  .  .  .
-+2    .  .  O  .  O  .  O  .  .
-+3    .  .  .  .  .  .  .  .  .
-+4    .  .  .  .  U  .  .  .  .
+-4    .  .  .  .  S  .  .  .  .
+-3    .  R  .  .  M  .  .  R  .
+-2    .  .  .  .  S  .  .  .  .
+-1    .  .  .  M  .  M  .  .  .
+ 0    S  M  S  .  R  .  S  M  S
++1    .  .  .  M  .  M  .  .  .
++2    .  .  .  .  S  .  .  .  .
++3    .  R  .  .  M  .  .  R  .
++4    .  .  .  .  S  .  .  .  .
 ```
 
-- `C` = Crying Obsidian (Tier I) | `O` = Obsidian (Tier I) | `U` = Soul Sand or Soul Soil (Tier III)
+- `R` = Muddy Mangrove Roots (Tier I center, Tier II mid-corners) | `M` = Moss Block (Tier I inner pads, Tier II cardinals) | `S` = Mossy Cobblestone (Tier I inner cardinals, Tier III outer cardinals)
 
-#### Altar Layer (`y = 0`) & Pillar Heights (`y = +1..+3`)
+#### Altar Layer (`y = 0`) & Totem Heights (`y = +1..+3`)
 
 ```text
 z\x  -4 -3 -2 -1  0 +1 +2 +3 +4
--4    P  .  .  .  F  .  .  .  P
--3    .  B  .  .  G  .  .  B  .
--2    .  .  K  r  L  r  K  .  .
--1    .  .  r  .  .  .  r  .  .
- 0    F  G  L  .  A  .  L  G  F
-+1    .  .  r  .  .  .  r  .  .
-+2    .  .  K  r  L  r  K  .  .
-+3    .  B  .  .  G  .  .  B  .
-+4    P  .  .  .  F  .  .  .  P
+-4    T  .  .  .  F  .  .  .  T
+-3    .  L  .  .  W  .  .  L  .
+-2    .  .  K  .  .  .  K  .  .
+-1    .  .  .  p  .  p  .  .  .
+ 0    F  W  .  .  A  .  .  W  F
++1    .  .  .  p  .  p  .  .  .
++2    .  .  K  .  .  .  K  .  .
++3    .  L  .  .  W  .  .  L  .
++4    T  .  .  .  F  .  .  .  T
 ```
 
 - `A` = **Voodoo Altar** at `(0, 0, 0)`
-- `K` = **Lit Candle** (Tier I) | `L` = **Soul Lantern** (Tier I)
-- `r` = **Redstone Dust** (Tier II) | `G` = **Gold Block** (Tier II)
-- `B` = **Inner Pillar** -- Tier II: `2x` Obsidian (`y = 0..+1`) | Tier III: add `1x` Diamond Block cap at `y = +2`
-- `F` = **Soul Fire** (Tier III, lit atop `U` Soul Sand/Soil)
-- `P` = **Outer Pillar** -- Tier III: `3x` Crying Obsidian (`y = 0..+2`) topped with `1x` Wither Skeleton Skull at `y = +3`
+- `K` = **Candle Stump** (Tier I): Mangrove Log (`y = 0`) + **Lit Candle** (`y = +1`)
+- `W` = **Water Cauldron** (Tier II, `y = 0`, filled with water!)
+- `L` = **Rooted Lantern Post** (Tier II): Mangrove Roots (`y = 0`) + **Soul Lantern** (`y = +1`)
+- `F` = **Lit Soul Campfire** (Tier III, `y = 0`)
+- `p` = **Swamp Flora** (Tier III, `y = 0`, Fern / Blue Orchid / Mushroom / etc. on Tier I Moss Blocks)
+- `T` = **Bayou Totem Pillar** (Tier III): Mangrove Roots (`y = 0`) + Mangrove Log (`y = +1`) + Stripped Mangrove Log (`y = +2`) + **Wither Skeleton Skull** (`y = +3`)
 
 ---
 
@@ -86,8 +92,8 @@ You never need to memorize coordinates or tab out to build a Ritual Circle -- Vo
   - **Real Item Icon Checklists**: Right-hand pages list exact block counts and all Occult Ritual catalysts with real Minecraft item icons.
 - **In-World 3D Ghost-Block Hologram** *(Right-Click any Voodoo Altar with the Grimoire)*:
   - Cycles a live pulsing full-bright **3D ghost-block hologram** directly in the world around the altar: **`Tier I (5x5)` -> `Tier II (7x7)` -> `Tier III (9x9)` -> `Off`** (works even if the altar already holds an effigy, doll, or ward while no ritual is active).
-  - Shows **only the missing blocks** at their exact coordinates (and renders a floating **Flint & Steel** above unlit candles or unlit Soul Sand/Soil) -- each ghost block vanishes as you place and light the real block, and completing the circle triggers an XP chime + `END_ROD` burst and automatically clears the hologram!
-  - **Creative Mode Auto-Build**: While in Creative mode, cycle the Grimoire hologram to your desired tier (`Tier I`, `II`, or `III`), then **Sneak + Right-Click** the Voodoo Altar with the Grimoire to instantly construct the entire Ritual Circle (with lit Candles and burning Soul Fire)!
+  - Shows **only the missing blocks** at their exact coordinates (and renders a floating **Flint & Steel** above unlit Candles / unlit Soul Campfires, or a floating **Water Bucket** above empty Cauldrons) -- each ghost block vanishes as you place and activate the real block, and completing the circle triggers an XP chime + `END_ROD` burst and automatically clears the hologram!
+  - **Creative Mode Auto-Build**: While in Creative mode, cycle the Grimoire hologram to your desired tier (`Tier I`, `II`, or `III`), then **Sneak + Right-Click** the Voodoo Altar with the Grimoire to instantly construct the entire Bayou Ritual Circle (with lit Candles, filled Water Cauldrons, lit Soul Campfires, Swamp Flora, and Totem Pillars)!
   - *(No Grimoire on hand? **Sneak + Right-Click** an empty Voodoo Altar with an empty hand to inspect your tier and automatically project the next tier's 3D hologram!)*
 
 ---

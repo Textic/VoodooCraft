@@ -35,18 +35,37 @@ public class MinecraftClientTickMixin {
             while (mc.options.keySwapOffhand.consumeClick()) {
                 // Swallow victim offhand swaps while possessed
             }
+            while (mc.options.keyPickItem.consumeClick()) {
+                // Swallow victim pick-block while possessed
+            }
+            for (int i = 0; i < mc.options.keyHotbarSlots.length; i++) {
+                while (mc.options.keyHotbarSlots[i].consumeClick()) {
+                    // Swallow victim hotbar slot keys while possessed
+                }
+            }
         } else if (VoodooCraftClient.isPuppetCaster()) {
+            boolean controllingPlayer = VoodooCraftClient.isControllingPlayer();
             if (!VoodooCraftClient.hasOpenScreen(mc)) {
                 boolean pressedInventory = false;
                 while (mc.options.keyInventory.consumeClick()) {
                     pressedInventory = true;
                 }
-                if (pressedInventory) {
+                if (pressedInventory && controllingPlayer) {
                     VoodooCraftClient.queueOpenVictimInventory();
                 }
             }
             while (mc.options.keySwapOffhand.consumeClick()) {
                 // Prevent swapping the caster's own offhand at the Altar
+            }
+            while (mc.options.keyPickItem.consumeClick()) {
+                // Prevent pick-block from mutating the caster's hotbar at the Altar
+            }
+            if (!controllingPlayer) {
+                for (int i = 0; i < mc.options.keyHotbarSlots.length; i++) {
+                    while (mc.options.keyHotbarSlots[i].consumeClick()) {
+                        // Prevent changing held items via 1-9 while controlling a non-player mob
+                    }
+                }
             }
         }
     }

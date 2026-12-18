@@ -21,9 +21,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /*import net.minecraft.client.gui.GuiGraphics;
 *///?}
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -69,6 +71,33 @@ public final class VoodooCraftClient {
 
     public static boolean isBeingPossessed() {
         return puppetMode == PuppetStatePayload.MODE_VICTIM;
+    }
+
+    public static boolean isControllingPlayer() {
+        if (puppetMode != PuppetStatePayload.MODE_CASTER) {
+            return false;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.level == null) {
+            return false;
+        }
+        return mc.level.getEntity(puppetTargetEntityId) instanceof Player;
+    }
+
+    public static boolean isControllingMob() {
+        return puppetMode == PuppetStatePayload.MODE_CASTER && !isControllingPlayer();
+    }
+
+    public static boolean shouldBlockHotbarInput() {
+        return isBeingPossessed() || isControllingMob();
+    }
+
+    public static Entity getPuppetTargetEntity() {
+        if (puppetMode != PuppetStatePayload.MODE_CASTER || puppetTargetEntityId < 0) {
+            return null;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        return (mc != null && mc.level != null) ? mc.level.getEntity(puppetTargetEntityId) : null;
     }
 
     public static String getPuppetDisplayName() {
@@ -180,9 +209,12 @@ public final class VoodooCraftClient {
             savedCasterHotbarSlot = getSelectedHotbarSlot(mc.player);
             Entity target = mc.level.getEntity(puppetTargetEntityId);
             if (target != null && target.isAlive()) {
-                // Start caster look aligned with puppet's current facing so camera doesn't snap awkwardly
-                mc.player.setYRot(target.getYRot());
-                mc.player.yRotO = target.getYRot();
+                // Start caster look aligned with puppet's current facing (EnderDragon's yRot is reversed by 180 deg)
+                float initialYaw = target instanceof EnderDragon
+                        ? Mth.wrapDegrees(target.getYRot() + 180.0f)
+                        : target.getYRot();
+                mc.player.setYRot(initialYaw);
+                mc.player.yRotO = initialYaw;
                 mc.player.setXRot(target.getXRot());
                 mc.player.xRotO = target.getXRot();
             }
@@ -254,6 +286,21 @@ public final class VoodooCraftClient {
         }
     }
 
+    public static void syncPuppetCameraPostRender() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null || mc.level == null || puppetMode != PuppetStatePayload.MODE_CASTER) {
+            return;
+        }
+        Entity target = mc.level.getEntity(puppetTargetEntityId);
+        if (target instanceof EnderDragon dragon && dragon.isAlive()) {
+            // Restore EnderDragon's 180-degree reversed model yaw right after Camera reads forward look
+            float dragonYaw = Mth.wrapDegrees(mc.player.getYRot() + 180.0f);
+            applyInstantRotation(dragon, dragonYaw, mc.player.getXRot());
+            dragon.yBodyRot = dragonYaw;
+            dragon.yBodyRotO = dragonYaw;
+        }
+    }
+
     private static void applyInstantRotation(Entity entity, float yRot, float xRot) {
         entity.setYRot(yRot);
         entity.yRotO = yRot;
@@ -305,11 +352,22 @@ public final class VoodooCraftClient {
                 mc.setCameraEntity(target);
             }
             cameraAttachedByVoodoo = true;
-            applyInstantRotation(target, mc.player.getYRot(), mc.player.getXRot());
+            float tickYaw = target instanceof EnderDragon
+                    ? Mth.wrapDegrees(mc.player.getYRot() + 180.0f)
+                    : mc.player.getYRot();
+            applyInstantRotation(target, tickYaw, mc.player.getXRot());
+            if (target instanceof EnderDragon dragon) {
+                dragon.yBodyRot = tickYaw;
+                dragon.yBodyRotO = tickYaw;
+            }
             if (target instanceof Player remoteVictim && initializedVictimSlot) {
                 int slot = getSelectedHotbarSlot(mc.player);
                 setSelectedHotbarSlot(remoteVictim, slot);
                 selectedSlot = (byte) slot;
+            } else if (!(target instanceof Player) && savedCasterHotbarSlot >= 0
+                    && getSelectedHotbarSlot(mc.player) != savedCasterHotbarSlot) {
+                // Keep the caster's own hotbar slot locked while piloting a non-player mob
+                setSelectedHotbarSlot(mc.player, savedCasterHotbarSlot);
             }
         }
 

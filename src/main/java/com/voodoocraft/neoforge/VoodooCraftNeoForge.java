@@ -8,6 +8,7 @@ import com.voodoocraft.registry.ModBlocks;
 import com.voodoocraft.registry.ModCreativeTab;
 import com.voodoocraft.registry.ModDataComponents;
 import com.voodoocraft.registry.ModItems;
+import com.voodoocraft.registry.ModMenus;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
@@ -20,6 +21,7 @@ public final class VoodooCraftNeoForge {
         ModBlocks.register(modBus);
         ModBlockEntities.register(modBus);
         ModItems.register(modBus);
+        ModMenus.register(modBus);
         ModCreativeTab.register(modBus);
         ModNetworking.register(modBus);
         VoodooCraft.initCommon();

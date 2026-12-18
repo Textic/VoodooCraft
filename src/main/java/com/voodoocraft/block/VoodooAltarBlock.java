@@ -80,9 +80,8 @@ public class VoodooAltarBlock extends BaseEntityBlock {
     public static final IntegerProperty CIRCLE_TIER = IntegerProperty.create("circle_tier", 0, 3);
 
     private static final VoxelShape SHAPE = Shapes.or(
-            Block.box(1.0, 0.0, 1.0, 15.0, 3.0, 15.0),
-            Block.box(3.0, 3.0, 3.0, 13.0, 10.0, 13.0),
-            Block.box(0.0, 10.0, 0.0, 16.0, 13.0, 16.0)
+            Block.box(1.0, 0.0, 1.0, 15.0, 9.0, 15.0),
+            Block.box(2.0, 8.5, 2.0, 14.0, 15.5, 14.0)
     );
 
     //? if <26.3 {

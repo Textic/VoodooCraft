@@ -30,22 +30,27 @@ TARGETS: list[tuple[str, str, int]] = [
 
 EXPECTED_MIXINS = {
     "BedSleepMixin",
+    "EnderDragonAiMixin",
     "ItemEntityMixin",
     "LivingEntityDeathMixin",
     "MobAiSuppressionMixin",
     "PlayerDropMixin",
     "PlayerInteractMixin",
     "PlayerJoinMixin",
+    "PlayerListBroadcastMixin",
     "ServerTickMixin",
     "SplashPotionMixin",
+    "WitherBossAiMixin",
 }
 
 EXPECTED_CLIENT_MIXINS = {
     "client.MinecraftClientTickMixin",
     "client.PuppetCameraMixin",
     "client.PuppetEntityTurnMixin",
+    "client.PuppetHandMixin",
     "client.PuppetHudMixin",
     "client.PuppetKeyboardInputMixin",
+    "client.PuppetScrollMixin",
     "client.PuppetSelfVisibilityMixin",
 }
 
@@ -67,11 +72,14 @@ EXPECTED_ITEM_PNGS = {
 }
 
 EXPECTED_BLOCK_PNGS = {
+    "assets/voodoocraft/textures/block/bayou_moss.png",
+    "assets/voodoocraft/textures/block/bayou_mushroom.png",
     "assets/voodoocraft/textures/block/voodoo_altar_bottom.png",
     "assets/voodoocraft/textures/block/voodoo_altar_cloth.png",
     "assets/voodoocraft/textures/block/voodoo_altar_side.png",
     "assets/voodoocraft/textures/block/voodoo_altar_top.png",
     "assets/voodoocraft/textures/block/ward_table_bottom.png",
+    "assets/voodoocraft/textures/block/ward_table_ring.png",
     "assets/voodoocraft/textures/block/ward_table_side.png",
     "assets/voodoocraft/textures/block/ward_table_top.png",
 }
@@ -271,7 +279,7 @@ def verify_jar(jar_path: Path, mc_version: str, loader: str, expected_major: int
             if cls_path not in name_set:
                 errors.append(f"missing compiled client mixin class: {cls_path}")
 
-        # 5. Textures: 14x 32x32 RGBA item PNGs and 7x 16x16 RGBA block PNGs
+        # 5. Textures: 14x 32x32 RGBA item PNGs and 10x 32x32 RGBA block PNGs
         for png in sorted(EXPECTED_ITEM_PNGS):
             if png not in name_set:
                 errors.append(f"missing item texture: {png}")
@@ -284,9 +292,17 @@ def verify_jar(jar_path: Path, mc_version: str, loader: str, expected_major: int
             if png not in name_set:
                 errors.append(f"missing block texture: {png}")
             else:
-                issue = check_png_rgba(zf.read(png), 16)
+                issue = check_png_rgba(zf.read(png), 32)
                 if issue:
                     errors.append(f"{png}: {issue}")
+
+        gui_png = "assets/voodoocraft/textures/gui/puppet_inventory.png"
+        if gui_png not in name_set:
+            errors.append(f"missing GUI texture: {gui_png}")
+        else:
+            issue = check_png_rgba(zf.read(gui_png), 256)
+            if issue:
+                errors.append(f"{gui_png}: {issue}")
 
         # 5b. Ward Table & Voodoo Grimoire model/resource JSONs
         extra_jsons = set(EXPECTED_WARD_TABLE_JSONS)

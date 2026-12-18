@@ -30,6 +30,13 @@ public abstract class PuppetCameraMixin {
             VoodooCraftClient.syncPuppetCameraPreRender();
         }
     }
+
+    @Inject(method = "update", at = @At("TAIL"))
+    private void voodoocraft$postCameraUpdate(DeltaTracker deltaTracker, CallbackInfo ci) {
+        if (VoodooCraftClient.isPuppetActive()) {
+            VoodooCraftClient.syncPuppetCameraPostRender();
+        }
+    }
     //?} else if >=1.21.11 {
     /*@Inject(method = "setup", at = @At("HEAD"))
     private void voodoocraft$preCameraSetup(Level level, Entity entity, boolean detached, boolean thirdPersonReverse,
@@ -38,12 +45,28 @@ public abstract class PuppetCameraMixin {
             VoodooCraftClient.syncPuppetCameraPreRender();
         }
     }
+
+    @Inject(method = "setup", at = @At("TAIL"))
+    private void voodoocraft$postCameraSetup(Level level, Entity entity, boolean detached, boolean thirdPersonReverse,
+                                             float partialTick, CallbackInfo ci) {
+        if (VoodooCraftClient.isPuppetActive()) {
+            VoodooCraftClient.syncPuppetCameraPostRender();
+        }
+    }
     *///?} else {
     /*@Inject(method = "setup", at = @At("HEAD"))
     private void voodoocraft$preCameraSetup(BlockGetter level, Entity entity, boolean detached, boolean thirdPersonReverse,
                                             float partialTick, CallbackInfo ci) {
         if (VoodooCraftClient.isPuppetActive()) {
             VoodooCraftClient.syncPuppetCameraPreRender();
+        }
+    }
+
+    @Inject(method = "setup", at = @At("TAIL"))
+    private void voodoocraft$postCameraSetup(BlockGetter level, Entity entity, boolean detached, boolean thirdPersonReverse,
+                                             float partialTick, CallbackInfo ci) {
+        if (VoodooCraftClient.isPuppetActive()) {
+            VoodooCraftClient.syncPuppetCameraPostRender();
         }
     }
     *///?}

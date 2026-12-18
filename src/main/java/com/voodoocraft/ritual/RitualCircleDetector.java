@@ -9,7 +9,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
@@ -21,12 +23,15 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * Scans the 3-tier Occult Ritual Circle multiblock around a Voodoo Altar:
+ * Scans the 3-tier Bayou Voodoo Occult Ritual Circle multiblock around a Voodoo Altar:
  * <ul>
- *     <li>Tier 1 (Lesser, 5x5): Crying Obsidian core, 8 Obsidian ring stones, 4 Lit Candles, 4 Soul Lanterns.</li>
- *     <li>Tier 2 (Greater, 7x7): 4 two-block Obsidian pillars, 4 Gold Blocks, 8 Redstone Dust traces.</li>
- *     <li>Tier 3 (Abyssal, 9x9): 4 Diamond Block caps, 4 three-block Crying Obsidian pillars,
- *         4 Wither Skeleton Skulls, 4 Soul Sand/Soil braziers, 4 Soul Fire flames.</li>
+ *     <li>Tier 1 (Bayou Circle, 5x5, 17 blocks): Muddy Mangrove Roots core, 4 Moss Blocks,
+ *         4 Mossy Cobblestone stepping stones, 4 Mangrove Log stumps topped with 4 Lit Candles.</li>
+ *     <li>Tier 2 (Swamp Coven, 7x7, +20 blocks): 4 Moss Blocks under 4 Water Cauldrons,
+ *         4 Muddy Mangrove Roots under 4 Mangrove Roots topped with 4 Soul Lanterns.</li>
+ *     <li>Tier 3 (Abyssal Bayou, 9x9, +28 blocks): 4 Mossy Cobblestone hearths under 4 Lit Soul Campfires,
+ *         4 three-block Mangrove totem pillars (Mangrove Roots, Mangrove Log, Stripped Mangrove Log)
+ *         crowned with 4 Wither Skeleton Skulls, and 4 inner Swamp Flora offerings on the Moss pads.</li>
  * </ul>
  */
 public final class RitualCircleDetector {
@@ -54,6 +59,68 @@ public final class RitualCircleDetector {
         }
     }
 
+    private static final Predicate<BlockState> MUDDY_OR_MANGROVE_ROOTS = state ->
+            state.is(Blocks.MUDDY_MANGROVE_ROOTS) || state.is(Blocks.MANGROVE_ROOTS);
+
+    private static final Predicate<BlockState> MOSS_BLOCK = state ->
+            state.is(Blocks.MOSS_BLOCK);
+
+    private static final Predicate<BlockState> MOSSY_STONE = state ->
+            state.is(Blocks.MOSSY_COBBLESTONE) || state.is(Blocks.MOSSY_STONE_BRICKS);
+
+    private static final Predicate<BlockState> BAYOU_LOG = state ->
+            state.is(Blocks.MANGROVE_LOG)
+                    || state.is(Blocks.MANGROVE_WOOD)
+                    || state.is(Blocks.DARK_OAK_LOG)
+                    || state.is(Blocks.DARK_OAK_WOOD)
+                    || state.is(Blocks.OAK_LOG)
+                    || state.is(Blocks.OAK_WOOD);
+
+    private static final Predicate<BlockState> STRIPPED_MANGROVE = state ->
+            state.is(Blocks.STRIPPED_MANGROVE_LOG)
+                    || state.is(Blocks.STRIPPED_MANGROVE_WOOD)
+                    || state.is(Blocks.MANGROVE_PLANKS);
+
+    private static final Predicate<BlockState> LIT_CANDLE = state ->
+            state.getBlock() instanceof CandleBlock
+                    && state.hasProperty(CandleBlock.LIT)
+                    && state.getValue(CandleBlock.LIT);
+
+    private static final Predicate<BlockState> WATER_CAULDRON = state ->
+            state.is(Blocks.WATER_CAULDRON)
+                    && (!state.hasProperty(LayeredCauldronBlock.LEVEL)
+                    || state.getValue(LayeredCauldronBlock.LEVEL) > 0);
+
+    private static final Predicate<BlockState> MANGROVE_ROOTS = state ->
+            state.is(Blocks.MANGROVE_ROOTS);
+
+    private static final Predicate<BlockState> SOUL_LANTERN = state ->
+            state.is(Blocks.SOUL_LANTERN);
+
+    private static final Predicate<BlockState> LIT_SOUL_CAMPFIRE = state ->
+            state.is(Blocks.SOUL_CAMPFIRE)
+                    && state.hasProperty(CampfireBlock.LIT)
+                    && state.getValue(CampfireBlock.LIT);
+
+    private static final Predicate<BlockState> WITHER_SKULL = state ->
+            state.is(Blocks.WITHER_SKELETON_SKULL);
+
+    private static final Predicate<BlockState> SWAMP_FLORA = state ->
+            state.is(Blocks.FERN)
+                    || state.is(Blocks.LARGE_FERN)
+                    || state.is(Blocks.BLUE_ORCHID)
+                    || state.is(Blocks.WITHER_ROSE)
+                    || state.is(Blocks.RED_MUSHROOM)
+                    || state.is(Blocks.BROWN_MUSHROOM)
+                    || state.is(Blocks.SWEET_BERRY_BUSH)
+                    || state.is(Blocks.MANGROVE_PROPAGULE)
+                    || state.is(Blocks.POTTED_FERN)
+                    || state.is(Blocks.POTTED_BLUE_ORCHID)
+                    || state.is(Blocks.POTTED_WITHER_ROSE)
+                    || state.is(Blocks.POTTED_RED_MUSHROOM)
+                    || state.is(Blocks.POTTED_BROWN_MUSHROOM)
+                    || state.is(Blocks.POTTED_MANGROVE_PROPAGULE);
+
     private static final List<Requirement> TIER_1_REQUIREMENTS = buildTier1Requirements();
     private static final List<Requirement> TIER_2_REQUIREMENTS = buildTier2Requirements();
     private static final List<Requirement> TIER_3_REQUIREMENTS = buildTier3Requirements();
@@ -63,101 +130,75 @@ public final class RitualCircleDetector {
 
     private static List<Requirement> buildTier1Requirements() {
         List<Requirement> list = new ArrayList<>(17);
-        Predicate<BlockState> cryingObsidian = state -> state.is(Blocks.CRYING_OBSIDIAN);
-        Predicate<BlockState> obsidian = state -> state.is(Blocks.OBSIDIAN);
-        Predicate<BlockState> litCandle = state -> state.getBlock() instanceof CandleBlock
-                && state.hasProperty(CandleBlock.LIT)
-                && state.getValue(CandleBlock.LIT);
-        Predicate<BlockState> soulLantern = state -> state.is(Blocks.SOUL_LANTERN);
 
-        // Center beneath altar
-        list.add(new Requirement(0, -1, 0, 1, "Crying Obsidian", () -> Items.CRYING_OBSIDIAN, cryingObsidian));
+        // Center beneath altar: gnarled muddy mangrove roots
+        list.add(new Requirement(0, -1, 0, 1, "Muddy Mangrove Roots", () -> Items.MUDDY_MANGROVE_ROOTS, MUDDY_OR_MANGROVE_ROOTS));
 
-        // 8 Obsidian ring blocks at radius 2, y - 1
-        int[][] obsidianOffsets = {
-                {-2, -1, 0}, {2, -1, 0}, {0, -1, -2}, {0, -1, 2},
-                {-2, -1, -2}, {-2, -1, 2}, {2, -1, -2}, {2, -1, 2}
-        };
-        for (int[] off : obsidianOffsets) {
-            list.add(new Requirement(off[0], off[1], off[2], 1, "Obsidian", () -> Items.OBSIDIAN, obsidian));
+        // 4 Moss Blocks surrounding the altar at (+-1, -1, +-1) (also host Tier 3 Swamp Flora above)
+        int[][] innerDiagonals = {{-1, -1}, {-1, 1}, {1, -1}, {1, 1}};
+        for (int[] off : innerDiagonals) {
+            list.add(new Requirement(off[0], -1, off[1], 1, "Moss Block", () -> Items.MOSS_BLOCK, MOSS_BLOCK));
         }
 
-        // 4 Lit Candles at corners (+-2, 0, +-2)
-        int[][] candleOffsets = {
-                {-2, 0, -2}, {-2, 0, 2}, {2, 0, -2}, {2, 0, 2}
-        };
-        for (int[] off : candleOffsets) {
-            list.add(new Requirement(off[0], off[1], off[2], 1, "Lit Candle", () -> Items.CANDLE, litCandle));
+        // 4 Mossy Cobblestone stepping stones at cardinals (+-2, -1, 0) & (0, -1, +-2)
+        int[][] innerCardinals = {{-2, 0}, {2, 0}, {0, -2}, {0, 2}};
+        for (int[] off : innerCardinals) {
+            list.add(new Requirement(off[0], -1, off[1], 1, "Mossy Cobblestone", () -> Items.MOSSY_COBBLESTONE, MOSSY_STONE));
         }
 
-        // 4 Soul Lanterns at cardinals (+-2, 0, 0) & (0, 0, +-2)
-        int[][] lanternOffsets = {
-                {-2, 0, 0}, {2, 0, 0}, {0, 0, -2}, {0, 0, 2}
-        };
-        for (int[] off : lanternOffsets) {
-            list.add(new Requirement(off[0], off[1], off[2], 1, "Soul Lantern", () -> Items.SOUL_LANTERN, soulLantern));
+        // 4 Mangrove Log stumps at (+-2, 0, +-2) topped with 4 Lit Candles at (+-2, +1, +-2)
+        int[][] candleStumps = {{-2, -2}, {-2, 2}, {2, -2}, {2, 2}};
+        for (int[] off : candleStumps) {
+            list.add(new Requirement(off[0], 0, off[1], 1, "Mangrove Log", () -> Items.MANGROVE_LOG, BAYOU_LOG));
+            list.add(new Requirement(off[0], 1, off[1], 1, "Lit Candle", () -> Items.CANDLE, LIT_CANDLE));
         }
         return List.copyOf(list);
     }
 
     private static List<Requirement> buildTier2Requirements() {
         List<Requirement> list = new ArrayList<>(20);
-        Predicate<BlockState> obsidian = state -> state.is(Blocks.OBSIDIAN);
-        Predicate<BlockState> goldBlock = state -> state.is(Blocks.GOLD_BLOCK);
-        Predicate<BlockState> redstone = state -> state.is(Blocks.REDSTONE_WIRE);
 
-        // 4 two-block Obsidian pillars at (+-3, 0..1, +-3)
-        int[][] corners = {{-3, -3}, {-3, 3}, {3, -3}, {3, 3}};
-        for (int[] c : corners) {
-            list.add(new Requirement(c[0], 0, c[1], 2, "Obsidian", () -> Items.OBSIDIAN, obsidian));
-            list.add(new Requirement(c[0], 1, c[1], 2, "Obsidian", () -> Items.OBSIDIAN, obsidian));
+        // 4 Moss Blocks at (+-3, -1, 0) & (0, -1, +-3) beneath 4 Water Cauldrons at y=0
+        int[][] midCardinals = {{-3, 0}, {3, 0}, {0, -3}, {0, 3}};
+        for (int[] off : midCardinals) {
+            list.add(new Requirement(off[0], -1, off[1], 2, "Moss Block", () -> Items.MOSS_BLOCK, MOSS_BLOCK));
+            list.add(new Requirement(off[0], 0, off[1], 2, "Water Cauldron", () -> Items.CAULDRON, WATER_CAULDRON));
         }
 
-        // 4 Gold Blocks at cardinals (+-3, 0, 0) & (0, 0, +-3)
-        int[][] goldOffsets = {{-3, 0, 0}, {3, 0, 0}, {0, 0, -3}, {0, 0, 3}};
-        for (int[] off : goldOffsets) {
-            list.add(new Requirement(off[0], off[1], off[2], 2, "Gold Block", () -> Items.GOLD_BLOCK, goldBlock));
-        }
-
-        // 8 Redstone Wire traces at (+-2, 0, +-1) & (+-1, 0, +-2)
-        int[][] wireOffsets = {
-                {-2, 0, -1}, {-2, 0, 1}, {2, 0, -1}, {2, 0, 1},
-                {-1, 0, -2}, {1, 0, -2}, {-1, 0, 2}, {1, 0, 2}
-        };
-        for (int[] off : wireOffsets) {
-            list.add(new Requirement(off[0], off[1], off[2], 2, "Redstone Dust", () -> Items.REDSTONE, redstone));
+        // 4 Rooted Lantern Posts at (+-3, -1..+1, +-3): Muddy Roots -> Mangrove Roots -> Soul Lantern
+        int[][] midCorners = {{-3, -3}, {-3, 3}, {3, -3}, {3, 3}};
+        for (int[] c : midCorners) {
+            list.add(new Requirement(c[0], -1, c[1], 2, "Muddy Mangrove Roots", () -> Items.MUDDY_MANGROVE_ROOTS, MUDDY_OR_MANGROVE_ROOTS));
+            list.add(new Requirement(c[0], 0, c[1], 2, "Mangrove Roots", () -> Items.MANGROVE_ROOTS, MANGROVE_ROOTS));
+            list.add(new Requirement(c[0], 1, c[1], 2, "Soul Lantern", () -> Items.SOUL_LANTERN, SOUL_LANTERN));
         }
         return List.copyOf(list);
     }
 
     private static List<Requirement> buildTier3Requirements() {
         List<Requirement> list = new ArrayList<>(28);
-        Predicate<BlockState> diamondBlock = state -> state.is(Blocks.DIAMOND_BLOCK);
-        Predicate<BlockState> cryingObsidian = state -> state.is(Blocks.CRYING_OBSIDIAN);
-        Predicate<BlockState> witherSkull = state -> state.is(Blocks.WITHER_SKELETON_SKULL);
-        Predicate<BlockState> soulSoilOrSand = state -> state.is(Blocks.SOUL_SAND) || state.is(Blocks.SOUL_SOIL);
-        Predicate<BlockState> soulFire = state -> state.is(Blocks.SOUL_FIRE);
 
-        // 4 Diamond Blocks capping the Tier 2 Obsidian pillars at (+-3, 2, +-3)
-        int[][] innerCorners = {{-3, -3}, {-3, 3}, {3, -3}, {3, 3}};
-        for (int[] c : innerCorners) {
-            list.add(new Requirement(c[0], 2, c[1], 3, "Diamond Block", () -> Items.DIAMOND_BLOCK, diamondBlock));
+        // 4 Mossy Cobblestone hearths at (+-4, -1, 0) & (0, -1, +-4) beneath 4 Lit Soul Campfires at y=0
+        int[][] outerCardinals = {{-4, 0}, {4, 0}, {0, -4}, {0, 4}};
+        for (int[] c : outerCardinals) {
+            list.add(new Requirement(c[0], -1, c[1], 3, "Mossy Cobblestone", () -> Items.MOSSY_COBBLESTONE, MOSSY_STONE));
+            list.add(new Requirement(c[0], 0, c[1], 3, "Lit Soul Campfire", () -> Items.SOUL_CAMPFIRE, LIT_SOUL_CAMPFIRE));
         }
 
-        // 4 three-block Crying Obsidian pillars topped with Wither Skeleton Skulls at (+-4, 0..3, +-4)
+        // 4 Bayou Totem Pillars at (+-4, 0..+3, +-4):
+        // Mangrove Roots -> Mangrove Log -> Stripped Mangrove Log -> Wither Skeleton Skull
         int[][] outerCorners = {{-4, -4}, {-4, 4}, {4, -4}, {4, 4}};
         for (int[] c : outerCorners) {
-            list.add(new Requirement(c[0], 0, c[1], 3, "Crying Obsidian", () -> Items.CRYING_OBSIDIAN, cryingObsidian));
-            list.add(new Requirement(c[0], 1, c[1], 3, "Crying Obsidian", () -> Items.CRYING_OBSIDIAN, cryingObsidian));
-            list.add(new Requirement(c[0], 2, c[1], 3, "Crying Obsidian", () -> Items.CRYING_OBSIDIAN, cryingObsidian));
-            list.add(new Requirement(c[0], 3, c[1], 3, "Wither Skeleton Skull", () -> Items.WITHER_SKELETON_SKULL, witherSkull));
+            list.add(new Requirement(c[0], 0, c[1], 3, "Mangrove Roots", () -> Items.MANGROVE_ROOTS, MANGROVE_ROOTS));
+            list.add(new Requirement(c[0], 1, c[1], 3, "Mangrove Log", () -> Items.MANGROVE_LOG, BAYOU_LOG));
+            list.add(new Requirement(c[0], 2, c[1], 3, "Stripped Mangrove Log", () -> Items.STRIPPED_MANGROVE_LOG, STRIPPED_MANGROVE));
+            list.add(new Requirement(c[0], 3, c[1], 3, "Wither Skeleton Skull", () -> Items.WITHER_SKELETON_SKULL, WITHER_SKULL));
         }
 
-        // 4 Soul Sand/Soil braziers at (+-4, -1, 0) & (0, -1, +-4) topped with Soul Fire (lit with Flint & Steel)
-        int[][] cardinals = {{-4, 0}, {4, 0}, {0, -4}, {0, 4}};
-        for (int[] c : cardinals) {
-            list.add(new Requirement(c[0], -1, c[1], 3, "Soul Sand / Soul Soil", () -> Items.SOUL_SAND, soulSoilOrSand));
-            list.add(new Requirement(c[0], 0, c[1], 3, "Soul Fire", () -> Items.FLINT_AND_STEEL, soulFire));
+        // 4 Swamp Flora offerings growing on top of the Tier 1 inner Moss Blocks at (+-1, 0, +-1)
+        int[][] innerDiagonals = {{-1, -1}, {-1, 1}, {1, -1}, {1, 1}};
+        for (int[] off : innerDiagonals) {
+            list.add(new Requirement(off[0], 0, off[1], 3, "Swamp Flora", () -> Items.FERN, SWAMP_FLORA));
         }
         return List.copyOf(list);
     }
@@ -212,7 +253,7 @@ public final class RitualCircleDetector {
             BlockPos targetPos = altarPos.offset(req.dx(), req.dy(), req.dz());
             BlockState state = level.getBlockState(targetPos);
             if (!req.matcher().test(state)) {
-                BlueprintBlock resolved = resolveMissingBlueprint(level, altarPos, req, state);
+                BlueprintBlock resolved = resolveMissingBlueprint(req, state);
                 if (resolved != null) {
                     out.add(resolved);
                 }
@@ -221,28 +262,31 @@ public final class RitualCircleDetector {
     }
 
     /**
-     * When a candle is already placed (just unlit) or Soul Sand/Soil is already beneath a missing
-     * Soul Fire spot, show Flint & Steel in the hologram so players immediately see it needs lighting.
-     * Before Soul Sand/Soil is placed, hide the Soul Fire hologram so players place the Soul Sand
-     * first without confusing it for a Soul Torch.
+     * Provides smart interactive tool holograms when the base block is placed but needs activation:
+     * <ul>
+     *     <li>Unlit Candle -> Flint &amp; Steel</li>
+     *     <li>Empty Cauldron -> Water Bucket</li>
+     *     <li>Unlit Soul Campfire -> Flint &amp; Steel</li>
+     * </ul>
      */
-    private static BlueprintBlock resolveMissingBlueprint(Level level, BlockPos altarPos, Requirement req,
-                                                          BlockState currentState) {
+    private static BlueprintBlock resolveMissingBlueprint(Requirement req, BlockState currentState) {
         if ("Lit Candle".equals(req.label()) && currentState.getBlock() instanceof CandleBlock) {
             return new BlueprintBlock(
                     req.dx(), req.dy(), req.dz(), req.minTier(),
                     "Ignite Candle (Flint & Steel)", Items.FLINT_AND_STEEL
             );
         }
-        if ("Soul Fire".equals(req.label())) {
-            BlockState below = level.getBlockState(altarPos.offset(req.dx(), req.dy() - 1, req.dz()));
-            if (below.is(Blocks.SOUL_SAND) || below.is(Blocks.SOUL_SOIL)) {
-                return new BlueprintBlock(
-                        req.dx(), req.dy(), req.dz(), req.minTier(),
-                        "Ignite Soul Fire (Flint & Steel)", Items.FLINT_AND_STEEL
-                );
-            }
-            return null;
+        if ("Water Cauldron".equals(req.label()) && currentState.is(Blocks.CAULDRON)) {
+            return new BlueprintBlock(
+                    req.dx(), req.dy(), req.dz(), req.minTier(),
+                    "Fill Cauldron (Water Bucket)", Items.WATER_BUCKET
+            );
+        }
+        if ("Lit Soul Campfire".equals(req.label()) && currentState.is(Blocks.SOUL_CAMPFIRE)) {
+            return new BlueprintBlock(
+                    req.dx(), req.dy(), req.dz(), req.minTier(),
+                    "Ignite Soul Campfire (Flint & Steel)", Items.FLINT_AND_STEEL
+            );
         }
         return req.toBlueprintBlock();
     }
@@ -252,7 +296,7 @@ public final class RitualCircleDetector {
      * {@code altarPos} in bottom-to-top Y order (used by Creative-mode players via Sneak + Right-Click
      * with the Voodoo Grimoire while a circle hologram is active).
      *
-     * @return number of blocks placed or ignited.
+     * @return number of blocks placed or activated.
      */
     public static int autoBuildCircle(ServerLevel level, BlockPos altarPos, int targetTier) {
         if (level == null || altarPos == null || targetTier < 1) {
@@ -266,7 +310,7 @@ public final class RitualCircleDetector {
         if (targetTier >= 3) {
             all.addAll(TIER_3_REQUIREMENTS);
         }
-        // Place lower Y layers first so Candles, Redstone, Skulls, and Soul Fire have valid support below
+        // Place lower Y layers first so Candles, Lanterns, Flora, and Skulls have valid support below
         all.sort(Comparator.comparingInt(Requirement::dy));
 
         int placed = 0;
@@ -287,16 +331,20 @@ public final class RitualCircleDetector {
 
     private static BlockState defaultStateForRequirement(String label) {
         return switch (label) {
-            case "Crying Obsidian" -> Blocks.CRYING_OBSIDIAN.defaultBlockState();
-            case "Obsidian" -> Blocks.OBSIDIAN.defaultBlockState();
+            case "Muddy Mangrove Roots" -> Blocks.MUDDY_MANGROVE_ROOTS.defaultBlockState();
+            case "Moss Block" -> Blocks.MOSS_BLOCK.defaultBlockState();
+            case "Mossy Cobblestone" -> Blocks.MOSSY_COBBLESTONE.defaultBlockState();
+            case "Mangrove Log" -> Blocks.MANGROVE_LOG.defaultBlockState();
             case "Lit Candle" -> Blocks.CANDLE.defaultBlockState().setValue(CandleBlock.LIT, true);
+            case "Water Cauldron" -> Blocks.WATER_CAULDRON.defaultBlockState()
+                    .setValue(LayeredCauldronBlock.LEVEL, LayeredCauldronBlock.MAX_FILL_LEVEL);
+            case "Mangrove Roots" -> Blocks.MANGROVE_ROOTS.defaultBlockState();
             case "Soul Lantern" -> Blocks.SOUL_LANTERN.defaultBlockState();
-            case "Gold Block" -> Blocks.GOLD_BLOCK.defaultBlockState();
-            case "Redstone Dust" -> Blocks.REDSTONE_WIRE.defaultBlockState();
-            case "Diamond Block" -> Blocks.DIAMOND_BLOCK.defaultBlockState();
+            case "Lit Soul Campfire" -> Blocks.SOUL_CAMPFIRE.defaultBlockState()
+                    .setValue(CampfireBlock.LIT, true);
+            case "Stripped Mangrove Log" -> Blocks.STRIPPED_MANGROVE_LOG.defaultBlockState();
             case "Wither Skeleton Skull" -> Blocks.WITHER_SKELETON_SKULL.defaultBlockState();
-            case "Soul Sand / Soul Soil" -> Blocks.SOUL_SAND.defaultBlockState();
-            case "Soul Fire" -> Blocks.SOUL_FIRE.defaultBlockState();
+            case "Swamp Flora" -> Blocks.FERN.defaultBlockState();
             default -> null;
         };
     }
@@ -349,13 +397,13 @@ public final class RitualCircleDetector {
             double y = pos.getY() + 0.5;
             double z = pos.getZ() + 0.5;
             level.sendParticles(ParticleTypes.END_ROD, x, y, z, 4, 0.12, 0.18, 0.12, 0.01);
-            level.sendParticles(ParticleTypes.FLAME, x, y, z, 2, 0.10, 0.10, 0.10, 0.01);
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, y, z, 2, 0.10, 0.10, 0.10, 0.01);
         }
     }
 
     /**
      * Groups missing block counts into a compact human-readable summary such as
-     * {@code "4x Gold Block, 8x Redstone Dust"}.
+     * {@code "4x Water Cauldron, 4x Soul Lantern"}.
      */
     public static String formatMissingSummary(CircleScanResult result) {
         if (result == null || result.missingForNextTier().isEmpty()) {
@@ -380,9 +428,9 @@ public final class RitualCircleDetector {
      */
     public static String tierName(int tier) {
         return switch (tier) {
-            case 1 -> "Lesser Circle (Tier I)";
-            case 2 -> "Greater Circle (Tier II)";
-            case 3 -> "Abyssal Circle (Tier III)";
+            case 1 -> "Bayou Circle (Tier I)";
+            case 2 -> "Swamp Coven (Tier II)";
+            case 3 -> "Abyssal Bayou (Tier III)";
             default -> "No Circle (Tier 0)";
         };
     }
