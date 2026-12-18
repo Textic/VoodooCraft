@@ -537,9 +537,19 @@ public class VoodooAltarBlockEntity extends BlockEntity {
             int circleTier = state.hasProperty(VoodooAltarBlock.CIRCLE_TIER)
                     ? state.getValue(VoodooAltarBlock.CIRCLE_TIER) : 0;
             spawnClientTierAuraParticles(level, pos, altar, circleTier);
+            // Gentle pale-turquoise spirit mist rising out of Altar D's recessed ritual basin
+            if (altar.clientBobTicks % 14 == 0) {
+                double mx = pos.getX() + 0.5 + (level.getRandom().nextDouble() - 0.5) * 0.36;
+                double my = pos.getY() + 0.90 + level.getRandom().nextDouble() * 0.08;
+                double mz = pos.getZ() + 0.5 + (level.getRandom().nextDouble() - 0.5) * 0.36;
+                level.addParticle(
+                        altar.clientBobTicks % 28 == 0 ? ParticleTypes.SOUL : ParticleTypes.SOUL_FIRE_FLAME,
+                        mx, my, mz, 0.0, 0.016, 0.0
+                );
+            }
             if ((altar.hasPedestalItem() || altar.hasOfferedSouls()) && altar.clientBobTicks % 18 == 0) {
                 double cx = pos.getX() + 0.5 + (level.getRandom().nextDouble() - 0.5) * 0.35;
-                double cy = pos.getY() + 1.05 + level.getRandom().nextDouble() * 0.15;
+                double cy = pos.getY() + 1.18 + level.getRandom().nextDouble() * 0.15;
                 double cz = pos.getZ() + 0.5 + (level.getRandom().nextDouble() - 0.5) * 0.35;
                 level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, cx, cy, cz, 0.0, 0.015, 0.0);
             }

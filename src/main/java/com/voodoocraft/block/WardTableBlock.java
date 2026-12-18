@@ -41,7 +41,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class WardTableBlock extends BaseEntityBlock {
 
-    private static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 12.0, 16.0);
+    private static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 12.5, 16.0);
 
     //? if <26.3 {
     /*public static final MapCodec<WardTableBlock> CODEC = simpleCodec(WardTableBlock::new);

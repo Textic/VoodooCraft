@@ -5,6 +5,7 @@ import com.voodoocraft.config.VoodooConfig;
 import com.voodoocraft.core.BoundTarget;
 import com.voodoocraft.engine.VoodooCurseType;
 import com.voodoocraft.engine.VoodooEffectDispatcher;
+import com.voodoocraft.menu.PuppetInventoryMenu;
 import com.voodoocraft.network.ModNetworking;
 import com.voodoocraft.network.PuppetControlPayload;
 import com.voodoocraft.network.PuppetHotbarPayload;
@@ -17,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
 //? if >=1.21.11 {
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
 //?} else {
@@ -31,7 +33,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -41,13 +42,14 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.entity.projectile.EvokerFangs;
 //? if >=1.21.11 {
 import net.minecraft.world.entity.projectile.arrow.Arrow;
@@ -151,6 +153,10 @@ public final class PossessionManager {
             this.casterAnchorPos = casterAnchorPos;
             this.remainingTicks = durationTicks;
             this.lastCasterHealth = casterHealth;
+            // 0.5s (10-tick) startup grace cooldown so casting the Possession Doll via Right-Click
+            // never immediately triggers a Creeper explosion or mob special ability on tick 1
+            this.abilityCooldown = 10;
+            this.attackCooldown = 6;
         }
     }
 
@@ -179,6 +185,52 @@ public final class PossessionManager {
         }
         PossessionSession session = ACTIVE_BY_CASTER.get(casterUuid);
         return session != null && targetUuid.equals(session.targetUuid);
+    }
+
+    /**
+     * Relays server-side distance-filtered packets (such as {@code ClientboundSoundPacket},
+     * {@code ClientboundSoundEntityPacket}, and {@code ClientboundLevelEventPacket}) emitted near
+     * a possessed puppet to its controlling caster when the caster's real body is out of range.
+     */
+    public static void forwardBroadcastToCasters(
+            @Nullable MinecraftServer server,
+            @Nullable Player except,
+            double x,
+            double y,
+            double z,
+            double radius,
+            ResourceKey<Level> dimension,
+            @Nullable Packet<?> packet
+    ) {
+        if (ACTIVE_BY_CASTER.isEmpty() || server == null || packet == null || dimension == null || radius <= 0.0) {
+            return;
+        }
+        double radiusSq = radius * radius;
+        for (PossessionSession session : ACTIVE_BY_CASTER.values()) {
+            ServerPlayer caster = server.getPlayerList().getPlayer(session.casterUuid);
+            if (caster == null || caster.connection == null || caster == except) {
+                continue;
+            }
+            LivingEntity target = SoulLinkManager.resolveLivingEntity(server, session.targetUuid);
+            if (target == null || !target.level().dimension().equals(dimension)) {
+                continue;
+            }
+            // Skip if vanilla PlayerList.broadcast already delivered this packet around the caster's body
+            if (caster.level().dimension().equals(dimension)) {
+                double cdx = x - caster.getX();
+                double cdy = y - caster.getY();
+                double cdz = z - caster.getZ();
+                if (cdx * cdx + cdy * cdy + cdz * cdz < radiusSq) {
+                    continue;
+                }
+            }
+            double tdx = x - target.getX();
+            double tdy = y - target.getY();
+            double tdz = z - target.getZ();
+            if (tdx * tdx + tdy * tdy + tdz * tdz < radiusSq) {
+                caster.connection.send(packet);
+            }
+        }
     }
 
     /**
@@ -290,6 +342,11 @@ public final class PossessionManager {
             mob.setTarget(null);
             mob.getNavigation().stop();
         }
+        if (target instanceof WitherBoss wither) {
+            wither.setAlternativeTarget(0, 0);
+            wither.setAlternativeTarget(1, 0);
+            wither.setAlternativeTarget(2, 0);
+        }
 
         // Notify caster client (camera attachment + zero-lag look)
         ModNetworking.sendPuppetState(caster, new PuppetStatePayload(
@@ -377,7 +434,7 @@ public final class PossessionManager {
 
             if (input.openInventory()) {
                 clearMiningProgress(victimPlayer, session);
-                openVictimInventoryMenu(caster, victimPlayer);
+                openVictimInventoryMenu(caster, victimPlayer, session);
                 return;
             }
 
@@ -434,17 +491,20 @@ public final class PossessionManager {
         }
 
         String entityId = EntityType.getKey(target.getType()).toString();
-        boolean flyingMob = FLYING_MOB_IDS.contains(entityId) || target.isNoGravity();
-        double baseSpeed = flyingMob ? 0.38 : (input.sneak() ? 0.14 : 0.30);
+        boolean isDragon = target instanceof EnderDragon;
+        boolean isWither = target instanceof WitherBoss;
+        boolean flyingMob = isDragon || isWither || FLYING_MOB_IDS.contains(entityId) || target.isNoGravity();
+        double baseSpeed = isDragon ? 0.72 : (isWither ? 0.45 : (flyingMob ? 0.38 : (input.sneak() ? 0.14 : 0.30)));
         Vec3 currentVel = target.getDeltaMovement();
         double vy;
         if (flyingMob) {
+            double vSpeed = isDragon ? 0.42 : (isWither ? 0.46 : 0.28);
             if (input.jump()) {
-                vy = 0.28;
+                vy = vSpeed;
             } else if (input.sneak()) {
-                vy = -0.28;
+                vy = -vSpeed;
             } else {
-                vy = currentVel.y * 0.65;
+                vy = currentVel.y * (isDragon ? 0.50 : 0.65);
             }
         } else if (target.isInWater()) {
             vy = input.jump() ? 0.22 : currentVel.y;
@@ -452,21 +512,27 @@ public final class PossessionManager {
             vy = (input.jump() && target.onGround()) ? 0.44 : currentVel.y;
         }
 
-        if (horizLen > 0.01 || flyingMob || (input.jump() && (target.onGround() || target.isInWater()))) {
-            double vx = horizLen > 0.01 ? moveX * baseSpeed : currentVel.x * 0.55;
-            double vz = horizLen > 0.01 ? moveZ * baseSpeed : currentVel.z * 0.55;
+        double vx = horizLen > 0.01 ? moveX * baseSpeed : currentVel.x * 0.55;
+        double vz = horizLen > 0.01 ? moveZ * baseSpeed : currentVel.z * 0.55;
+        if (isDragon) {
+            Vec3 dragonMotion = new Vec3(vx, vy, vz);
+            target.setDeltaMovement(dragonMotion);
+            target.move(MoverType.SELF, dragonMotion);
+        } else if (horizLen > 0.01 || flyingMob || (input.jump() && (target.onGround() || target.isInWater()))) {
             target.setDeltaMovement(vx, vy, vz);
         } else {
             target.setDeltaMovement(currentVel.x * 0.50, vy, currentVel.z * 0.50);
         }
         VoodooEffectDispatcher.syncVelocity(target);
 
-        target.setYRot(yRot);
-        target.yRotO = yRot;
-        target.setYHeadRot(yRot);
-        target.yHeadRotO = yRot;
-        target.setYBodyRot(yRot);
-        target.yBodyRotO = yRot;
+        // EnderDragon's 3D model and sub-parts are rotated 180 degrees from vanilla yRot
+        float entityYaw = isDragon ? net.minecraft.util.Mth.wrapDegrees(yRot + 180.0f) : yRot;
+        target.setYRot(entityYaw);
+        target.yRotO = entityYaw;
+        target.setYHeadRot(entityYaw);
+        target.yHeadRotO = entityYaw;
+        target.setYBodyRot(entityYaw);
+        target.yBodyRotO = entityYaw;
         target.setXRot(xRot);
         target.xRotO = xRot;
         target.setShiftKeyDown(input.sneak());
@@ -615,6 +681,10 @@ public final class PossessionManager {
         }
     }
 
+    public static void syncVictimHotbar(ServerPlayer caster, ServerPlayer victim) {
+        sendVictimHotbarToCaster(caster, victim);
+    }
+
     private static void sendVictimHotbarToCaster(ServerPlayer caster, ServerPlayer victim) {
         List<ItemStack> hotbar = new ArrayList<>(9);
         Inventory inv = victim.getInventory();
@@ -629,10 +699,32 @@ public final class PossessionManager {
         ));
     }
 
-    private static void openVictimInventoryMenu(ServerPlayer caster, ServerPlayer victim) {
+    private static void openVictimInventoryMenu(ServerPlayer caster, ServerPlayer victim, PossessionSession session) {
+        ContainerData syncedData = new ContainerData() {
+            @Override
+            public int get(int index) {
+                if (index == 0) {
+                    return victim.getId();
+                }
+                if (index == 1) {
+                    return Math.max(1, (session.remainingTicks + 19) / 20);
+                }
+                return 0;
+            }
+
+            @Override
+            public void set(int index, int value) {
+                // Server-driven read-only metadata
+            }
+
+            @Override
+            public int getCount() {
+                return 2;
+            }
+        };
         caster.openMenu(new SimpleMenuProvider(
-                (syncId, casterInv, player) -> new PuppetVictimInventoryMenu(
-                        syncId, casterInv, new VictimInventoryContainer(caster, victim), caster, victim
+                (syncId, casterInv, player) -> new PuppetInventoryMenu(
+                        syncId, caster, new VictimInventoryContainer(caster, victim), syncedData, victim
                 ),
                 Component.translatable("screen.voodoocraft.puppet_inventory", victim.getName())
         ));
@@ -763,96 +855,6 @@ public final class PossessionManager {
         @Override
         public void clearContent() {
             // Never wipe a victim's real inventory via clearContent
-        }
-    }
-
-    /**
-     * 5-row chest menu exposing ONLY the controlled victim's inventory in the top 45 slots while
-     * hiding and locking the bottom 36 caster-inventory slots so the caster cannot view or move
-     * items from their own body at the Altar.
-     */
-    private static final class PuppetVictimInventoryMenu extends ChestMenu {
-        private final ServerPlayer caster;
-        private final ServerPlayer victim;
-
-        PuppetVictimInventoryMenu(int syncId, Inventory casterInv, Container victimContainer,
-                                  ServerPlayer caster, ServerPlayer victim) {
-            super(MenuType.GENERIC_9x5, syncId, casterInv, victimContainer, 5);
-            this.caster = caster;
-            this.victim = victim;
-
-            SimpleContainer dummyEmpty = new SimpleContainer(36);
-            for (int i = 45; i < this.slots.size(); i++) {
-                Slot old = this.slots.get(i);
-                int dummyIndex = i - 45;
-                //? if >=26.4 {
-                Slot locked = new Slot(dummyEmpty, dummyIndex, old.x, old.y, old.getSection()) {
-                //?} else {
-                /*Slot locked = new Slot(dummyEmpty, dummyIndex, old.x, old.y) {
-                *///?}
-                    @Override
-                    public boolean mayPlace(ItemStack stack) {
-                        return false;
-                    }
-
-                    @Override
-                    public boolean mayPickup(Player player) {
-                        return false;
-                    }
-                };
-                locked.index = old.index;
-                this.slots.set(i, locked);
-            }
-        }
-
-        @Override
-        public ItemStack quickMoveStack(Player player, int index) {
-            if (index < 0 || index >= 41) {
-                return ItemStack.EMPTY;
-            }
-            Slot slot = this.slots.get(index);
-            if (!slot.hasItem()) {
-                return ItemStack.EMPTY;
-            }
-            ItemStack stack = slot.getItem();
-            ItemStack copy = stack.copy();
-            boolean moved;
-            if (index < 27) {
-                // Main inventory -> Victim hotbar (27..35)
-                moved = this.moveItemStackTo(stack, 27, 36, false);
-            } else {
-                // Hotbar / Armor / Offhand -> Victim main inventory (0..26)
-                moved = this.moveItemStackTo(stack, 0, 27, false);
-            }
-            if (!moved) {
-                return ItemStack.EMPTY;
-            }
-            if (stack.isEmpty()) {
-                slot.setByPlayer(ItemStack.EMPTY);
-            } else {
-                slot.setChanged();
-            }
-            return copy;
-        }
-
-        @Override
-        public void removed(Player player) {
-            // Return any item held on cursor back to the VICTIM (never into the caster's inventory!)
-            ItemStack carried = this.getCarried();
-            if (!carried.isEmpty()) {
-                this.setCarried(ItemStack.EMPTY);
-                if (!this.victim.getInventory().add(carried)) {
-                    dropItemAtVictim(this.caster, carried);
-                }
-                this.victim.getInventory().setChanged();
-                this.victim.inventoryMenu.broadcastChanges();
-            }
-            super.removed(player);
-            // Restore the caster's real untouched client inventory cache right after closing
-            this.caster.inventoryMenu.sendAllDataToRemote();
-            if (isPossessing(this.caster.getUUID(), this.victim.getUUID())) {
-                sendVictimHotbarToCaster(this.caster, this.victim);
-            }
         }
     }
 
@@ -1288,7 +1290,7 @@ public final class PossessionManager {
 
             ServerPlayer caster = server.getPlayerList().getPlayer(session.casterUuid);
             if (caster != null) {
-                if (caster.containerMenu instanceof PuppetVictimInventoryMenu) {
+                if (caster.containerMenu instanceof PuppetInventoryMenu) {
                     caster.closeContainer();
                 }
                 ModNetworking.sendPuppetState(caster, new PuppetStatePayload(

@@ -50,7 +50,7 @@ public class VoodooAltarRenderer implements
 /*        BlockEntityRenderer<VoodooAltarBlockEntity> {
 *///?}
 
-    private static final float BASE_Y = 1.05f;
+    private static final float BASE_Y = 1.18f;
     private static final float RITUAL_RISE_Y = 0.40f;
     private static final float BASE_SCALE = 0.65f;
     private static final int MAX_ORBIT_SOULS = 4;
@@ -266,11 +266,11 @@ public class VoodooAltarRenderer implements
                         seed + 1000 + i
                 );
                 float phase = computeGhostPhase(block.dx(), block.dy(), block.dz());
-                boolean igniteHint = displayItem == Items.FLINT_AND_STEEL;
+                boolean actionHint = displayItem == Items.FLINT_AND_STEEL || displayItem == Items.WATER_BUCKET;
                 entry.x = block.dx() + 0.5f;
-                entry.y = block.dy() + (igniteHint ? 0.78f : 0.5f) + computeGhostBob(time, phase);
+                entry.y = block.dy() + (actionHint ? 0.78f : 0.5f) + computeGhostBob(time, phase);
                 entry.z = block.dz() + 0.5f;
-                entry.scale = computeGhostScale(time, phase) * (igniteHint ? 0.80f : 1.0f);
+                entry.scale = computeGhostScale(time, phase) * (actionHint ? 0.80f : 1.0f);
                 state.ghostBlocks.add(entry);
             }
         }
@@ -409,11 +409,11 @@ public class VoodooAltarRenderer implements
                     continue;
                 }
                 float phase = computeGhostPhase(block.dx(), block.dy(), block.dz());
-                boolean igniteHint = displayItem == Items.FLINT_AND_STEEL;
+                boolean actionHint = displayItem == Items.FLINT_AND_STEEL || displayItem == Items.WATER_BUCKET;
                 float gx = block.dx() + 0.5f;
-                float gy = block.dy() + (igniteHint ? 0.78f : 0.5f) + computeGhostBob(time, phase);
+                float gy = block.dy() + (actionHint ? 0.78f : 0.5f) + computeGhostBob(time, phase);
                 float gz = block.dz() + 0.5f;
-                float gScale = computeGhostScale(time, phase) * (igniteHint ? 0.80f : 1.0f);
+                float gScale = computeGhostScale(time, phase) * (actionHint ? 0.80f : 1.0f);
 
                 poseStack.pushPose();
                 poseStack.translate(gx, gy, gz);

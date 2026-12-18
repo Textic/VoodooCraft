@@ -39,14 +39,15 @@ public class WardTableRenderer implements
 /*        BlockEntityRenderer<WardTableBlockEntity> {
 *///?}
 
-    private static final float BASE_Y = 0.88f;
-    private static final float BOB_AMPLITUDE = 0.032f;
+    private static final float BASE_Y = 0.95f;
+    private static final float BOB_AMPLITUDE = 0.030f;
     private static final float BOB_SPEED = 0.09f;
     private static final float SPIN_SPEED = 1.35f;
     private static final float WARD_SCALE = 0.34f;
 
-    private static final float[] SLOT_X = {0.25f, 0.50f, 0.75f, 0.25f, 0.50f, 0.75f};
-    private static final float[] SLOT_Z = {0.33f, 0.33f, 0.33f, 0.67f, 0.67f, 0.67f};
+    // Aligned directly over Mesa F's 6 raised 3D glowing turquoise spirit-ring sockets (3x2)
+    private static final float[] SLOT_X = {0.225f, 0.50f, 0.775f, 0.225f, 0.50f, 0.775f};
+    private static final float[] SLOT_Z = {0.2375f, 0.2375f, 0.2375f, 0.7625f, 0.7625f, 0.7625f};
 
     private static float computeSlotYOffset(WardTableBlockEntity table, int slot, float partialTick) {
         float time = table.getClientBobTicks() + partialTick;
